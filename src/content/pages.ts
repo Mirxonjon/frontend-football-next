@@ -7,6 +7,13 @@ export const menu = [
     path: "/training",
   },
   {
+    id: 7,
+    name: "Murabbiy",
+    name_ru: "Тренеру",
+    name_en: "Coach",
+    path: "/murabbiy",
+  },
+  {
     id: 2,
     name: "Kurslar",
     name_ru: "Курсы",

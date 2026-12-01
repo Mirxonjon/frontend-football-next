@@ -37,7 +37,7 @@ export type CategoryProgressStatus =
   | "in_progress"
   | "completed";
 
-export type TrainingViewMode = "categories" | "lessons";
+export type TrainingViewMode = "categories" | "lessons" | "drills";
 
 export type Pagination = {
   page: number;

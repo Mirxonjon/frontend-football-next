@@ -1,0 +1,564 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 15px;
+  color: #64748b;
+}
+
+/* ═══ Taqvim (PF calendar) ═══ */
+.calNav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.viewTabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #eef0ef;
+  border-radius: 12px;
+  background: #f8faf9;
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+
+.viewTab {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+
+  &:hover {
+    color: #1f6b4a;
+  }
+}
+
+.viewTabOn {
+  background: #fff;
+  color: #1f6b4a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.periodLabel {
+  margin-left: 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+  text-transform: capitalize;
+}
+
+/* Week view */
+.weekGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+}
+
+.dayCol {
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid #eef0ef;
+  border-radius: 14px;
+  background: #fff;
+  min-height: 180px;
+  overflow: hidden;
+}
+
+.dayColToday {
+  border-color: #1f6b4a;
+  box-shadow: 0 2px 12px -5px rgba(31, 107, 74, 0.4);
+}
+
+.dayHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 8px;
+
+  b {
+    font-size: 14px;
+    color: #0f172a;
+  }
+
+  span {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+  }
+}
+
+.dayBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.calSess {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 10px;
+  background: #f0f8f4;
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background: #e2f0e8;
+  }
+}
+
+.calSessTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1f6b4a;
+
+  i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: none;
+  }
+}
+
+.calSessName {
+  font-size: 11.5px;
+  color: #475569;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dayAdd {
+  margin: 8px;
+  padding: 7px;
+  border: 1px dashed #c6cdca;
+  border-radius: 9px;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  cursor: pointer;
+
+  &:hover {
+    color: #1f6b4a;
+    border-color: #1f6b4a;
+  }
+}
+
+/* Month view */
+.monthWrap {
+  border: 1px solid #eef0ef;
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.monthDows {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-bottom: 1px solid #eef0ef;
+  background: #fbfcfb;
+
+  span {
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+  }
+}
+
+.monthGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.monthCell {
+  min-height: 92px;
+  padding: 6px;
+  border-right: 1px solid #f4f6f5;
+  border-bottom: 1px solid #f4f6f5;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  &:nth-child(7n) {
+    border-right: none;
+  }
+}
+
+.outMonth {
+  background: #fbfcfb;
+
+  .monthDayNum {
+    color: #cbd5e1;
+  }
+}
+
+.monthToday {
+  background: #f0f8f4;
+
+  .monthDayNum {
+    background: #1f6b4a;
+    color: #fff;
+  }
+}
+
+.monthDayNum {
+  align-self: flex-start;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+
+  &:hover {
+    background: #e2f0e8;
+    color: #1f6b4a;
+  }
+}
+
+.monthSess {
+  display: block;
+  width: 100%;
+  padding: 3px 6px;
+  border: none;
+  border-left: 3px solid #2f80ed;
+  border-radius: 5px;
+  background: #f0f8f4;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #1f4d37;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    background: #e2f0e8;
+  }
+}
+
+.monthMore {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  padding-left: 6px;
+}
+
+@media (max-width: 860px) {
+  .weekGrid {
+    grid-template-columns: 1fr;
+  }
+  .dayCol {
+    min-height: 0;
+  }
+  .monthCell {
+    min-height: 58px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+  }
+  /* phones: session titles collapse to status-coloured dots */
+  .monthSess {
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    border-radius: 50%;
+    border-left-width: 9px;
+    font-size: 0;
+    overflow: hidden;
+    background: none;
+  }
+  .monthMore {
+    font-size: 10px;
+  }
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+  padding: 40px;
+}
+
+.primary {
+  padding: 9px 18px;
+  border: none;
+  border-radius: 22px;
+  background: #1f6b4a;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:hover:not(:disabled) {
+    background: #185639;
+  }
+}
+
+.ghost {
+  padding: 8px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 20px;
+  background: #fff;
+  color: #374151;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger {
+  padding: 7px 14px;
+  border: 1px solid #e0b4ad;
+  border-radius: 18px;
+  background: #fff;
+  color: #c0392b;
+  cursor: pointer;
+}
+
+.notice,
+.empty {
+  padding: 26px;
+  border-radius: 12px;
+  background: #f1f3f2;
+  text-align: center;
+  color: #6b7280;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.subtle {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+/* List */
+.planList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.planRow {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid #eef0ef;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.planMain {
+  flex: 1;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  padding: 10px 12px;
+}
+
+.planActions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: center;
+}
+
+.planName {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 8px;
+}
+
+.timeline {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.seg {
+  display: block;
+  min-width: 4px;
+}
+
+.planMeta {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+/* Builder */
+.builder {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.topInputs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.titleInput {
+  flex: 1;
+  min-width: 200px;
+  font-weight: 600;
+}
+
+.dateInput {
+  padding: 7px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.builderActions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.templateBtn {
+  padding: 7px 16px;
+  border: 1px solid #1f6b4a;
+  border-radius: 8px;
+  background: #e8f2ec;
+  color: #1f6b4a;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: #d8e9e0;
+  }
+}
+
+.timelineBig {
+  display: flex;
+  gap: 2px;
+  height: 26px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.segBig {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.blockCard {
+  padding: 12px;
+  border: 1px solid #eef0ef;
+  border-radius: 10px;
+  background: #fbfcfb;
+}
+
+.blockTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.blockBtns {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+
+  button {
+    width: 28px;
+    height: 28px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+  }
+}
+
+.rm {
+  color: #c0392b;
+}
+
+.addRow {
+  display: flex;
+}
+
+.addBtn {
+  padding: 8px 16px;
+  border: 1px dashed #c6cdca;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f6b4a;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.saveBar {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+}

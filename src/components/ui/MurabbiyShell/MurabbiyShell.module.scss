@@ -1,0 +1,189 @@
+.layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px 20px 60px;
+}
+
+.sidebar {
+  position: sticky;
+  top: 20px;
+  width: 232px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.secLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #9ca3af;
+  padding: 0 12px;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.14s ease, color 0.14s ease;
+
+  &:hover {
+    background: #f1f5f3;
+    color: #0f172a;
+  }
+}
+
+.navIcon {
+  display: inline-flex;
+  font-size: 17px;
+  color: #94a3b8;
+  transition: color 0.14s ease;
+}
+
+.navActive {
+  background: #fff;
+  color: #0f172a;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+
+  .navIcon {
+    color: #1f6b4a;
+  }
+}
+
+.proCard {
+  margin-top: 8px;
+  padding: 18px;
+  border-radius: 16px;
+  background: #0f1f17;
+  color: #e6efe9;
+}
+
+.proTitle {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.proText {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #a9bdb2;
+  margin-bottom: 14px;
+}
+
+.proBtn {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f1f17;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background: #eef2f0;
+  }
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Mobile bottom navigation (PF style) ── */
+.bottomNav {
+  display: none;
+}
+
+@media (max-width: 920px) {
+  .layout {
+    flex-direction: column;
+    padding: 16px 14px calc(86px + env(safe-area-inset-bottom));
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  /* smaller page titles inside the module on phones */
+  .content :global(h1) {
+    font-size: 22px !important;
+  }
+
+  .bottomNav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900; /* below the full-screen tactic editor (1000) */
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-items: stretch;
+    background: #fff;
+    border-top: 1px solid #e8eceb;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.07);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+
+  .bottomItem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 2px;
+    border-radius: 12px;
+    text-decoration: none;
+    color: #64748b;
+    min-width: 0;
+  }
+
+  .bottomIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    line-height: 1;
+    width: 34px;
+    height: 26px;
+    border-radius: 999px;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+
+  .bottomLabel {
+    font-size: 10.5px;
+    font-weight: 600;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bottomActive {
+    color: #1f6b4a;
+
+    .bottomIcon {
+      background: #e8f2ec;
+      color: #1f6b4a;
+    }
+  }
+}

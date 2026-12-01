@@ -1,0 +1,139 @@
+.page {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 20px 16px 60px;
+}
+
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50vh;
+  color: #6b7280;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.back {
+  color: #1f6b4a;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.fav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 20px;
+  background: #fff;
+  color: #374151;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.favActive {
+  background: #fff7e0;
+  border-color: #f5c542;
+  color: #a9791a;
+}
+
+.title {
+  margin: 0 0 10px;
+  font-size: 26px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.ages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.ageBadge {
+  padding: 3px 10px;
+  border-radius: 14px;
+  background: #e8f2ec;
+  color: #1f6b4a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.block {
+  margin-bottom: 24px;
+}
+
+.blockTitle {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f6b4a;
+}
+
+.text {
+  margin: 0;
+  color: #374151;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.videoWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+
+  iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+}
+
+.video {
+  width: 100%;
+  border-radius: 12px;
+  background: #000;
+}
+
+.locked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 40px 20px;
+  border-radius: 14px;
+  background: #f1f3f2;
+  text-align: center;
+  color: #4b5563;
+}
+
+.subscribe {
+  padding: 10px 22px;
+  border-radius: 24px;
+  background: #1f6b4a;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background: #185639;
+  }
+}

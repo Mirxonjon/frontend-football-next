@@ -1,0 +1,649 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 15px;
+  color: #64748b;
+}
+
+.detailTabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #eef0ef;
+  border-radius: 12px;
+  background: #f8faf9;
+  margin-bottom: 16px;
+}
+
+.detailTab {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+
+  &:hover {
+    color: #1f6b4a;
+  }
+}
+
+.detailTabOn {
+  background: #fff;
+  color: #1f6b4a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.blockHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.emptyPlayers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 34px 20px;
+  border: 1px dashed #dfe5e2;
+  border-radius: 14px;
+  background: #fbfcfb;
+
+  .subtle {
+    max-width: 360px;
+  }
+
+  button {
+    margin-top: 6px;
+  }
+}
+
+.emptyIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #e8f2ec;
+  font-size: 22px;
+}
+
+.emptyTitle {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* ── PF attendance: counters, status buttons, log ── */
+.sessLine {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: #475569;
+
+  b {
+    color: #0f172a;
+  }
+}
+
+.counters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.counter {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 11px;
+  border-radius: 999px;
+}
+
+.cCame { background: #eaf3ee; color: #1f6b4a; }
+.cLate { background: #fef3e6; color: #c47d1a; }
+.cAbsent { background: #fdeeec; color: #c0392b; }
+.cExc { background: #eef1f5; color: #64748b; }
+
+.allCameBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 12px;
+  background: #e8f2ec;
+  color: #1f6b4a;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  margin-bottom: 14px;
+
+  &:hover {
+    background: #d9eae0;
+  }
+}
+
+/* Attendance panel: one card, compact one-line rows tinted by status */
+.attPanel {
+  border: 1px solid #eef0ef;
+  border-radius: 16px;
+  background: #fff;
+  padding: 16px 18px 18px;
+}
+
+.attHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.attHeadLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sessChip {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: #f0f8f4;
+  color: #1f6b4a;
+}
+
+.counterTotal {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.attRow2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid #eef0ef;
+  border-radius: 12px;
+  background: #fff;
+  margin-bottom: 8px;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.rowCame { background: #f0f8f4; border-color: #d7e8de; }
+.rowLate { background: #fdf6ee; border-color: #f1e2cb; }
+.rowAbsent { background: #fdf0ee; border-color: #f2d7d2; }
+.rowExc { background: #f4f6f8; border-color: #e2e8f0; }
+
+.attWho {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.attNameBox {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  .playerName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.attPos {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.stBtns {
+  display: flex;
+  gap: 5px;
+  flex: none;
+}
+
+.stBtn {
+  padding: 7px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+
+  &:hover {
+    border-color: #cbd5e1;
+  }
+}
+
+.attFoot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.stCame {
+  background: #1f6b4a;
+  border-color: #1f6b4a;
+  color: #fff;
+}
+
+.stLate {
+  background: #e08f1e;
+  border-color: #e08f1e;
+  color: #fff;
+}
+
+.stAbsent {
+  background: #c0392b;
+  border-color: #c0392b;
+  color: #fff;
+}
+
+.stSelect {
+  width: 112px;
+  padding: 7px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #475569;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* phones: buttons drop under the name, 2×2 grid */
+@media (max-width: 640px) {
+  .attRow2 {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .stBtns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .stSelect {
+    width: 100%;
+  }
+  .counterTotal {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+.stExcOn {
+  background: #64748b;
+  border-color: #64748b;
+  color: #fff;
+}
+
+.logList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.logCard {
+  border: 1px solid #eef0ef;
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.logCardOpen {
+  border-color: #cfe0d7;
+}
+
+.logRowBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  flex-wrap: wrap;
+  text-align: left;
+
+  &:hover {
+    background: #fbfcfb;
+  }
+}
+
+.logDate {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.logChev {
+  font-style: normal;
+  color: #94a3b8;
+  margin-right: 4px;
+}
+
+.logBadges {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.logDetail {
+  padding: 4px 16px 14px;
+  border-top: 1px solid #f4f6f5;
+}
+
+.logPlayer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px dashed #f1f5f4;
+
+  &:last-of-type {
+    border-bottom: none;
+  }
+}
+
+.logPlayerName {
+  flex: 1;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.cNone {
+  background: #f8fafc;
+  color: #cbd5e1;
+}
+
+.logDetailFoot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+  padding: 36px;
+}
+
+.primary {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 20px;
+  background: #1f6b4a;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:hover:not(:disabled) {
+    background: #185639;
+  }
+}
+
+.ghost {
+  padding: 8px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 20px;
+  background: #fff;
+  color: #374151;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger {
+  padding: 7px 14px;
+  border: 1px solid #e0b4ad;
+  border-radius: 18px;
+  background: #fff;
+  color: #c0392b;
+  cursor: pointer;
+}
+
+.notice,
+.empty {
+  padding: 26px;
+  border-radius: 12px;
+  background: #f1f3f2;
+  text-align: center;
+  color: #6b7280;
+}
+
+.createRow {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.teamList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.teamRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid #eef0ef;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.teamMain {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.teamName {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.teamMeta {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+/* Detail */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.teamTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.block {
+  padding: 16px;
+  border: 1px solid #eef0ef;
+  border-radius: 12px;
+  background: #fbfcfb;
+}
+
+.blockTitle {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f6b4a;
+}
+
+.addPlayer {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.nameInput {
+  flex: 1;
+}
+
+.numInput {
+  width: 72px;
+}
+
+.players {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.playerRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+  border-bottom: 1px dashed #e5e7eb;
+}
+
+.playerNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e8f2ec;
+  color: #1f6b4a;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.playerName {
+  flex: 1;
+  font-size: 14px;
+  color: #111827;
+}
+
+.rm {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #c0392b;
+  cursor: pointer;
+}
+
+.subtle {
+  font-size: 13px;
+  color: #9ca3af;
+  padding: 6px 0;
+}
+
+.dateRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.dateInput {
+  padding: 7px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.attList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.attRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.12s ease;
+}
+
+.attPresent {
+  border-color: #1f6b4a;
+  background: #f0f8f4;
+}
+
+.check {
+  width: 20px;
+  text-align: center;
+  color: #1f6b4a;
+  font-weight: 700;
+}

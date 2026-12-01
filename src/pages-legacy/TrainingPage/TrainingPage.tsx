@@ -17,6 +17,7 @@ import {
 import AgesCategory from "../../components/ui/AgesCategory/AgesCategory";
 import Category from "../../components/ui/Category/Category";
 import LessonsList from "../../components/ui/LessonsList/LessonsList";
+import DrillsList from "../../components/ui/DrillsList/DrillsList";
 import Container from "../../components/ui/Container/Container";
 import Search from "../../components/ui/Search/Search";
 import NotFound from "../../components/ui/404/404";
@@ -42,6 +43,13 @@ import {
   type LessonSortBy,
   type ProgressStatus,
 } from "../../store/lessons/lessonsSlice";
+import {
+  fetchDrills,
+  drillsActions,
+  type Drill,
+  type DrillsPagination,
+  type DrillMediaType,
+} from "../../store/drills/drillsSlice";
 import s from "./TrainingPage.module.scss";
 
 const TrainingPage = () => {
@@ -116,6 +124,20 @@ const TrainingPage = () => {
     (state: any) => state.lessons.hasVideo as boolean
   );
 
+  const drills = useSelector((state: any) => state.drills.list as Drill[]);
+  const drillsLoading = useSelector(
+    (state: any) => state.drills.listLoading as boolean
+  );
+  const drillsError = useSelector(
+    (state: any) => state.drills.listError as string
+  );
+  const drillsPagination = useSelector(
+    (state: any) => state.drills.pagination as DrillsPagination
+  );
+  const drillMediaType = useSelector(
+    (state: any) => state.drills.mediaType as DrillMediaType | null
+  );
+
   const lang = useSelector((state: any) => state.lang.lang);
   const t = (uz: string, ru: string, en: string): string =>
     lang === "ru" ? ru : lang === "en" ? en : uz;
@@ -177,6 +199,32 @@ const TrainingPage = () => {
     lessonsPagination.limit,
   ]);
 
+  // Reset drills page when filters change
+  useEffect(() => {
+    if (viewMode !== "drills") return;
+    dispatch(drillsActions.resetPage());
+  }, [dispatch, viewMode, selectedAgeId, search, drillMediaType]);
+
+  // Fetch drills when in drills (animation) mode
+  useEffect(() => {
+    if (viewMode !== "drills") return;
+    dispatch(
+      fetchDrills({
+        ageCategoryId: selectedAgeId ?? undefined,
+        search: search || undefined,
+        mediaType: drillMediaType ?? undefined,
+      })
+    );
+  }, [
+    dispatch,
+    viewMode,
+    selectedAgeId,
+    search,
+    drillMediaType,
+    drillsPagination.page,
+    drillsPagination.limit,
+  ]);
+
   useEffect(() => {
     if (error) messageApi.error(error);
   }, [error, messageApi]);
@@ -201,7 +249,9 @@ const TrainingPage = () => {
   const placeholder =
     viewMode === "categories"
       ? t("Mashgʻulot izlash…", "Поиск тренировок…", "Search trainings…")
-      : t("Dars izlash…", "Поиск уроков…", "Search lessons…");
+      : viewMode === "drills"
+        ? t("Mashq izlash…", "Поиск упражнений…", "Search drills…")
+        : t("Dars izlash…", "Поиск уроков…", "Search lessons…");
 
   const isAuthError =
     lessonsError && /401|unauth|subscri/i.test(lessonsError);
@@ -214,7 +264,8 @@ const TrainingPage = () => {
     (viewMode === "lessons" && hasVideo ? 1 : 0) +
     (viewMode === "lessons" && progressStatus !== null ? 1 : 0) +
     (viewMode === "categories" && hasLessonsFlag ? 1 : 0) +
-    (viewMode === "categories" && catProgressStatus !== null ? 1 : 0);
+    (viewMode === "categories" && catProgressStatus !== null ? 1 : 0) +
+    (viewMode === "drills" && drillMediaType !== null ? 1 : 0);
 
   const resetFilters = () => {
     dispatch(treningCategoryActions.setSelectedAge(null));
@@ -225,6 +276,7 @@ const TrainingPage = () => {
     dispatch(treningCategoryActions.setCategoryProgressStatus(null));
     dispatch(lessonsActions.setHasVideo(false));
     dispatch(lessonsActions.setProgressStatus(null));
+    dispatch(drillsActions.setMediaType(null));
   };
 
   // Sort dropdown options
@@ -313,6 +365,15 @@ const TrainingPage = () => {
                     <span className={s.segLabel}>
                       <PlayCircleOutlined />{" "}
                       {t("Darslar", "Уроки", "Lessons")}
+                    </span>
+                  ),
+                },
+                {
+                  value: "drills",
+                  label: (
+                    <span className={s.segLabel}>
+                      <ThunderboltFilled />{" "}
+                      {t("Mashqlar", "Упражнения", "Drills")}
                     </span>
                   ),
                 },
@@ -447,7 +508,27 @@ const TrainingPage = () => {
 
           {/* Row 3: progress tabs (both modes) + sort dropdown */}
           <div className={s.row3}>
-            {viewMode === "lessons" ? (
+            {viewMode === "drills" ? (
+              <Segmented
+                value={drillMediaType ?? "all"}
+                onChange={(v) =>
+                  dispatch(
+                    drillsActions.setMediaType(
+                      v === "all" ? null : (v as DrillMediaType)
+                    )
+                  )
+                }
+                options={[
+                  { value: "all", label: t("Barchasi", "Все", "All") },
+                  {
+                    value: "ANIMATION",
+                    label: t("Animatsiya", "Анимация", "Animation"),
+                  },
+                  { value: "VIDEO", label: t("Video", "Видео", "Video") },
+                ]}
+                size="small"
+              />
+            ) : viewMode === "lessons" ? (
               <Segmented
                 value={progressStatus ?? "all"}
                 onChange={(v) =>
@@ -509,6 +590,7 @@ const TrainingPage = () => {
               />
             )}
 
+            {viewMode !== "drills" && (
             <div className={s.sortGroup}>
               <SortAscendingOutlined className={s.sortIcon} />
               {viewMode === "categories" ? (
@@ -545,10 +627,54 @@ const TrainingPage = () => {
                 />
               )}
             </div>
+            )}
           </div>
         </div>
 
-        {viewMode === "categories" ? (
+        {viewMode === "drills" ? (
+          drillsLoading && drills.length === 0 ? (
+            <div className={s.loader}>
+              <Spin size="large" />
+            </div>
+          ) : drillsError && /401|unauth|subscri/i.test(drillsError) ? (
+            <div className={s.authBox}>
+              <LockOutlined className={s.lockIcon} />
+              <div>
+                {t(
+                  "Mashqlarni koʻrish uchun tizimga kiring",
+                  "Войдите, чтобы увидеть упражнения",
+                  "Sign in to view the drills"
+                )}
+              </div>
+            </div>
+          ) : drills.length ? (
+            <>
+              <DrillsList drills={drills} />
+              {drillsPagination.total > 0 && (
+                <div className={s.paginationWrap}>
+                  <ModernPagination
+                    page={drillsPagination.page}
+                    pageSize={drillsPagination.limit}
+                    total={drillsPagination.total}
+                    onChange={(p) => dispatch(drillsActions.setPage(p))}
+                    onPageSizeChange={(size) =>
+                      dispatch(drillsActions.setLimit(size))
+                    }
+                    pageSizeOptions={[8, 12, 24, 48]}
+                  />
+                </div>
+              )}
+            </>
+          ) : (
+            <NotFound
+              subTitle={t(
+                "Mashqlar topilmadi",
+                "Упражнения не найдены",
+                "No drills found"
+              )}
+            />
+          )
+        ) : viewMode === "categories" ? (
           loading && items.length === 0 ? (
             <div className={s.loader}>
               <Spin size="large" />

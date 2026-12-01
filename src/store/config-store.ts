@@ -14,6 +14,12 @@ import { walletReducer } from "./wallet/walletSlice";
 import { plansReducer } from "./plans/plansSlice";
 import { legalReducer } from "./legal/legalSlice";
 import { lessonProgressReducer } from "./lessonProgress/lessonProgressSlice";
+import { drillsReducer } from "./drills/drillsSlice";
+import { tacticBoardsReducer } from "./tacticBoards/tacticBoardsSlice";
+import { sessionsReducer } from "./sessions/sessionsSlice";
+import { teamsReducer } from "./teams/teamsSlice";
+import { seasonPlansReducer } from "./seasonPlans/seasonPlansSlice";
+import { academyReducer } from "./academy/academySlice";
 
 export const makeStore = () =>
   configureStore({
@@ -32,6 +38,12 @@ export const makeStore = () =>
       plans: plansReducer,
       legal: legalReducer,
       lessonProgress: lessonProgressReducer,
+      drills: drillsReducer,
+      tacticBoards: tacticBoardsReducer,
+      sessions: sessionsReducer,
+      teams: teamsReducer,
+      seasonPlans: seasonPlansReducer,
+      academy: academyReducer,
     },
   });
 
