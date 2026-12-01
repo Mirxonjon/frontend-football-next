@@ -109,17 +109,41 @@ function Header() {
     setIsOpen(!isOpen);
   };
 
+  // The Murabbiy module spans many routes that are not under /murabbiy —
+  // all of them must keep the "Murabbiy" nav item highlighted.
+  const MURABBIY_ROUTES = [
+    "/murabbiy",
+    "/sessions",
+    "/tactic-board",
+    "/teams",
+    "/season-plan",
+    "/drills",
+    "/academy",
+    "/workspace",
+  ];
+
   useEffect(() => {
     if (!loyaut.current) return;
+    const path = (window.location.pathname.replace(/\/$/, "") || "/").toLowerCase();
+    const inMurabbiy = MURABBIY_ROUTES.some(
+      (p) => path === p || path.startsWith(p + "/"),
+    );
+    const current = inMurabbiy ? "/murabbiy" : path;
+
     loyaut.current.childNodes.forEach((el) => {
       const a = el as HTMLAnchorElement;
       if (!a?.href) return;
-      if (window.location.href.toLowerCase() === a.href.toLowerCase()) {
-        a.classList.add("active");
-      } else {
-        a.classList.remove("active");
+      let ap = "/";
+      try {
+        ap = (new URL(a.href).pathname.replace(/\/$/, "") || "/").toLowerCase();
+      } catch {
+        return;
       }
+      // exact match, or a child route of this menu item (e.g. /training/5)
+      const on = ap === current || (ap !== "/" && current.startsWith(ap + "/"));
+      a.classList.toggle("active", on);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location]);
 
   return (
