@@ -8,7 +8,7 @@ import {
   fetchDrillById,
   toggleDrillFavorite,
 } from "@/store/drills/drillsSlice";
-import DrillAnimation from "@/components/ui/DrillAnimation/DrillAnimation";
+import DrillViews, { MetaChips } from "@/components/ui/DrillViews/DrillViews";
 import AddToSession from "@/components/ui/AddToSession/AddToSession";
 import s from "./DrillPage.module.scss";
 
@@ -61,6 +61,7 @@ export default function DrillPage() {
     { label: t("Nima uchun foydali", "Чем полезно"), value: pick(d.descriptionUz, d.descriptionRu) },
     { label: t("Rivojlantiradi", "Развивает"), value: pick(d.developsUz, d.developsRu) },
     { label: t("Mashqlar va me'yori", "Упражнения и дозировка"), value: pick(d.doseUz, d.doseRu) },
+    { label: t("Jihozlar", "Инвентарь"), value: pick(d.equipmentUz, d.equipmentRu) },
     { label: t("Murabbiyga maslahatlar", "Советы тренеру"), value: pick(d.tipsUz, d.tipsRu) },
   ].filter((sec) => sec.value);
 
@@ -83,13 +84,17 @@ export default function DrillPage() {
 
       <h1 className={s.title}>{title}</h1>
 
-      <div className={s.ages}>
-        {(d.ageCategories ?? []).map((a) => (
-          <span key={a.id} className={s.ageBadge}>
-            {a.minAge}–{a.maxAge}
-          </span>
-        ))}
-      </div>
+      {/* PF meta chiplari: kategoriya / yosh / daqiqa / o'yinchilar */}
+      <MetaChips drill={d} className={s.ages} />
+      {!d.category && !d.ageLabel && (
+        <div className={s.ages}>
+          {(d.ageCategories ?? []).map((a) => (
+            <span key={a.id} className={s.ageBadge}>
+              {a.minAge}–{a.maxAge}
+            </span>
+          ))}
+        </div>
+      )}
 
       {d.isLocked ? (
         <div className={s.locked}>
@@ -100,10 +105,9 @@ export default function DrillPage() {
         </div>
       ) : (
         <>
-          {showAnimation && (
+          {showAnimation && d.animation && (
             <section className={s.block}>
-              <h2 className={s.blockTitle}>{t("Animatsiya", "Анимация")}</h2>
-              <DrillAnimation animation={d.animation} />
+              <DrillViews animation={d.animation} />
             </section>
           )}
 

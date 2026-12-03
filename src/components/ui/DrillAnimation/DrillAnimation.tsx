@@ -8,7 +8,15 @@ import type {
 } from "../../../store/drills/drillsSlice";
 import PitchBackground from "../Pitch/PitchBackground";
 import { EquipGlyph, SoccerBall, type EquipType } from "../Pitch/TacticShapes";
+import PFPlayer from "../PFScene/PFPlayer";
+import type { BookScene } from "@/lib/pf/scene";
 import s from "./DrillAnimation.module.scss";
+
+/** PF import v2 sahnasi bormi — bo'lsa kitob dvigateli bilan ijro etiladi. */
+export const pfSceneOf = (anim?: DrillAnimationData | null): BookScene | null => {
+  const sc = anim?.format === "pf" ? (anim.scene as BookScene | undefined) : undefined;
+  return sc && Array.isArray(sc.players) && sc.players.length ? sc : null;
+};
 
 // Base milliseconds per keyframe transition at 1x speed.
 const STEP_MS = 950;
@@ -51,6 +59,18 @@ export default function DrillAnimation({
   controls = true,
   maxHeight = 360,
 }: Props) {
+  // PF sahnasi: qadam-baqadam kitob animatsiyasi (strelkalar, izoh, halqalar).
+  const pfScene = pfSceneOf(animation);
+  if (pfScene) {
+    return <PFPlayer scene={pfScene} autoPlay={autoPlay} maxHeight={maxHeight} />;
+  }
+  return (
+    <LegacyAnimation animation={animation} autoPlay={autoPlay} controls={controls} maxHeight={maxHeight} />
+  );
+}
+
+// Eski (admin muharriri) flat-path formatining pleyeri — o'zgarishsiz qoladi.
+function LegacyAnimation({ animation, autoPlay = true, controls = true, maxHeight = 360 }: Props) {
   const W = animation?.width ?? 200;
   const H = animation?.height ?? 110;
 

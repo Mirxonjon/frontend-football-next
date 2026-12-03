@@ -7,7 +7,8 @@
 import { useId } from "react";
 import PitchBackground, { type PitchVariant } from "../Pitch/PitchBackground";
 import { SoccerBall } from "../Pitch/TacticShapes";
-import { FieldMark } from "../DrillAnimation/DrillAnimation";
+import { FieldMark, pfSceneOf } from "../DrillAnimation/DrillAnimation";
+import { BookStatic } from "../PFScene/PFBook";
 import type { DrillAnimationData } from "@/store/drills/drillsSlice";
 
 type Actor = {
@@ -26,6 +27,12 @@ const polyLen = (pts: [number, number][]) => {
 };
 
 export default function DrillDiagram({ animation, className }: { animation: DrillAnimationData; className?: string }) {
+  const pfScene = pfSceneOf(animation);
+  if (pfScene) return <BookStatic scene={pfScene} className={className} />;
+  return <LegacyDiagram animation={animation} className={className} />;
+}
+
+function LegacyDiagram({ animation, className }: { animation: DrillAnimationData; className?: string }) {
   const mid = "dg" + useId().replace(/:/g, "");
   const W = animation.width ?? 200;
   const H = animation.height ?? 110;

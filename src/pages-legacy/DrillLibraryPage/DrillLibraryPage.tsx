@@ -12,7 +12,7 @@ import { Link } from "@/lib/router-compat";
 import { LockOutlined, PlayCircleFilled, SearchOutlined } from "@ant-design/icons";
 import type { Drill, DrillAnimationData } from "@/store/drills/drillsSlice";
 import DrillDiagram from "@/components/ui/DrillDiagram/DrillDiagram";
-import DrillAnimation from "@/components/ui/DrillAnimation/DrillAnimation";
+import DrillViews, { MetaChips } from "@/components/ui/DrillViews/DrillViews";
 import AddToSession from "@/components/ui/AddToSession/AddToSession";
 import FT_API from "@/api/api";
 import s from "./DrillLibraryPage.module.scss";
@@ -276,8 +276,9 @@ export default function DrillLibraryPage() {
           </div>
         ) : (
           <>
+            <MetaChips drill={preview} className={s.pvChips} />
             {preview.animation ? (
-              <DrillAnimation animation={preview.animation} />
+              <DrillViews animation={preview.animation} />
             ) : preview.videoUrl ? (
               // eslint-disable-next-line jsx-a11y/media-has-caption
               <video className={s.pvVideo} src={preview.videoUrl} controls autoPlay />
@@ -318,9 +319,10 @@ export default function DrillLibraryPage() {
             {/* one compact row: equipment left, actions right */}
             <div className={s.pvMetaRow}>
               <span className={s.pvEquip}>
-                {equipSummary(preview.animation, t) && (
+                {(pick(preview.equipmentUz, preview.equipmentRu) || equipSummary(preview.animation, t)) && (
                   <>
-                    <b>{t("Jihozlar", "Инвентарь")}:</b> {equipSummary(preview.animation, t)}
+                    <b>{t("Jihozlar", "Инвентарь")}:</b>{" "}
+                    {pick(preview.equipmentUz, preview.equipmentRu) || equipSummary(preview.animation, t)}
                   </>
                 )}
               </span>
@@ -388,8 +390,13 @@ function DrillCard({
   }, []);
 
   const anim = detail?.animation;
-  const players = anim ? (anim.actors ?? []).filter((a: any) => a.kind !== "ball" && !(anim.ball ?? []).includes(a.id)).length : null;
-  const equip = equipSummary(anim, t);
+  // PF meta ustunlari birinchi o'rinda; eski ma'lumot uchun animatsiyadan hisoblash qoladi.
+  const pfScene = anim?.format === "pf" ? (anim.scene as { players?: unknown[] } | undefined) : undefined;
+  const players =
+    drill.players ??
+    (pfScene?.players?.length ||
+      (anim ? (anim.actors ?? []).filter((a: any) => a.kind !== "ball" && !(anim.ball ?? []).includes(a.id)).length : null));
+  const equip = pick(drill.equipmentUz, drill.equipmentRu) || equipSummary(anim, t);
   const age = drill.ageCategories?.[0];
   const develops = (pick(drill.developsUz, drill.developsRu) || "").split(",")[0]?.trim();
 
@@ -439,7 +446,7 @@ function DrillCard({
         </div>
         <div>
           <span>{t("Yosh toifasi", "Возраст")}</span>
-          <b>{age ? pick(age.titleUz, age.titleRu) : t("Umumiy", "Общие")}</b>
+          <b>{drill.ageLabel || (age ? pick(age.titleUz, age.titleRu) : t("Umumiy", "Общие"))}</b>
         </div>
         <div>
           <span>{t("Jihozlar", "Инвентарь")}</span>
@@ -449,6 +456,7 @@ function DrillCard({
 
       <div className={s.chips}>
         {develops && <span className={s.devChip}>{develops}</span>}
+        {drill.durationMin ? <span className={s.devChip}>{t(`${drill.durationMin} daq`, `${drill.durationMin} мин`)}</span> : null}
         <span className={`${s.mediaChip} ${drill.mediaType === "VIDEO" ? s.mediaVideo : ""}`}>
           {drill.mediaType === "VIDEO" ? "Video" : drill.mediaType === "BOTH" ? "Video+Anim" : t("Animatsiya", "Анимация")}
         </span>

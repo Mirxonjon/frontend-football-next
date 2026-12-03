@@ -46,6 +46,12 @@ export type DrillAnimationData = {
   width?: number;
   height?: number;
   variant?: string;
+  // PF import v2: sahna asliday saqlanadi — format "pf" bo'lsa `scene`
+  // (BookScene) PF dvigateli bilan chiziladi; actors/field ishlatilmaydi.
+  format?: "pf" | string;
+  scene?: unknown;
+  dia?: string | null;
+  source?: string | null;
 };
 
 export type DrillMediaType = "ANIMATION" | "VIDEO" | "BOTH";
@@ -74,6 +80,13 @@ export type Drill = {
   animation?: DrillAnimationData | null;
   videoUrl: string | null;
   thumbnailUrl: string | null;
+  // PF katalog meta (import v2)
+  durationMin?: number | null;
+  players?: string | null;
+  category?: string | null; // phys | tech | tact | gk
+  ageLabel?: string | null; // "U6–U8", "Pro"
+  equipmentUz?: string | null;
+  equipmentRu?: string | null;
   isFree: boolean;
   isLocked: boolean;
   isFavorite: boolean;
