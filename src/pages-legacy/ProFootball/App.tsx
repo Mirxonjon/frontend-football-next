@@ -52,9 +52,13 @@ function CoachApp() {
   useEffect(() => { if (takeIntent('account')) setSync(true) }, [])
   // the page title comes from each route's metadata (SEO), so only the language is set here
   useEffect(() => { document.documentElement.lang = lang }, [lang])
-  // the first title is the route's own (e.g. a drill's name); a tab switch afterwards names the tab
-  const shownTab = useRef(tab)
-  useEffect(() => { if (shownTab.current !== tab) { shownTab.current = tab; document.title = `${t(tab)} — Coach Hub` } }, [tab, t])
+  // the first title is the route's own (SSR, e.g. a drill's name) until the coach switches tab or language
+  const shown = useRef({ tab, lang })
+  useEffect(() => {
+    if (shown.current.tab === tab && shown.current.lang === lang) return
+    shown.current = { tab, lang }
+    document.title = `${t(tab)} — Coach Hub`
+  }, [tab, lang, t])
   const Page = { home: Home, plan: Plan, drills: Drills, team: Team, cal: Calendar, know: Knowledge, me: Profile }[tab]
   return (
     <div className="app">

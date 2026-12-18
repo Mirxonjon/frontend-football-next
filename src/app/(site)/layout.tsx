@@ -6,9 +6,8 @@ import "@/components/ui/Header/Header.scss";
 import "@/components/ui/Footer/Footer.scss";
 import "@/components/ui/LangChange/LangChange.scss";
 import Providers from "../providers";
+import { SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_APP_ORIGIN || "https://coaching-center.uz";
 
 export const metadata: Metadata = {
   title: {
@@ -58,28 +57,6 @@ export const metadata: Metadata = {
 // Site-wide structured data. Static — no API needed — so it's safe to
 // emit on every page. Google uses this for the knowledge panel, the
 // logo in search results, and the sitelinks search box.
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": `${SITE_URL}/#organization`,
-      name: "Coach Hub",
-      url: SITE_URL,
-      logo: `${SITE_URL}/icon-512.png`,
-      description:
-        "Futbol murabbiylari uchun strategiya, taktika va masterklasslar platformasi.",
-    },
-    {
-      "@type": "WebSite",
-      "@id": `${SITE_URL}/#website`,
-      url: SITE_URL,
-      name: "Coach Hub",
-      publisher: { "@id": `${SITE_URL}/#organization` },
-      inLanguage: "uz",
-    },
-  ],
-};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -96,7 +73,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: ldJson(siteJsonLd) }}
         />
         <Providers>{children}</Providers>
       </body>

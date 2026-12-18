@@ -2,14 +2,13 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import PFRoot from "@/pages-legacy/ProFootball/PFRoot";
 import "@/pages-legacy/ProFootball/styles.css";
+import { PF_OG_IMAGES, SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
 
 /*
  * Root layout of the Murabbiy module (a 1:1 port of Pro Football, see the root CLAUDE.md).
  * Its own <html>: PF's global styles never mix with Coach Hub's, and moving between the two
  * reloads the page. The pages under it only set their metadata; the app picks the tab from the URL.
  */
-const SITE_URL =
-  process.env.NEXT_PUBLIC_APP_ORIGIN || "https://coaching-center.uz";
 
 export const metadata: Metadata = {
   title: {
@@ -25,7 +24,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "uz_UZ",
     alternateLocale: ["ru_RU"],
-    images: [{ url: "/pf-og.png", width: 1200, height: 630 }],
+    images: PF_OG_IMAGES,
   },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
@@ -51,6 +50,7 @@ export default function MurabbiyLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(siteJsonLd) }} />
         <div id="root">
           <PFRoot />
         </div>

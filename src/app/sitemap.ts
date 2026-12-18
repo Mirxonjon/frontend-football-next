@@ -1,7 +1,5 @@
 import type { MetadataRoute } from "next";
-
-const SITE_URL =
-  process.env.NEXT_PUBLIC_APP_ORIGIN || "https://coaching-center.uz";
+import { SITE_URL } from "@/lib/siteJsonLd";
 
 const API = (
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4021/v1/"
@@ -30,12 +28,12 @@ const STATIC_ROUTES: Array<{
 ];
 
 /** Every active library drill. An API outage just leaves them out of this build. */
-async function drillIds(): Promise<number[]> {
+async function drills(): Promise<{ id: number; updatedAt: string }[]> {
   try {
     const res = await fetch(`${API}/drills?all=true`, { next: { revalidate: 86400 } });
     if (!res.ok) return [];
-    const body = (await res.json()) as { data: { id: number }[] };
-    return body.data.map((d) => d.id);
+    const body = (await res.json()) as { data: { id: number; updatedAt: string }[] };
+    return body.data;
   } catch {
     return [];
   }
@@ -49,11 +47,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: r.changeFrequency,
     priority: r.priority,
   }));
-  const drills = (await drillIds()).map((id) => ({
-    url: `${SITE_URL}/drills/${id}`,
-    lastModified: now,
+  const drillPages = (await drills()).map((d) => ({
+    url: `${SITE_URL}/drills/${d.id}`,
+    lastModified: new Date(d.updatedAt),
     changeFrequency: "monthly" as const,
     priority: 0.6,
   }));
-  return [...pages, ...drills];
+  return [...pages, ...drillPages];
 }

@@ -63,7 +63,7 @@ export function SyncPanel({ onClose }: { onClose: () => void }) {
           <p className="muted small">{t('signOutNote')}</p>
           {outErr && <p className="note err" role="alert">{t('ePending')}</p>}
           <div className="row">
-            <button className="btn ghost danger" disabled={busy} onClick={async () => { setBusy(true); const r = await signOut(outErr); setBusy(false); if (r) setOutErr(true); else location.href = '/' }}>
+            <button className="btn ghost danger" disabled={busy} onClick={async () => { setBusy(true); const r = await signOut(outErr); setBusy(false); setOutErr(!!r) }}>
               {outErr ? t('signOutAnyway') : t('signOut')}
             </button>
           </div>
