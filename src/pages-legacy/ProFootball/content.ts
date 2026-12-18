@@ -17,6 +17,10 @@ import type { SeasonProgram } from './season'
 import type { DevPrinciple, DevStage, DevText } from './development'
 import { TEMPLATE_AGES } from './templates'
 import { getAccess, setLocks, subscribeAccess } from './premium/access'
+import { sceneFromLegacy } from './legacyScene'
+
+/** an animation drawn in the admin's older editor: converted when read (stored data unchanged) */
+const legacy = (anim: unknown) => { const scene = sceneFromLegacy(anim as never); return scene ? { scene } : {} }
 
 type Text = { uz: string; ru: string }
 /** A drill as the app uses it, plus the Coach Hub id (for /drills/[id] links). */
@@ -74,7 +78,7 @@ function drillOf(d: any): Raw['drills'][number] {
     ...(Array.isArray(d.points) && d.points.length ? { points: d.points } : {}),
     ...(d.bookKey ?? anim?.source ? { source: d.bookKey ?? anim.source } : {}),
     ...(d.videoUrl ? { video: d.videoUrl } : {}),
-    ...(anim?.format === 'pf' && anim.scene ? { scene: anim.scene } : {}),
+    ...(anim?.format === 'pf' ? (anim.scene ? { scene: anim.scene } : {}) : legacy(anim)),
     ...(Array.isArray(d.benefit) ? { benefit: d.benefit } : {}),
     locked: !!d.isLocked,
   }
