@@ -124,7 +124,7 @@ const MasterclassPage = () => {
   return (
     <Container>
       <Helmet>
-        <title>Coach Hub — Masterclasslar</title>
+        <title>Pro Football — Masterclasslar</title>
         <meta
           name="description"
           content="Taniqli murabbiylarning masterklasslari"

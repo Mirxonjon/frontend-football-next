@@ -119,10 +119,10 @@ const UserUpdatePage = () => {
   return (
     <Container>
       <Helmet>
-        <title>Profilni tahrirlash — Coach Hub</title>
+        <title>Profilni tahrirlash — Pro Football</title>
         <meta
           name="description"
-          content="Coach Hub profil maʼlumotlaringizni tahrirlang: ism, familiya, avatar va aloqa maʼlumotlari."
+          content="Pro Football profil maʼlumotlaringizni tahrirlang: ism, familiya, avatar va aloqa maʼlumotlari."
         />
         <link rel="canonical" href="https://coaching-center.uz/user" />
       </Helmet>

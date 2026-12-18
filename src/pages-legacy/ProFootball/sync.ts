@@ -50,7 +50,7 @@ function account(): { id: string; shown: string } | null {
     const u = JSON.parse(localStorage.getItem('user') || 'null') as { id?: number; email?: string; phone?: string; firstName?: string; lastName?: string } | null
     if (!u?.id) return null
     const name = [u.firstName, u.lastName].filter(Boolean).join(' ')
-    return { id: String(u.id), shown: u.email || name || u.phone || 'Coach Hub' }
+    return { id: String(u.id), shown: u.email || name || u.phone || 'Pro Football' }
   } catch { return null }
 }
 

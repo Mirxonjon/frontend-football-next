@@ -111,10 +111,10 @@ const LoginPage = () => {
   return (
     <>
       <Helmet>
-        <title>Kirish — Coach Hub</title>
+        <title>Kirish — Pro Football</title>
         <meta
           name="description"
-          content="Coach Hub hisobingizga kiring — futbol murabbiylari uchun mashgʻulotlar, kurslar va masterklasslar platformasi."
+          content="Pro Football hisobingizga kiring — futbol murabbiylari uchun mashgʻulotlar, kurslar va masterklasslar platformasi."
         />
         <link rel="canonical" href="https://coaching-center.uz/login" />
       </Helmet>

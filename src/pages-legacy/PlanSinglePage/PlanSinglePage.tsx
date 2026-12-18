@@ -108,7 +108,7 @@ const PlanSinglePage = () => {
   return (
     <Container>
       <Helmet>
-        <title>{title} — Coach Hub</title>
+        <title>{title} — Pro Football</title>
       </Helmet>
 
       {contextHolder}

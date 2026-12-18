@@ -109,9 +109,9 @@ const content = {
     },
   },
   end: {
-    ru: "Авторские права © 2026 Coach Hub. Все права защищены.",
-    uz: "Mualliflik huquqi © 2026 Coach Hub. Barcha huquqlar himoyalangan.",
-    en: "Copyright © 2026 Coach Hub. All rights reserved.",
+    ru: "Авторские права © 2026 Pro Football. Все права защищены.",
+    uz: "Mualliflik huquqi © 2026 Pro Football. Barcha huquqlar himoyalangan.",
+    en: "Copyright © 2026 Pro Football. All rights reserved.",
   },
 };
 

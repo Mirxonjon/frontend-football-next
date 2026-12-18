@@ -288,10 +288,10 @@ const UserPage = () => {
   return (
     <Container>
       <Helmet>
-        <title>Profil — Coach Hub</title>
+        <title>Profil — Pro Football</title>
         <meta
           name="description"
-          content="Coach Hub shaxsiy profilingizni boshqaring: obuna, toʻlov tarixi, saqlangan kartalar va shaxsiy maʼlumotlar."
+          content="Pro Football shaxsiy profilingizni boshqaring: obuna, toʻlov tarixi, saqlangan kartalar va shaxsiy maʼlumotlar."
         />
         <link rel="canonical" href="https://coaching-center.uz/user" />
       </Helmet>

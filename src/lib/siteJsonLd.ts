@@ -7,7 +7,7 @@ export const siteJsonLd = {
     {
       "@type": "Organization",
       "@id": `${SITE_URL}/#organization`,
-      name: "Coach Hub",
+      name: "Pro Football",
       url: SITE_URL,
       logo: `${SITE_URL}/icon-512.png`,
       description:
@@ -17,7 +17,7 @@ export const siteJsonLd = {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
       url: SITE_URL,
-      name: "Coach Hub",
+      name: "Pro Football",
       publisher: { "@id": `${SITE_URL}/#organization` },
       inLanguage: "uz",
     },

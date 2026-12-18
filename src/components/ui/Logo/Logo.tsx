@@ -15,9 +15,9 @@ const Logo = (props) => (
       textDecoration: "none",
       color: "inherit",
     }}
-    aria-label="Coach Hub"
+    aria-label="Pro Football"
   >
-    <img width={40} height={40} src={(img as any).src ?? img} alt="Coach Hub" />
+    <img width={40} height={40} src={(img as any).src ?? img} alt="Pro Football" />
     <span
       style={{
         fontSize: 18,
@@ -27,7 +27,7 @@ const Logo = (props) => (
         whiteSpace: "nowrap",
       }}
     >
-      Coach Hub
+      Pro Football
     </span>
   </Link>
 );

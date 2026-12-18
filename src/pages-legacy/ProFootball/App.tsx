@@ -57,7 +57,7 @@ function CoachApp() {
   useEffect(() => {
     if (shown.current.tab === tab && shown.current.lang === lang) return
     shown.current = { tab, lang }
-    document.title = `${t(tab)} — Coach Hub`
+    document.title = `${t(tab)} — Pro Football`
   }, [tab, lang, t])
   const Page = { home: Home, plan: Plan, drills: Drills, team: Team, cal: Calendar, know: Knowledge, me: Profile }[tab]
   return (
@@ -73,7 +73,7 @@ function CoachApp() {
           <button className="nav-me" aria-current={tab === 'me'} onClick={() => setPrefs({ tab: 'me' })}>{ICON.me}<span>{t('me')}</span></button>
         </nav>
         <div className="rail-foot">
-          <Link className="admin-link" href="/" title="Coach Hub"><span aria-hidden="true">←</span><span className="slabel"> Coach Hub</span></Link>
+          <Link className="admin-link" href="/" title="Pro Football"><span aria-hidden="true">←</span><span className="slabel"> Pro Football</span></Link>
           <div className="row-ctl">
             <SyncBadge onClick={() => (email ? setPrefs({ tab: 'me' }) : setSync(true))} />
             <ThemeButton theme={theme} />

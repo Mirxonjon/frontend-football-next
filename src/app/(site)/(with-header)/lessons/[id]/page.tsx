@@ -1,7 +1,7 @@
 import LessonPage from "@/pages-legacy/LessonPage/LessonPage";
 
 export const metadata = {
-  title: "Dars — Coach Hub",
+  title: "Dars — Pro Football",
   description: "Mashgʻulot darsi: video, matn, rasmlar va materiallar.",
 };
 

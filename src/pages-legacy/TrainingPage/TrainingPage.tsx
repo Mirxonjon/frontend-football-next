@@ -313,10 +313,10 @@ const TrainingPage = () => {
   return (
     <Container>
       <Helmet>
-        <title>Mashgʻulotlar — Coach Hub</title>
+        <title>Mashgʻulotlar — Pro Football</title>
         <meta
           name="description"
-          content="Coach Hub — murabbiylar uchun futbol mashgʻulotlari boʻlimi. Yosh guruhlari, taktika, texnika va amaliy darslar."
+          content="Pro Football — murabbiylar uchun futbol mashgʻulotlari boʻlimi. Yosh guruhlari, taktika, texnika va amaliy darslar."
         />
         <link rel="canonical" href="https://coaching-center.uz/training" />
       </Helmet>

@@ -60,7 +60,7 @@ const MyTransactionsPage = () => {
   return (
     <Container>
       <Helmet>
-        <title>Toʻlov tarixi — Coach Hub</title>
+        <title>Toʻlov tarixi — Pro Football</title>
       </Helmet>
 
       {contextHolder}

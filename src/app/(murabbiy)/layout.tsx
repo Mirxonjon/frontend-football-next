@@ -12,15 +12,15 @@ import { PF_OG_IMAGES, SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
 
 export const metadata: Metadata = {
   title: {
-    default: "Murabbiy — Coach Hub",
-    template: "%s — Coach Hub",
+    default: "Murabbiy — Pro Football",
+    template: "%s — Pro Football",
   },
   description:
     "Futbol murabbiylari uchun 300 dan ortiq mashq (chizma va animatsiya bilan), tayyor mashgʻulot va mavsum rejalari, taktik doska, davomat.",
   metadataBase: new URL(SITE_URL),
-  applicationName: "Coach Hub",
+  applicationName: "Pro Football",
   openGraph: {
-    siteName: "Coach Hub",
+    siteName: "Pro Football",
     type: "website",
     locale: "uz_UZ",
     alternateLocale: ["ru_RU"],

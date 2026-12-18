@@ -145,7 +145,7 @@ const TraningVideoPage = () => {
   return (
     <Container>
       <Helmet>
-        <title>{`${title} — Coach Hub`}</title>
+        <title>{`${title} — Pro Football`}</title>
         <meta name="description" content={description} />
         <link rel="canonical" href="https://coaching-center.uz/training" />
       </Helmet>

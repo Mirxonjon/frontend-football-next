@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Akademiya: obunani murabbiylaringiz bilan ulashing.",
   alternates: { canonical: "/academy" },
   robots: { index: false, follow: true },
-  openGraph: { title: "Akademiya — Coach Hub", description: "Akademiya: obunani murabbiylaringiz bilan ulashing.", url: "/academy", images: PF_OG_IMAGES },
+  openGraph: { title: "Akademiya — Pro Football", description: "Akademiya: obunani murabbiylaringiz bilan ulashing.", url: "/academy", images: PF_OG_IMAGES },
 };
 
 // The Murabbiy app (root layout) renders this tab from the URL.

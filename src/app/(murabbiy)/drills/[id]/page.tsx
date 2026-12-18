@@ -92,7 +92,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Coach Hub", item: SITE_URL },
+          { "@type": "ListItem", position: 1, name: "Pro Football", item: SITE_URL },
           { "@type": "ListItem", position: 2, name: "Mashqlar", item: `${SITE_URL}/drills` },
           { "@type": "ListItem", position: 3, name: d.titleUz, item: url },
         ],

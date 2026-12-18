@@ -71,9 +71,9 @@ const PlansPage = () => {
       <Helmet>
         <title>
           {t(
-            "Tariflar — Coach Hub",
-            "Тарифы — Coach Hub",
-            "Plans — Coach Hub"
+            "Tariflar — Pro Football",
+            "Тарифы — Pro Football",
+            "Plans — Pro Football"
           )}
         </title>
       </Helmet>

@@ -64,7 +64,7 @@ const MyBooksPage = () => {
   return (
     <Container>
       <Helmet>
-        <title>Mening kitoblarim — Coach Hub</title>
+        <title>Mening kitoblarim — Pro Football</title>
       </Helmet>
 
       {contextHolder}

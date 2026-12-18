@@ -1170,9 +1170,9 @@ const HomePageV2 = () => {
             </h2>
             <p className={s.sectionSubCenter}>
               {t(
-                "Coach Hub Oʻzbekiston Futbol Assotsiatsiyasining ikki murabbiy-instruktori tashabbusi bilan tashkil etilgan.",
-                "Coach Hub основан по инициативе двух тренеров-инструкторов Ассоциации футбола Узбекистана.",
-                "Coach Hub was founded by two coach-instructors of the Uzbekistan Football Association."
+                "Pro Football Oʻzbekiston Futbol Assotsiatsiyasining ikki murabbiy-instruktori tashabbusi bilan tashkil etilgan.",
+                "Pro Football основан по инициативе двух тренеров-инструкторов Ассоциации футбола Узбекистана.",
+                "Pro Football was founded by two coach-instructors of the Uzbekistan Football Association."
               )}
             </p>
           </header>

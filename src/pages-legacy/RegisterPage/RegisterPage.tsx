@@ -132,10 +132,10 @@ const RegisterPage = () => {
   return (
     <>
       <Helmet>
-        <title>Roʻyxatdan oʻtish — Coach Hub</title>
+        <title>Roʻyxatdan oʻtish — Pro Football</title>
         <meta
           name="description"
-          content="Coach Hub platformasida roʻyxatdan oʻting va futbol murabbiylari uchun mashgʻulotlar, kurslar hamda masterklasslarga ega boʻling."
+          content="Pro Football platformasida roʻyxatdan oʻting va futbol murabbiylari uchun mashgʻulotlar, kurslar hamda masterklasslarga ega boʻling."
         />
         <link rel="canonical" href="https://coaching-center.uz/register" />
       </Helmet>

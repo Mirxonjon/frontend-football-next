@@ -1,7 +1,7 @@
 import MyTransactionsPage from "@/pages-legacy/MyTransactionsPage/MyTransactionsPage";
 
 export const metadata = {
-  title: "Toʻlov tarixi — Coach Hub",
+  title: "Toʻlov tarixi — Pro Football",
   description: "Barcha toʻlov tranzaksiyalari",
 };
 

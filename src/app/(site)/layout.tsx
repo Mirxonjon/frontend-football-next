@@ -11,13 +11,13 @@ import { SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
 
 export const metadata: Metadata = {
   title: {
-    default: "Coach Hub — Futbol murabbiylari platformasi",
-    template: "%s — Coach Hub",
+    default: "Pro Football — Futbol murabbiylari platformasi",
+    template: "%s — Pro Football",
   },
   description:
     "Yaxshi futbol murabbiyi boʻlish yoʻli shu yerdan boshlanadi. Strategiyalar, taktika, masterklasslar va amaliy mashgʻulotlar.",
   metadataBase: new URL(SITE_URL),
-  applicationName: "Coach Hub",
+  applicationName: "Pro Football",
   keywords: [
     "futbol murabbiy",
     "futbol akademiya",
@@ -33,18 +33,18 @@ export const metadata: Metadata = {
   // page.tsx should set its own canonical if it needs one; otherwise
   // Next.js leaves it absent and Google uses the request URL.
   openGraph: {
-    title: "Coach Hub — Futbol murabbiylari platformasi",
+    title: "Pro Football — Futbol murabbiylari platformasi",
     description:
       "Strategiyalar, taktika, masterklasslar va amaliy mashgʻulotlar.",
     // Intentionally NO `url` here — same canonical reasoning as above. Per-page
     // metadata can override it; otherwise crawlers use the request URL.
-    siteName: "Coach Hub",
+    siteName: "Pro Football",
     type: "website",
     locale: "uz_UZ",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Coach Hub",
+    title: "Pro Football",
     description: "Futbol murabbiylari uchun taʼlim platformasi.",
   },
   robots: {
