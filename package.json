@@ -16,6 +16,9 @@
     "antd": "^5.17.0",
     "aos": "^2.3.4",
     "axios": "^1.6.8",
+    "gsap": "^3.15.1",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
     "moment": "^2.30.1",
     "next": "^15.0.0",
     "react": "^18.3.1",
@@ -27,7 +30,8 @@
     "react-redux": "^9.1.2",
     "react-youtube": "^10.1.0",
     "sass": "^1.77.0",
-    "swiper": "^11.1.4"
+    "swiper": "^11.1.4",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@svgr/webpack": "^8.1.0",
@@ -35,6 +39,7 @@
     "@types/node": "^20.12.7",
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.0",
+    "@types/three": "^0.187.0",
     "eslint": "^8.57.0",
     "eslint-config-next": "^15.0.0",
     "typescript": "^5.4.5"

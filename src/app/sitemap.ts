@@ -3,10 +3,12 @@ import type { MetadataRoute } from "next";
 const SITE_URL =
   process.env.NEXT_PUBLIC_APP_ORIGIN || "https://coaching-center.uz";
 
-// Static, publicly indexable routes. Dynamic detail pages ([id]) are left
-// out on purpose: they need the API to enumerate and would balloon the
-// sitemap — add a dynamic generator later if individual content needs
-// indexing.
+const API = (
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4021/v1/"
+).replace(/\/+$/, "");
+
+// Static, publicly indexable routes. Of the dynamic detail pages only the
+// drill library (/drills/[id]) is listed: ~400 public drill pages.
 const STATIC_ROUTES: Array<{
   path: string;
   changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
@@ -17,14 +19,41 @@ const STATIC_ROUTES: Array<{
   { path: "/books", changeFrequency: "weekly", priority: 0.8 },
   { path: "/masterclass", changeFrequency: "weekly", priority: 0.9 },
   { path: "/plans", changeFrequency: "monthly", priority: 0.7 },
+  // Murabbiy module (Pro Football port)
+  { path: "/murabbiy", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/drills", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/sessions", changeFrequency: "monthly", priority: 0.6 },
+  { path: "/murabbiy/bilim", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/season-plan", changeFrequency: "monthly", priority: 0.6 },
+  { path: "/teams", changeFrequency: "monthly", priority: 0.5 },
+  { path: "/tactic-board", changeFrequency: "monthly", priority: 0.6 },
 ];
 
-export default function sitemap(): MetadataRoute.Sitemap {
+/** Every active library drill. An API outage just leaves them out of this build. */
+async function drillIds(): Promise<number[]> {
+  try {
+    const res = await fetch(`${API}/drills?all=true`, { next: { revalidate: 86400 } });
+    if (!res.ok) return [];
+    const body = (await res.json()) as { data: { id: number }[] };
+    return body.data.map((d) => d.id);
+  } catch {
+    return [];
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  return STATIC_ROUTES.map((r) => ({
+  const pages = STATIC_ROUTES.map((r) => ({
     url: `${SITE_URL}${r.path}`,
     lastModified: now,
     changeFrequency: r.changeFrequency,
     priority: r.priority,
   }));
+  const drills = (await drillIds()).map((id) => ({
+    url: `${SITE_URL}/drills/${id}`,
+    lastModified: now,
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+  }));
+  return [...pages, ...drills];
 }
