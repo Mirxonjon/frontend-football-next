@@ -217,7 +217,7 @@ const BooksPage = () => {
   return (
     <Container>
       <Helmet>
-        <title>Coach Hub — Kitoblar va Konspektlar</title>
+        <title>Pro Football — Kitoblar va Konspektlar</title>
         <meta
           name="description"
           content="Futbol kitoblari, konspektlari va oʻquv materiallari toʻplami."

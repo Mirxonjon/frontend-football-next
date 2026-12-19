@@ -16,6 +16,7 @@ import { useLocalizedText } from "../../hook/useLocalizedText";
 import { Helmet } from "@/lib/helmet-compat";
 import GoogleAuthButton from "@/components/ui/GoogleAuthButton/GoogleAuthButton";
 import g from "@/components/ui/GoogleAuthButton/GoogleAuthButton.module.scss";
+import { nextPath } from "@/lib/nextPath";
 
 type LoginResponse = {
   status_code: number;
@@ -64,7 +65,7 @@ const LoginPage = () => {
           );
           if (serverLang) dispatch(langActions.setLang(serverLang));
         }
-        window.location.href = "/";
+        window.location.href = nextPath();
       } else {
         messageApi.open({
           type: "error",
@@ -110,10 +111,10 @@ const LoginPage = () => {
   return (
     <>
       <Helmet>
-        <title>Kirish — Coach Hub</title>
+        <title>Kirish — Pro Football</title>
         <meta
           name="description"
-          content="Coach Hub hisobingizga kiring — futbol murabbiylari uchun mashgʻulotlar, kurslar va masterklasslar platformasi."
+          content="Pro Football hisobingizga kiring — futbol murabbiylari uchun mashgʻulotlar, kurslar va masterklasslar platformasi."
         />
         <link rel="canonical" href="https://coaching-center.uz/login" />
       </Helmet>

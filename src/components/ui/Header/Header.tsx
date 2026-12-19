@@ -109,26 +109,11 @@ function Header() {
     setIsOpen(!isOpen);
   };
 
-  // The Murabbiy module spans many routes that are not under /murabbiy —
-  // all of them must keep the "Murabbiy" nav item highlighted.
-  const MURABBIY_ROUTES = [
-    "/murabbiy",
-    "/sessions",
-    "/tactic-board",
-    "/teams",
-    "/season-plan",
-    "/drills",
-    "/academy",
-    "/workspace",
-  ];
-
   useEffect(() => {
     if (!loyaut.current) return;
     const path = (window.location.pathname.replace(/\/$/, "") || "/").toLowerCase();
-    const inMurabbiy = MURABBIY_ROUTES.some(
-      (p) => path === p || path.startsWith(p + "/"),
-    );
-    const current = inMurabbiy ? "/murabbiy" : path;
+    // (the Murabbiy module has its own root layout without this header)
+    const current = path;
 
     loyaut.current.childNodes.forEach((el) => {
       const a = el as HTMLAnchorElement;

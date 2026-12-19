@@ -203,7 +203,7 @@ const LegalDocumentPage = () => {
   return (
     <Container>
       <Helmet>
-        <title>{title} — Coach Hub</title>
+        <title>{title} — Pro Football</title>
       </Helmet>
 
       <article className={s.wrapper}>

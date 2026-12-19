@@ -153,7 +153,7 @@ const MySubscriptionsPage = () => {
   return (
     <Container>
       <Helmet>
-        <title>Mening obunalarim — Coach Hub</title>
+        <title>Mening obunalarim — Pro Football</title>
       </Helmet>
 
       {contextHolder}

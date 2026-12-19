@@ -1,0 +1,265 @@
+import { useState } from 'react'
+import { useT } from '../hooks'
+import { update, useData, usePrefs, setPrefs } from '../store'
+import { Modal } from '../components/Modal'
+import { EmptyState, Ic } from '../components/Icon'
+import { PlayerProfile } from '../components/PlayerProfile'
+import { PlayerForm } from '../components/PlayerForm'
+import { Avatar } from '../components/Avatar'
+import { TestDay } from '../components/TestDay'
+import { iso, parse, uid, addDays } from '../dates'
+import { allGroups } from '../groups'
+import { attStats, attStatus, clearStatus, setStatus, type AttStatus } from '../attendance'
+import { TESTS, areaAvg, evalsOf, fmt, lastMarked, testSeries, trend, MARK_AREAS } from '../devtests'
+import { dict } from '../i18n'
+import type { Player, Session } from '../types'
+
+type View = 'att' | 'log' | 'dev'
+const WHY: AttStatus[] = ['no', 'ill', 'inj', 'exc']
+
+/** Team: the coach's groups, players, attendance per session, the attendance log and the players' development. */
+export function Team() {
+  const { t } = useT()
+  const data = useData()
+  const prefs = usePrefs()
+  const own = [...new Set([...data.groups, ...data.players.map((p) => p.group)])]
+  const group = prefs.teamGroup && own.includes(prefs.teamGroup) ? prefs.teamGroup : own[0] ?? 'U12'
+  const view: View = prefs.teamView ?? 'att'
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<Player | null>(null)
+  const [card, setCard] = useState<string | null>(null)
+  const [newGroup, setNewGroup] = useState(false)
+  const players = data.players.filter((p) => p.group === group).sort((a, b) => a.num - b.num || a.name.localeCompare(b.name))
+  const cardPlayer = card ? data.players.find((p) => p.id === card) : undefined
+
+  const form = (adding || editing) && <PlayerForm key={editing?.id ?? 'new'} player={editing ?? undefined} group={group} onClose={() => { setAdding(false); setEditing(null) }} />
+  if (cardPlayer) return <><PlayerProfile key={cardPlayer.id} player={cardPlayer} onBack={() => setCard(null)} onEdit={() => setEditing(cardPlayer)} />{form}</>
+
+  return (
+    <>
+      <div className="head">
+        <div><h1>{t('team')}</h1><p className="sub">{t('teamSub2')}</p></div>
+        <button className="btn" onClick={() => setAdding(true)}>+ {t('addPlayer')}</button>
+      </div>
+      <div className="grp-bar" role="group" aria-label={t('group')}>
+        {own.map((g) => (
+          <button key={g} aria-pressed={g === group} onClick={() => setPrefs({ teamGroup: g })}>
+            {g}<small>{data.players.filter((p) => p.group === g).length}</small>
+          </button>
+        ))}
+        <button className="grp-add" onClick={() => setNewGroup(true)}>+ {t('newGroup')}</button>
+      </div>
+      <div className="libtabs" role="group">
+        {(['att', 'log', 'dev'] as const).map((v) => (
+          <button key={v} aria-pressed={view === v} onClick={() => setPrefs({ teamView: v })}>{t(v === 'att' ? 'attendance' : v === 'log' ? 'attLog' : 'devTab')}</button>
+        ))}
+      </div>
+      {players.length === 0 ? (
+        <div className="panel">
+          <EmptyState icon="user" title={t('esPlayersT')} text={t('esPlayers')}>
+            <button className="btn" onClick={() => setAdding(true)}>+ {t('addPlayer')}</button>
+          </EmptyState>
+        </div>
+      ) : view === 'att' ? <Attendance group={group} players={players} open={setCard} />
+        : view === 'log' ? <AttLog group={group} players={players} open={setCard} />
+        : <Development group={group} players={players} open={setCard} />}
+      {newGroup && <GroupForm groups={own} onClose={() => setNewGroup(false)} />}
+      {form}
+    </>
+  )
+}
+
+/* ---------- attendance for one session ---------- */
+function Attendance({ group, players, open }: { group: string; players: Player[]; open: (id: string) => void }) {
+  const { t, months, days } = useT()
+  const data = useData()
+  const today = iso(new Date())
+  const list = data.sessions.filter((s) => s.group === group).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
+  const [pick, setPick] = useState<string | null>(null)
+  // default: today's session, else the last one that already happened, else the next one
+  const s = list.find((x) => x.id === pick) ?? list.find((x) => x.date === today) ?? list.find((x) => x.date <= today) ?? list[list.length - 1]
+  const hasToday = list.some((x) => x.date === today)
+
+  const quick = () => {
+    const n = new Date()
+    const s2: Session = { id: uid(), date: today, time: `${String(n.getHours()).padStart(2, '0')}:00`, group, goal: t('trainingWord'), phases: { warm: [], main: [], cool: [] }, att: {} }
+    update((d) => ({ ...d, sessions: [...d.sessions, s2] }))
+    setPick(s2.id)
+  }
+  const put = (fn: (x: Session) => Session) => s && update((d) => ({ ...d, sessions: d.sessions.map((x) => (x.id === s.id ? fn(x) : x)) }))
+  const mark = (pid: string, st: AttStatus) => put((x) => (attStatus(x, pid) === st ? clearStatus(x, pid) : setStatus(x, pid, st)))
+  const allCame = () => put((x) => players.reduce((acc, p) => (attStatus(acc, p.id) ? acc : setStatus(acc, p.id, 'yes')), x))
+
+  const count = (f: (st: AttStatus | null) => boolean) => (s ? players.filter((p) => f(attStatus(s, p.id))).length : 0)
+  const label = (x: Session) => { const d = parse(x.date); return `${days[(d.getDay() + 6) % 7]}, ${d.getDate()} ${months[d.getMonth()]} · ${x.time}${x.goal ? ' · ' + x.goal : ''}` }
+
+  return (
+    <div className="panel">
+      <div className="head att-head">
+        {s ? (
+          <label className="inline">{t('session')}:
+            <select className="sel" id="att-session" value={s.id} onChange={(e) => setPick(e.target.value)}>
+              {list.map((x) => <option key={x.id} value={x.id}>{x.date === today ? t('today') + ' · ' : ''}{label(x)}</option>)}
+            </select>
+          </label>
+        ) : <p className="muted" style={{ margin: 0 }}>{t('noGroupSessions')}</p>}
+        {!hasToday && <button className="btn ghost small" onClick={quick}><Ic n="check" />{t('quickAtt')}</button>}
+      </div>
+      {s && (
+        <div className="att-sum">
+          <span className="chip ok">{t('came')}: {count((x) => x === 'yes' || x === 'late')}</span>
+          <span className="chip warn">{t('late')}: {count((x) => x === 'late')}</span>
+          <span className="chip bad">{t('absent')}: {count((x) => x === 'no')}</span>
+          <span className="chip">{t('excused')}: {count((x) => x === 'ill' || x === 'inj' || x === 'exc')}</span>
+          {count((x) => x === null) > 0 && <button className="btn small" onClick={allCame}><Ic n="check" />{t(count((x) => x === null) === players.length ? 'allCame0' : 'allCame')}</button>}
+        </div>
+      )}
+        <ul className="att-list">
+          {players.map((p) => {
+            const st = s ? attStatus(s, p.id) : null
+            const r = attStats(data.sessions, p.id)
+            const away = st && WHY.includes(st)
+            return (
+              <li key={p.id} className={'att-row' + (st ? ' st-' + st : '')}>
+                <button className="att-who" onClick={() => open(p.id)} title={t('devCard')}>
+                  <Avatar p={p} size={36} />
+                  <span className="att-name"><b>{p.name}</b><small>{t(('pos_' + p.pos) as 'pos_GK')}{r.total > 0 && <> · {t('rate')} {r.pct}%</>}</small></span>
+                </button>
+                {s && <div className="att-btns" role="group" aria-label={p.name}>
+                  <button aria-pressed={st === 'yes'} className="a-yes" onClick={() => mark(p.id, 'yes')}><Ic n="check" /><span>{t('came')}</span></button>
+                  <button aria-pressed={st === 'late'} className="a-late" onClick={() => mark(p.id, 'late')}><span>{t('late')}</span></button>
+                  <button aria-pressed={!!away} className="a-no" onClick={() => mark(p.id, away ? st! : 'no')}><span>{t('absent')}</span></button>
+                </div>}
+                {away && (
+                  <select className="sel small att-why" aria-label={t('reason')} value={st!} onChange={(e) => put((x) => setStatus(x, p.id, e.target.value as AttStatus))}>
+                    {WHY.map((w) => <option key={w} value={w}>{t(('why_' + w) as 'why_no')}</option>)}
+                  </select>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+    </div>
+  )
+}
+
+/* ---------- attendance log (players × sessions of a month) ---------- */
+const SYM: Record<AttStatus, string> = { yes: '✓', late: 'K', no: '✗', ill: 'B', inj: 'J', exc: 'S' }
+const SYM_RU: Record<AttStatus, string> = { yes: '✓', late: 'О', no: '✗', ill: 'Б', inj: 'Т', exc: 'У' }
+
+function AttLog({ group, players, open }: { group: string; players: Player[]; open: (id: string) => void }) {
+  const { t, lang } = useT()
+  const data = useData()
+  const [m, setM] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
+  const from = iso(m), to = iso(addDays(new Date(m.getFullYear(), m.getMonth() + 1, 1), -1))
+  const list = data.sessions.filter((s) => s.group === group && s.date >= from && s.date <= to).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+  const sym = lang === 'ru' ? SYM_RU : SYM
+  const shift = (n: number) => setM(new Date(m.getFullYear(), m.getMonth() + n, 1))
+  return (
+    <div className="panel">
+      <div className="head">
+        <div className="month-nav">
+          <button className="btn ghost small" onClick={() => shift(-1)} aria-label={t('prev')}>‹</button>
+          <b>{dict[lang].monthsFull[m.getMonth()]} {m.getFullYear()}</b>
+          <button className="btn ghost small" onClick={() => shift(1)} aria-label={t('next')}>›</button>
+        </div>
+        <span className="chip">{list.length} {t('sessionsN')}</span>
+      </div>
+      {list.length === 0 ? <p className="muted">{t('noMonthSessions')}</p> : (
+        <div className="tw">
+          <table className="att-log">
+            <thead><tr><th className="sticky">{t('pname')}</th>{list.map((s) => <th key={s.id} title={s.goal}>{parse(s.date).getDate()}</th>)}<th>%</th></tr></thead>
+            <tbody>
+              {players.map((p) => {
+                const r = attStats(list, p.id)
+                return (
+                  <tr key={p.id}>
+                    <td className="sticky"><button className="link who" onClick={() => open(p.id)}><Avatar p={p} size={24} />{p.num}. {p.name}</button></td>
+                    {list.map((s) => { const st = attStatus(s, p.id); return <td key={s.id} className={'lc' + (st ? ' st-' + st : '')} title={st ? t(('st_' + st) as 'st_yes') : ''}>{st ? sym[st] : '·'}</td> })}
+                    <td className="num">{r.total ? r.pct + '%' : '—'}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="legend muted">{(['yes', 'late', 'no', 'ill', 'inj', 'exc'] as AttStatus[]).map((k) => <span key={k}><b>{sym[k]}</b> {t(('st_' + k) as 'st_yes')}</span>)}</p>
+    </div>
+  )
+}
+
+/* ---------- development overview of the group ---------- */
+function Development({ group, players, open }: { group: string; players: Player[]; open: (id: string) => void }) {
+  const { t, L } = useT()
+  const data = useData()
+  const [testDay, setTestDay] = useState(false)
+  const pids = new Set(players.map((p) => p.id))
+  const groupEvals = (data.evals ?? []).filter((e) => pids.has(e.pid))
+  const used = TESTS.filter((x) => groupEvals.some((e) => e.tests?.[x.id] != null))
+  const avg = (area: (typeof MARK_AREAS)[number]['id']) => (pid: string) => areaAvg(lastMarked(evalsOf(data.evals, pid)), area)
+  return (
+    <div className="panel">
+      <div className="head">
+        <p className="muted" style={{ margin: 0, maxWidth: 560 }}>{t('devHint')}</p>
+        <button className="btn" onClick={() => setTestDay(true)}><Ic n="target" />{t('testDay')}</button>
+      </div>
+      <div className="tw">
+        <table className="dev-table">
+          <thead><tr>
+            <th className="sticky">{t('pname')}</th>
+            {MARK_AREAS.map((a) => <th key={a.id} title={t('markAvg')}>{L(a.name)}</th>)}
+            {used.map((x) => <th key={x.id}>{L(x.name)}<small> ({L(x.unit)})</small></th>)}
+          </tr></thead>
+          <tbody>
+            {players.map((p) => {
+              const list = evalsOf(data.evals, p.id)
+              return (
+                <tr key={p.id}>
+                  <td className="sticky"><button className="link who" onClick={() => open(p.id)}><Avatar p={p} size={24} />{p.num}. {p.name}</button></td>
+                  {MARK_AREAS.map((a) => { const v = avg(a.id)(p.id); return <td key={a.id} className="num">{v == null ? '—' : v.toFixed(1)}</td> })}
+                  {used.map((x) => {
+                    const s = testSeries(list, x.id)
+                    if (!s.length) return <td key={x.id} className="num muted">—</td>
+                    const cur = s[s.length - 1].v, tr = trend(x, s[s.length - 2]?.v, cur)
+                    return <td key={x.id} className="num">{fmt(cur, x.step)}{tr !== 0 && <span className={tr > 0 ? 'up' : 'down'} title={tr > 0 ? t('better') : t('worse')}>{tr > 0 ? ' ▲' : ' ▼'}</span>}</td>
+                  })}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {used.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('noTestsYet')}</p>}
+      {testDay && <TestDay players={players} group={group} onClose={() => setTestDay(false)} />}
+    </div>
+  )
+}
+
+/* ---------- forms ---------- */
+function GroupForm({ groups, onClose }: { groups: string[]; onClose: () => void }) {
+  const { t } = useT()
+  const [name, setName] = useState('')
+  const [std, setStd] = useState('')
+  const options = allGroups(groups).filter((g) => !groups.includes(g))
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const g = (name.trim() || std).slice(0, 30)
+    if (!g) return
+    update((d) => ({ ...d, groups: d.groups.includes(g) ? d.groups : [...d.groups, g] }))
+    setPrefs({ teamGroup: g })
+    onClose()
+  }
+  return (
+    <Modal title={t('newGroup')} onClose={onClose}>
+      <form className="form" onSubmit={submit}>
+        <label className="full">{t('stdGroup')}<select value={std} onChange={(e) => setStd(e.target.value)}><option value="">—</option>{options.map((g) => <option key={g}>{g}</option>)}</select></label>
+        <label className="full">{t('ownGroupName')}<input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('groupPh')} maxLength={30} /></label>
+        <div className="row full">
+          <button type="button" className="btn ghost" onClick={onClose}>{t('cancel')}</button>
+          <button className="btn" disabled={!name.trim() && !std}>{t('save')}</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}

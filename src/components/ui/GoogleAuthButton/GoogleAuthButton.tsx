@@ -7,6 +7,7 @@ import { tokens } from "@/api/tokens";
 import { langFromUserModel } from "@/api/userLanguage";
 import { langActions } from "@/store/slice/lang";
 import { useDispatch } from "react-redux";
+import { nextPath } from "@/lib/nextPath";
 
 type GoogleAuthResponse = {
   status_code: number;
@@ -130,7 +131,7 @@ const GoogleAuthButton = ({ text = "continue_with", width = 320 }: Props) => {
                   );
                   if (serverLang) dispatch(langActions.setLang(serverLang));
                 }
-                window.location.href = "/";
+                window.location.href = nextPath();
               } else {
                 messageApi.open({
                   type: "error",

@@ -201,7 +201,7 @@ const BookSinglePage = () => {
   return (
     <Container>
       <Helmet>
-        <title>{`${title} — Coach Hub`}</title>
+        <title>{`${title} — Pro Football`}</title>
         <meta name="description" content={description} />
       </Helmet>
 

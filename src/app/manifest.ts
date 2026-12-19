@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Coach Hub — Futbol murabbiylari platformasi",
-    short_name: "Coach Hub",
+    name: "Pro Football — Futbol murabbiylari platformasi",
+    short_name: "Pro Football",
     description:
       "Futbol murabbiylari uchun strategiya, taktika va masterclasslar.",
     start_url: "/",
