@@ -129,10 +129,10 @@ function nextId(sc: BookScene, t: Team) {
   return t + n
 }
 
-export function Board({ initial, name: name0 = '', onSave, onClose }: { initial?: BookScene; name?: string; onSave: (scene: BookScene, name: string) => void; onClose: () => void }) {
+export function Board({ initial, name: name0 = '', page, onSave, onClose }: { initial?: BookScene; name?: string; /** opened by its address, not over another screen */ page?: boolean; onSave: (scene: BookScene, name: string) => void; onClose: () => void }) {
   const { t, lang } = useT()
   const access = useAccess()
-  useBackClose(onClose)
+  useBackClose(onClose, page)
   /** video download (Premium): progress while recording, the file when ready */
   const [vid, setVid] = useState<null | { f: number; ac: AbortController } | { file: Blob; ext: string } | { err: true }>(null)
   const [wall, setWall] = useState(false)

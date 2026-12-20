@@ -4,9 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Props = {
   src: string;
-  // Only this part of the file (seconds) is played, over and over.
-  start: number;
-  end: number;
+  poster?: string;
   className?: string;
   // Explicit dimensions stop the layout from shifting when the video pops
   // in and let the browser reserve the right aspect-ratio box up-front.
@@ -23,14 +21,13 @@ type Props = {
  *   on initial paint, like a hero); then we switch to "metadata" + load.
  * - We honour `prefers-reduced-data` and `connection.saveData` — slow /
  *   metered connections never auto-load the video. The user sees the
- *   gradient placeholder and the page stays light.
+ *   poster frame and the page stays light.
  * - We honour `prefers-reduced-motion` — never autoplay if the user opted
  *   out of motion.
  */
 const LazyHeroVideo = ({
   src,
-  start,
-  end,
+  poster,
   className,
   width = 1280,
   height = 720,
@@ -102,18 +99,13 @@ const LazyHeroVideo = ({
       muted
       loop
       playsInline
-      onTimeUpdate={(e) => {
-        const v = e.currentTarget;
-        if (v.currentTime >= end || v.currentTime < start - 1) v.currentTime = start;
-      }}
+      poster={poster}
       aria-label={ariaLabel}
       // Start with `none` — the IntersectionObserver flips it to "metadata"
       // when the video becomes visible.
       preload={shouldLoad ? "metadata" : "none"}
-      // Suggest a fallback frame: prevents big black box while loading.
-      // (No external poster — gradient via CSS handles the empty state.)
     >
-      {shouldLoad && <source src={`${src}#t=${start}`} type="video/mp4" />}
+      {shouldLoad && <source src={src} type="video/mp4" />}
     </video>
   );
 };

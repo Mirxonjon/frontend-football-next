@@ -5,16 +5,20 @@
 export const TRAINING_ENABLED: boolean = false;
 
 /**
- * Library catalogue: /books, its menu item, home blocks and sitemap entry. Switched off until real
- * books are uploaded; `true` brings it back. /me/books and /books/[id] stay open for book owners.
+ * Library catalogue: /books, its menu item, home blocks and sitemap entry. `false` hides it; /me/books
+ * and /books/[id] stay open for book owners either way.
  */
-export const BOOKS_ENABLED: boolean = false;
+export const BOOKS_ENABLED: boolean = true;
 
 /**
- * Masterclasses: /masterclass, /masterclass/[id], the menu item, home slider and sitemap entry.
- * Switched off until the first one is published; `true` brings them back.
+ * Masterclasses. `false`: the menu item stays, /masterclass says "in progress", and the single pages,
+ * home slider and sitemap entry are off. Turn on with the first published masterclass.
  */
 export const MASTERCLASS_ENABLED: boolean = false;
 
-/** "Kurslar" menu link to the separate LMS site. Off while that site answers with a server error. */
+/**
+ * "Kurslar" = the separate LMS site. `false`: the menu item opens /courses, which says "in progress"
+ * (the LMS answered with a server error). `true`: straight to the LMS.
+ */
 export const COURSES_ENABLED: boolean = false;
+export const COURSES_URL = "https://lms.coaching-center.uz";

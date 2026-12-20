@@ -210,6 +210,15 @@ function Header() {
                   </div>
                   <div className="account_menu_divider" />
                   <Link
+                    to="/murabbiy/profil"
+                    className="account_menu_item"
+                    role="menuitem"
+                    onClick={() => setAccountOpen(false)}
+                  >
+                    <UserOutlined />
+                    <span>{t("Profil", "Профиль", "Profile")}</span>
+                  </Link>
+                  <Link
                     to="/user"
                     className="account_menu_item"
                     role="menuitem"
@@ -308,6 +317,14 @@ function Header() {
                 )}
               {token ? (
                 <>
+                  <Link
+                    onClick={handleToggleMenu}
+                    className="header_layout_link header_layout_link_account"
+                    to="/murabbiy/profil"
+                  >
+                    <UserOutlined />
+                    <span>{t("Profil", "Профиль", "Profile")}</span>
+                  </Link>
                   <Link
                     onClick={handleToggleMenu}
                     className="header_layout_link header_layout_link_account"
