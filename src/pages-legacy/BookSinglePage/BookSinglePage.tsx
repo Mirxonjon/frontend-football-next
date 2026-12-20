@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useParams, Link } from "@/lib/router-compat";
+import { useNavigate, useParams, Link } from "@/lib/router-compat";
 import { Spin, message } from "antd";
 import {
   ArrowLeftOutlined,
@@ -12,7 +12,7 @@ import {
   HeartFilled,
   ShoppingCartOutlined,
   StarFilled,
-  DownloadOutlined,
+  ReadOutlined,
   LockOutlined,
   ThunderboltFilled,
   FileTextOutlined,
@@ -27,7 +27,7 @@ import {
   fetchBookById,
   fetchBooks,
   fetchMyBooks,
-  fetchDownloadUrl,
+  purchaseBook,
   computeDisplayPrice,
   hasDiscount,
   formatPrice,
@@ -35,6 +35,7 @@ import {
   type Book,
 } from "../../store/books/booksSlice";
 import PurchaseModal from "../../components/ui/PurchaseModal/PurchaseModal";
+import { tokens } from "@/api/tokens";
 import { BOOKS_ENABLED } from "@/lib/features";
 import s from "./BookSinglePage.module.scss";
 
@@ -57,14 +58,6 @@ const formatDate = (iso: string, lang: string): string => {
   } catch {
     return iso;
   }
-};
-
-const detectFileFormat = (url: string | null | undefined): string | null => {
-  if (!url) return null;
-  const cleaned = url.split("?")[0].toLowerCase();
-  const ext = cleaned.substring(cleaned.lastIndexOf(".") + 1);
-  if (!ext || ext.length > 5) return null;
-  return ext.toUpperCase();
 };
 
 const SafeImg = ({
@@ -114,7 +107,8 @@ const BookSinglePage = () => {
   const lang = useSelector((state: any) => state.lang.lang);
 
   const [purchaseOpen, setPurchaseOpen] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const navigate = useNavigate();
 
   const pick = <T,>(uz: T, ru: T): T => (lang === "ru" ? ru : uz);
   const t = (uz: string, ru: string, en: string): string =>
@@ -197,7 +191,25 @@ const BookSinglePage = () => {
   const price = computeDisplayPrice(book);
   const discounted = hasDiscount(book);
   const mainImage = gallery[activeImageIdx] ?? null;
-  const fileFormat = detectFileFormat(book.fileUrl);
+
+  // Free books open at once: the first tap also puts the book on the coach's shelf.
+  const readFree = async () => {
+    if (!tokens.access) {
+      navigate(`/login?next=${encodeURIComponent(`/books/${book.id}`)}`);
+      return;
+    }
+    setOpening(true);
+    try {
+      await dispatch(purchaseBook({ bookId: book.id })).unwrap();
+    } catch (err: any) {
+      if (err?.code !== 409) {
+        messageApi.error(err?.message || "Xatolik");
+        setOpening(false);
+        return;
+      }
+    }
+    navigate(`/me/books/${book.id}/read`);
+  };
 
   return (
     <Container>
@@ -330,6 +342,10 @@ const BookSinglePage = () => {
             <div className={s.actions}>
               {ownedBookIds[book.id] ? (
                 <>
+                  <Link to={`/me/books/${book.id}/read`} className={s.buyBtn}>
+                    <ReadOutlined />
+                    {t("Oʻqish", "Читать", "Read")}
+                  </Link>
                   <Link
                     to={`/me/books/${book.id}/ai-chat`}
                     className={`${s.buyBtn} ${s.aiChatBtn}`}
@@ -341,40 +357,18 @@ const BookSinglePage = () => {
                       "Chat with AI coach"
                     )}
                   </Link>
-                  <button
-                  type="button"
-                  className={s.buyBtn}
-                  disabled={downloading}
-                  onClick={async () => {
-                    setDownloading(true);
-                    try {
-                      const res = await dispatch(
-                        fetchDownloadUrl(book.id)
-                      ).unwrap();
-                      window.open(res.url, "_blank", "noopener,noreferrer");
-                    } catch (err: any) {
-                      messageApi.error(err || "Xatolik");
-                    } finally {
-                      setDownloading(false);
-                    }
-                  }}
-                >
-                  <DownloadOutlined />
-                  {downloading
-                    ? t("Yuklanmoqda...", "Загрузка...", "Loading…")
-                    : t("Yuklab olish", "Скачать", "Download")}
-                </button>
                 </>
               ) : (
                 <button
                   type="button"
                   className={s.buyBtn}
-                  onClick={() => setPurchaseOpen(true)}
+                  disabled={opening}
+                  onClick={() => (price <= 0 ? readFree() : setPurchaseOpen(true))}
                 >
                   {price <= 0 ? (
                     <>
-                      <DownloadOutlined />
-                      {t("Olish", "Получить", "Get")}
+                      <ReadOutlined />
+                      {t("Oʻqish", "Читать", "Read")}
                     </>
                   ) : (
                     <>
@@ -386,14 +380,14 @@ const BookSinglePage = () => {
               )}
             </div>
 
-            {price > 0 && !ownedBookIds[book.id] && (
+            {!ownedBookIds[book.id] && (
               <div className={s.lockNote}>
                 <LockOutlined />
                 <span>
                   {t(
-                    "Fayl sotib olgandan soʻng yuklab olinadi",
-                    "Файл будет доступен после покупки",
-                    "The file becomes available after purchase"
+                    "Kitob saytning oʻzida oʻqiladi, yuklab olinmaydi",
+                    "Книга читается на сайте, скачать её нельзя",
+                    "You read the book on the site; it cannot be downloaded"
                   )}
                 </span>
               </div>
@@ -423,14 +417,6 @@ const BookSinglePage = () => {
                     : t("Kitob", "Книга", "Book")}
                 </dd>
               </div>
-              {fileFormat && (
-                <div className={s.metaRow}>
-                  <dt>{t("Format", "Формат", "Format")}</dt>
-                  <dd>
-                    <span className={s.formatPill}>{fileFormat}</span>
-                  </dd>
-                </div>
-              )}
               <div className={s.metaRow}>
                 <dt>{t("Asosiy narx", "Базовая цена", "Base price")}</dt>
                 <dd>{formatPrice(book.basePrice, lang)}</dd>

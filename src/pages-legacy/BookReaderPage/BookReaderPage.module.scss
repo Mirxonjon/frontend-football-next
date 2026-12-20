@@ -1,0 +1,155 @@
+$brand-deep: #15803d;
+$line: #e5e7eb;
+
+.reader {
+  --fit: min(100%, 860px);
+
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 88px);
+  min-height: 420px;
+  background: #eef1ef;
+  user-select: none;
+  -webkit-touch-callout: none;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid $line;
+    border-radius: 12px;
+    background: #fff;
+    color: $brand-deep;
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #f0fdf4;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+
+  @media print {
+    display: none;
+  }
+}
+
+.top,
+.bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: #fff;
+}
+
+.top {
+  border-bottom: 1px solid $line;
+}
+
+.bar {
+  justify-content: center;
+  border-top: 1px solid $line;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+.back {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(22, 163, 74, 0.08);
+  color: $brand-deep;
+
+  &:hover {
+    background: rgba(22, 163, 74, 0.16);
+    color: $brand-deep;
+  }
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zoom {
+  display: flex;
+  gap: 8px;
+}
+
+.sheet {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+}
+
+.page {
+  display: block;
+  height: auto;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+  transition: opacity 0.15s ease;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.state {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.reader .retry {
+  width: auto;
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+
+  input {
+    width: 64px;
+    height: 44px;
+    border: 1px solid $line;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 16px; // smaller makes iPhones zoom in
+    text-align: center;
+  }
+}
