@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 
 type Props = {
   src: string;
+  // Only this part of the file (seconds) is played, over and over.
+  start: number;
+  end: number;
   className?: string;
   // Explicit dimensions stop the layout from shifting when the video pops
   // in and let the browser reserve the right aspect-ratio box up-front.
@@ -26,6 +29,8 @@ type Props = {
  */
 const LazyHeroVideo = ({
   src,
+  start,
+  end,
   className,
   width = 1280,
   height = 720,
@@ -97,6 +102,10 @@ const LazyHeroVideo = ({
       muted
       loop
       playsInline
+      onTimeUpdate={(e) => {
+        const v = e.currentTarget;
+        if (v.currentTime >= end || v.currentTime < start - 1) v.currentTime = start;
+      }}
       aria-label={ariaLabel}
       // Start with `none` — the IntersectionObserver flips it to "metadata"
       // when the video becomes visible.
@@ -104,7 +113,7 @@ const LazyHeroVideo = ({
       // Suggest a fallback frame: prevents big black box while loading.
       // (No external poster — gradient via CSS handles the empty state.)
     >
-      {shouldLoad && <source src={src} type="video/mp4" />}
+      {shouldLoad && <source src={`${src}#t=${start}`} type="video/mp4" />}
     </video>
   );
 };

@@ -16,6 +16,7 @@ import { SyncBadge, SyncPanel, OfflineBar, StorageBar } from './components/SyncP
 import { SharedDrill } from './components/SharedDrill'
 import { TAB_PATH, tabOfPath } from './routes'
 import { syncUserLanguage } from '@/api/userLanguage'
+import PfMark from '@/components/ui/Logo/PfMark'
 
 const ICON: Record<Tab, React.ReactNode> = {
   home: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>,
@@ -62,9 +63,9 @@ function CoachApp() {
   const Page = { home: Home, plan: Plan, drills: Drills, team: Team, cal: Calendar, know: Knowledge, me: Profile }[tab]
   return (
     <div className="app">
-      <header className="mtop" aria-hidden="true"><span className="mbrand">{t('appName')}</span></header>
+      <header className="mtop" aria-hidden="true"><span className="mbrand"><PfMark size={38} /></span></header>
       <aside className="rail">
-        <div className="brand" title={t('appName')}><span className="pf-mark" aria-hidden="true"><span>PF</span></span><span className="brand-t">{t('appName')}<small>{t('sub')}</small></span></div>
+        <div className="brand" title={t('appName')}><PfMark className="pf-mark" size={50} /><span className="brand-t">{t('appName')}<small>{t('sub')}</small></span></div>
         <nav className="nav">
           {TABS.map((k) => (
             <button key={k} aria-current={tab === k} onClick={() => setPrefs({ tab: k })}>{ICON[k]}<span>{t(k)}</span></button>

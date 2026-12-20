@@ -494,6 +494,9 @@ const HomePageV2 = () => {
             <LazyHeroVideo
               className={s.heroVideo}
               src="https://minio.coaching-center.uz/coaching-site/hero.mp4"
+              // the rest of the file shows the old "Coach Hub" name and logo
+              start={23.1}
+              end={49.2}
               width={1280}
               height={720}
               ariaLabel={t(

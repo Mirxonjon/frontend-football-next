@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "@/lib/router-compat";
-import img from "./../../../assets/img/logoNew.png";
+import PfMark from "./PfMark";
 
 // eslint-disable-next-line react/prop-types
 const Logo = (props) => (
@@ -13,11 +13,11 @@ const Logo = (props) => (
       alignItems: "center",
       gap: 10,
       textDecoration: "none",
-      color: "inherit",
+      color: "#0E3324",
     }}
     aria-label="Pro Football"
   >
-    <img width={40} height={40} src={(img as any).src ?? img} alt="Pro Football" />
+    <PfMark />
     <span
       style={{
         fontSize: 18,
