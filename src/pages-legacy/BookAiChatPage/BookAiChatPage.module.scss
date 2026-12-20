@@ -329,6 +329,7 @@
 // reading column, generous line-height, preserves source whitespace
 // for things like the "-- 1 of 620 --" markers.
 .chunkText {
+  user-select: none; // the book is for reading here, not for copying out
   margin: 0;
   font-size: 15.5px;
   line-height: 1.75;

@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
   type ChangeEvent,
 } from "react";
-import { useParams, useNavigate } from "@/lib/router-compat";
+import { Link, useParams, useNavigate } from "@/lib/router-compat";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import ReactMarkdown from "react-markdown";
@@ -94,7 +94,6 @@ const BookAiChatPage = () => {
   const bookId = Number(rawId);
 
   const [bookTitle, setBookTitle] = useState("");
-  const [bookFileUrl, setBookFileUrl] = useState<string | null>(null);
   const [messages, setMessages] = useState<AiBookMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
@@ -165,7 +164,6 @@ const BookAiChatPage = () => {
         if (cancelled) return;
         const title = (bookRes?.titleUz || bookRes?.titleRu || "").trim();
         setBookTitle(title);
-        setBookFileUrl(bookRes?.fileUrl ?? null);
         setMessages(
           history.messages.map((m) => ({
             ...m,
@@ -702,26 +700,14 @@ const BookAiChatPage = () => {
                 </button>
               </div>
             )}
-            {bookFileUrl && (
-              <a
-                href={bookFileUrl}
-                target="_blank"
-                rel="noreferrer"
-                className={s.headerBtn}
-                title={t(
-                  "Toʻliq kitobni ochish",
-                  "Открыть всю книгу",
-                  "Open full book"
-                )}
-                aria-label={t(
-                  "Toʻliq kitobni ochish",
-                  "Открыть всю книгу",
-                  "Open full book"
-                )}
-              >
-                <FileTextOutlined />
-              </a>
-            )}
+            <Link
+              to={`/me/books/${bookId}/read`}
+              className={s.headerBtn}
+              title={t("Toʻliq kitobni ochish", "Открыть всю книгу", "Open full book")}
+              aria-label={t("Toʻliq kitobni ochish", "Открыть всю книгу", "Open full book")}
+            >
+              <FileTextOutlined />
+            </Link>
           </div>
           <div ref={readerScrollRef} className={s.readerScroll}>
             <div className={s.readerInner}>

@@ -25,7 +25,6 @@ import {
 } from "../../store/cards/cardsSlice";
 import {
   fetchMyBooks,
-  fetchDownloadUrl,
   formatPrice,
   type UserBook,
 } from "../../store/books/booksSlice";
@@ -42,7 +41,7 @@ import {
 } from "../../store/wallet/walletSlice";
 import {
   BookOutlined,
-  DownloadOutlined,
+  ReadOutlined,
   CrownFilled,
   ReloadOutlined,
   CloseCircleFilled,
@@ -179,7 +178,6 @@ const UserPage = () => {
   const myBooksLoading = useSelector(
     (state: any) => (state.books?.myBooksLoading ?? false) as boolean
   );
-  const [downloadingId, setDownloadingId] = useState<number | null>(null);
 
   const subscriptions = useSelector(
     (state: any) => (state.subscriptions?.active ?? []) as Subscription[]
@@ -224,18 +222,6 @@ const UserPage = () => {
       );
     } catch (err: any) {
       cardMessageApi.error(err || "Xatolik");
-    }
-  };
-
-  const handleDownload = async (bookId: number) => {
-    setDownloadingId(bookId);
-    try {
-      const res = await dispatch(fetchDownloadUrl(bookId)).unwrap();
-      window.open(res.url, "_blank", "noopener,noreferrer");
-    } catch (err: any) {
-      cardMessageApi.error(err || "Xatolik");
-    } finally {
-      setDownloadingId(null);
     }
   };
 
@@ -682,17 +668,10 @@ const UserPage = () => {
                         )}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      className={s.myBookDownload}
-                      disabled={downloadingId === ub.bookId}
-                      onClick={() => handleDownload(ub.bookId)}
-                    >
-                      <DownloadOutlined />
-                      {downloadingId === ub.bookId
-                        ? "..."
-                        : t("Yuklab olish", "Скачать", "Download")}
-                    </button>
+                    <Link to={`/me/books/${ub.bookId}/read`} className={s.myBookRead}>
+                      <ReadOutlined />
+                      {t("Oʻqish", "Читать", "Read")}
+                    </Link>
                   </div>
                 );
               })}

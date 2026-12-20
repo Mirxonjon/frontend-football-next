@@ -26,7 +26,6 @@ export type Book = {
   bookCategoryId: number;
   titleUz: string;
   titleRu: string;
-  fileUrl: string | null;
   basePrice: number;
   discountType: DiscountType;
   discountPercent: number;
@@ -200,27 +199,6 @@ export const purchaseBook = createAsyncThunk<
         "Payment failed",
       raw: err?.response?.data,
     });
-  }
-});
-
-export const fetchDownloadUrl = createAsyncThunk<
-  { url: string; expiresInSec: number },
-  number,
-  { rejectValue: string }
->("books/getDownloadUrl", async (bookId, { rejectWithValue }) => {
-  try {
-    const res = await FT_API.get<{
-      status_code: number;
-      data: { url: string; expiresInSec: number };
-    }>(`/me/books/${bookId}/download`);
-    return res.data.data;
-  } catch (err: any) {
-    return rejectWithValue(
-      err?.response?.data?.error?.message ||
-        err?.response?.data?.message ||
-        err?.message ||
-        "Failed to get download URL"
-    );
   }
 });
 

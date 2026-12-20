@@ -7,7 +7,7 @@ import { Spin, message } from "antd";
 import {
   ArrowLeftOutlined,
   BookOutlined,
-  DownloadOutlined,
+  ReadOutlined,
   MessageOutlined,
 } from "@ant-design/icons";
 
@@ -18,7 +18,6 @@ import { Helmet } from "@/lib/helmet-compat";
 import { Link } from "@/lib/router-compat";
 import {
   fetchMyBooks,
-  fetchDownloadUrl,
   type UserBook,
 } from "../../store/books/booksSlice";
 import s from "./MyBooksPage.module.scss";
@@ -36,7 +35,6 @@ const MyBooksPage = () => {
     (state: any) => (state.books?.myBooksLoading ?? false) as boolean
   );
 
-  const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
 
@@ -48,18 +46,6 @@ const MyBooksPage = () => {
     const start = (page - 1) * pageSize;
     return myBooks.slice(start, start + pageSize);
   }, [myBooks, page, pageSize]);
-
-  const handleDownload = async (bookId: number) => {
-    setDownloadingId(bookId);
-    try {
-      const res = await dispatch(fetchDownloadUrl(bookId)).unwrap();
-      window.open(res.url, "_blank", "noopener,noreferrer");
-    } catch (err: any) {
-      messageApi.error(err || "Xatolik");
-    } finally {
-      setDownloadingId(null);
-    }
-  };
 
   return (
     <Container>
@@ -146,17 +132,10 @@ const MyBooksPage = () => {
                         <MessageOutlined />
                         {t("AI murabbiy", "AI тренер", "AI coach")}
                       </Link>
-                      <button
-                        type="button"
-                        className={s.download}
-                        disabled={downloadingId === ub.bookId}
-                        onClick={() => handleDownload(ub.bookId)}
-                      >
-                        <DownloadOutlined />
-                        {downloadingId === ub.bookId
-                          ? "..."
-                          : t("Yuklab olish", "Скачать", "Download")}
-                      </button>
+                      <Link to={`/me/books/${ub.bookId}/read`} className={s.read}>
+                        <ReadOutlined />
+                        {t("Oʻqish", "Читать", "Read")}
+                      </Link>
                     </div>
                   </div>
                 </div>
