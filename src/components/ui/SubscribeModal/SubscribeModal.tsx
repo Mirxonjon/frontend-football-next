@@ -100,12 +100,20 @@ const SubscribeModal = ({ open, plan, onClose, onSuccess }: Props) => {
         })
       ).unwrap();
       const amount = result?.transaction?.amount ?? finalPrice;
+      const bonus = result?.bonusDays ?? 0;
       messageApi.success(
         t(
           `Obuna faollashtirildi: ${formatPrice(amount)} soʻm`,
           `Подписка активирована: ${formatPrice(amount)} сум`,
           `Subscription activated: ${formatPrice(amount)} UZS`
-        )
+        ) +
+          (bonus
+            ? t(
+                `. +${bonus} kun sovgʻa qoʻshildi`,
+                `. Добавлено +${bonus} дней в подарок`,
+                `. +${bonus} gift days added`
+              )
+            : "")
       );
       onSuccess?.();
       onClose();
@@ -177,6 +185,16 @@ const SubscribeModal = ({ open, plan, onClose, onSuccess }: Props) => {
             </span>
             <span className={s.priceMeta}> / {dur}</span>
           </div>
+
+          {!isFree && (
+            <span className={s.autoPayText} style={{ marginBottom: 16 }}>
+              {t(
+                "Birinchi pullik obunangizga +7 kun sovgʻa qoʻshiladi.",
+                "К первой платной подписке добавим +7 дней в подарок.",
+                "Your first paid subscription gets 7 extra days as a gift."
+              )}
+            </span>
+          )}
 
           {!isFree && (
             <div className={s.cardsSection}>

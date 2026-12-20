@@ -135,7 +135,7 @@ const RegisterPage = () => {
         <title>Roʻyxatdan oʻtish — Pro Football</title>
         <meta
           name="description"
-          content="Pro Football platformasida roʻyxatdan oʻting va futbol murabbiylari uchun mashgʻulotlar, kurslar hamda masterklasslarga ega boʻling."
+          content="Pro Football platformasida roʻyxatdan oʻting va futbol murabbiylari uchun mashqlar, mashgʻulot rejalari va taktik doskaga ega boʻling."
         />
         <link rel="canonical" href="https://coaching-center.uz/register" />
       </Helmet>

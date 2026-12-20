@@ -49,7 +49,7 @@ SCSS via `sass`. `next.config.mjs` sets `sassOptions.includePaths: ["./src/asset
 ### Next config notes
 
 - `transpilePackages` includes `antd` and its `rc-*` deps — required for Ant Design 5 with App Router.
-- `images.remotePatterns` whitelists `api.coachingzona.uz`, YouTube thumbnail hosts, and `staging.e.ufa.uz`. Add new hosts here before using `next/image` with them.
+- `images.remotePatterns` whitelists `api.coachingzona.uz` and YouTube thumbnail hosts. Add new hosts here before using `next/image` with them.
 
 ### Path alias
 

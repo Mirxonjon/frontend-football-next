@@ -6,6 +6,7 @@ import Logo from "../Logo/Logo";
 import Container from "../Container/Container";
 import { useDispatch, useSelector } from "react-redux";
 import content from "./content";
+import fmtmLogo from "../../../assets/img/fmtm.png";
 import {
   fetchLegalDocuments,
   legalTitle,
@@ -14,8 +15,6 @@ import {
   LEGAL_TYPE_LABEL,
   type LegalDocument,
 } from "../../../store/legal/legalSlice";
-
-const ufcLogo = "https://staging.e.ufa.uz/_astro/logo.Ckxx7Njd.svg";
 
 function Footer() {
   const dispatch = useDispatch<any>();
@@ -60,8 +59,11 @@ function Footer() {
                 </h3>
                 <div className="footer_partnership_item">
                   <img
-                    src={ufcLogo}
-                    alt="Uzbekistan Football Association"
+                    src={fmtmLogo.src}
+                    width={250}
+                    height={288}
+                    loading="lazy"
+                    alt="FMTM"
                     className="footer_partnership_logo"
                   />
                   <span className="footer_partnership_name">

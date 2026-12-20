@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Spin, message } from "antd";
 import {
   CrownOutlined,
+  GiftOutlined,
   CheckCircleFilled,
   ClockCircleOutlined,
   ThunderboltFilled,
@@ -102,11 +103,19 @@ const PlansPage = () => {
                   "All trainings, masterclasses and platform materials — no limits."
                 )
               : t(
-                  "Barcha mashqlar, masterclasslar va materiallar — cheklovsiz.",
-                  "Все упражнения, мастер-классы и материалы платформы — без ограничений.",
-                  "All drills, masterclasses and platform materials — no limits."
+                  "Barcha mashqlar, tayyor rejalar va materiallar — cheklovsiz.",
+                  "Все упражнения, готовые планы и материалы платформы — без ограничений.",
+                  "All drills, ready plans and platform materials — no limits."
                 )}
           </p>
+          <div className={s.heroBadge} style={{ marginTop: 16 }}>
+            <GiftOutlined />
+            {t(
+              "Birinchi obunaga +7 kun sovgʻa",
+              "+7 дней в подарок к первой подписке",
+              "+7 gift days with your first subscription"
+            )}
+          </div>
         </header>
 
         {loading && plans.length === 0 ? (

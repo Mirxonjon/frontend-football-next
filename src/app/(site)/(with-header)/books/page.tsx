@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { BOOKS_ENABLED } from "@/lib/features";
 import BooksPage from "@/pages-legacy/BooksPage/BooksPage";
 
 export const metadata = {
@@ -6,5 +8,6 @@ export const metadata = {
 };
 
 export default function Page() {
+  if (!BOOKS_ENABLED) redirect("/");
   return <BooksPage />;
 }

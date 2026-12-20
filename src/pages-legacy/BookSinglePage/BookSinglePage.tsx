@@ -35,6 +35,7 @@ import {
   type Book,
 } from "../../store/books/booksSlice";
 import PurchaseModal from "../../components/ui/PurchaseModal/PurchaseModal";
+import { BOOKS_ENABLED } from "@/lib/features";
 import s from "./BookSinglePage.module.scss";
 
 const isAbsoluteUrl = (u: string | null | undefined): u is string =>
@@ -208,10 +209,12 @@ const BookSinglePage = () => {
       {contextHolder}
 
       <div className={s.wrapper}>
-        <Link to="/books" className={s.back}>
+        <Link to={BOOKS_ENABLED ? "/books" : "/me/books"} className={s.back}>
           <ArrowLeftOutlined />
           <span>
-            {t("Kutubxonaga qaytish", "К библиотеке", "Back to library")}
+            {BOOKS_ENABLED
+              ? t("Kutubxonaga qaytish", "К библиотеке", "Back to library")
+              : t("Mening kitoblarim", "Мои книги", "My books")}
           </span>
         </Link>
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Link from 'next/link'
 import { Ic, EmptyState } from '../components/Icon'
 import { useT, useDrills, sessionMinutes } from '../hooks'
 import { update, useData, usePrefs, setPrefs } from '../store'
@@ -134,7 +135,7 @@ export function Profile() {
           ) : (
             <>
               <p className="small">{t('meLocal')}</p>
-              <button className="btn small" onClick={openAccount}><Ic n="user" />{t('signUp')} / {t('signIn')}</button>
+              <Link className="btn ghost small" href="/">{t('meSignInAt')}</Link>
             </>
           )}
         </div>

@@ -114,7 +114,7 @@ const LoginPage = () => {
         <title>Kirish — Pro Football</title>
         <meta
           name="description"
-          content="Pro Football hisobingizga kiring — futbol murabbiylari uchun mashgʻulotlar, kurslar va masterklasslar platformasi."
+          content="Pro Football hisobingizga kiring — futbol murabbiylari uchun mashqlar, mashgʻulot rejalari va taktik doska platformasi."
         />
         <link rel="canonical" href="https://coaching-center.uz/login" />
       </Helmet>

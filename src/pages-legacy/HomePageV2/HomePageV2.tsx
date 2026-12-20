@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   PlayCircleFilled,
@@ -14,13 +14,15 @@ import {
   RocketOutlined,
   TeamOutlined,
   ReadOutlined,
-  StarFilled,
   ClockCircleOutlined,
+  ScheduleOutlined,
+  EditOutlined,
+  CalendarOutlined,
 } from "@ant-design/icons";
 
 import dynamic from "next/dynamic";
 import { Link } from "@/lib/router-compat";
-import { TRAINING_ENABLED } from "@/lib/features";
+import { BOOKS_ENABLED, MASTERCLASS_ENABLED, TRAINING_ENABLED } from "@/lib/features";
 import { useReveal } from "../../hook/useReveal";
 import LazyHeroVideo from "../../components/ui/LazyHeroVideo/LazyHeroVideo";
 import ContinueWatching from "../../components/ui/ContinueWatching/ContinueWatching";
@@ -129,133 +131,69 @@ const CountUp = ({
 const FALLBACK_BG =
   "linear-gradient(135deg, #1f2937 0%, #111827 50%, #0f172a 100%)";
 
-type Testimonial = {
-  id: number;
-  nameUz: string;
-  nameRu: string;
-  roleUz: string;
-  roleRu: string;
-  quoteUz: string;
-  quoteRu: string;
-  rating: number; // 1..5
-  avatarBg: string; // gradient
-};
+type Localized = [uz: string, ru: string, en: string];
 
-type Founder = {
-  id: number;
-  nameUz: string;
-  nameRu: string;
-  roleUz: string;
-  roleRu: string;
-  roleEn: string;
-  /** `public/` ichidagi rasm yoʻli. Boʻsh boʻlsa — bosh harflar koʻrsatiladi. */
-  photo?: string;
-};
-
-const FOUNDERS: Founder[] = [
+/** What a coach gets in the Murabbiy module. */
+const COACH_TOOLS: { to: string; icon: ReactNode; title: Localized; desc: Localized }[] = [
   {
-    id: 1,
-    nameUz: "Xasanov Abdujalil Shuxrat oʻgʻli",
-    nameRu: "Хасанов Абдужалил Шухрат угли",
-    roleUz:
-      "Futbol mutaxassislarini tayyorlash markazi yetakchi mutaxassisi · murabbiy-instruktor",
-    roleRu:
-      "Ведущий специалист центра по подготовке футбольных специалистов · тренер-инструктор",
-    roleEn:
-      "Lead specialist at the football coach training centre · coach-instructor",
-    photo: "/founders/abdujalil.png",
+    to: "/drills",
+    icon: <PlayCircleFilled />,
+    title: ["Mashqlar kutubxonasi", "Библиотека упражнений", "Drill library"],
+    desc: [
+      "300 dan ortiq mashq: chizma va animatsiya bilan, yosh toifalari boʻyicha.",
+      "Более 300 упражнений со схемой и анимацией, по возрастным группам.",
+      "300+ drills with diagrams and animation, sorted by age group.",
+    ],
   },
   {
-    id: 2,
-    nameUz: "Boʻrataliyev Mirjalol Abdulxay oʻgʻli",
-    nameRu: "Бораталиев Миржалол Абдулхай угли",
-    roleUz:
-      "Futbol mutaxassislarini tayyorlash boʻyicha mutaxassis · murabbiy-instruktor",
-    roleRu:
-      "Специалист по подготовке футбольных специалистов · тренер-инструктор",
-    roleEn: "Football coach training specialist · coach-instructor",
-    photo: "/founders/mirjalol.png",
-  },
-];
-
-const TESTIMONIALS: Testimonial[] = [
-  {
-    id: 1,
-    nameUz: "Sardor Aliyev",
-    nameRu: "Сардор Алиев",
-    roleUz: "Bolalar futbol murabbiysi, Toshkent",
-    roleRu: "Детский футбольный тренер, Ташкент",
-    quoteUz:
-      "Bepul darslardan boshladim, keyin obuna boʻldim. Endi har hafta yangi mashgʻulotlarni oʻzimning komandam bilan ishlatyapman.",
-    quoteRu:
-      "Начал с бесплатных уроков, потом оформил подписку. Теперь каждую неделю применяю новые тренировки со своей командой.",
-    rating: 5,
-    avatarBg: "linear-gradient(135deg, #16a34a 0%, #15803d 100%)",
+    to: "/sessions",
+    icon: <ScheduleOutlined />,
+    title: ["Mashgʻulot rejasi", "План тренировки", "Session plans"],
+    desc: [
+      "Badan qizdirish, asosiy va yakuniy qism. Tayyor rejalar va chop etish.",
+      "Разминка, основная и заключительная части. Готовые планы и печать.",
+      "Warm-up, main part and cool-down. Ready plans and printing.",
+    ],
   },
   {
-    id: 2,
-    nameUz: "Dilshod Karimov",
-    nameRu: "Дильшод Каримов",
-    roleUz: "U-15 jamoasi murabbiysi",
-    roleRu: "Тренер команды U-15",
-    quoteUz:
-      "Masterclasslar juda chuqur tushuntirilgan. Taktika qismida koʻp narsa oʻrgandim. Oʻzbek tilida boʻlishi katta yutuq.",
-    quoteRu:
-      "Мастер-классы очень глубоко поданы. Особенно тактический блок — много нового. И главное — на узбекском языке.",
-    rating: 5,
-    avatarBg: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)",
+    to: "/tactic-board",
+    icon: <EditOutlined />,
+    title: ["Taktik doska", "Тактическая доска", "Tactic board"],
+    desc: [
+      "Mashqni chizing, harakatlantiring va oʻyinchilarga koʻrsating.",
+      "Нарисуйте упражнение, оживите его и покажите игрокам.",
+      "Draw a drill, animate it and show it to your players.",
+    ],
   },
   {
-    id: 3,
-    nameUz: "Munira Yusupova",
-    nameRu: "Мунира Юсупова",
-    roleUz: "Akademiya murabbiysi, Samarqand",
-    roleRu: "Тренер академии, Самарканд",
-    quoteUz:
-      "Kutubxonadagi konspektlar juda foydali. Mashgʻulot rejasi tuzishda menga vaqtni 2 barobar tejaydi.",
-    quoteRu:
-      "Конспекты в библиотеке очень полезные. Сэкономили мне в 2 раза больше времени при подготовке плана.",
-    rating: 5,
-    avatarBg: "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
+    to: "/teams",
+    icon: <TeamOutlined />,
+    title: ["Jamoa va davomat", "Команда и посещаемость", "Team and attendance"],
+    desc: [
+      "Oʻyinchilar roʻyxati, davomat va test natijalari bir joyda.",
+      "Список игроков, посещаемость и результаты тестов в одном месте.",
+      "Player list, attendance and test results in one place.",
+    ],
   },
   {
-    id: 4,
-    nameUz: "Jasur Nazarov",
-    nameRu: "Жасур Назаров",
-    roleUz: "Yosh oʻyinchi, 17 yosh",
-    roleRu: "Молодой игрок, 17 лет",
-    quoteUz:
-      "Yakkama-yakka mashgʻulotlar orqali oʻzimni rivojlantiryapman. Hatto bepul qismda ham juda koʻp narsa bor.",
-    quoteRu:
-      "Развиваюсь с помощью индивидуальных тренировок. Даже в бесплатной части много полезного контента.",
-    rating: 4,
-    avatarBg: "linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)",
+    to: "/season-plan",
+    icon: <CalendarOutlined />,
+    title: ["Mavsum rejasi", "План сезона", "Season plan"],
+    desc: [
+      "Haftalik mikrotsikllar va bloklar, yosh toifalari boʻyicha.",
+      "Недельные микроциклы и блоки по возрастным группам.",
+      "Weekly microcycles and blocks by age group.",
+    ],
   },
   {
-    id: 5,
-    nameUz: "Bekzod Tursunov",
-    nameRu: "Бекзод Турсунов",
-    roleUz: "Maktab futbol murabbiysi",
-    roleRu: "Школьный футбольный тренер",
-    quoteUz:
-      "Ilova juda qulay. Telefon orqali ishlatish oson, video sifatida juda yaxshi.",
-    quoteRu:
-      "Платформа очень удобная. Через телефон работать легко, качество видео отличное.",
-    rating: 5,
-    avatarBg: "linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)",
-  },
-  {
-    id: 6,
-    nameUz: "Aziza Rahimova",
-    nameRu: "Азиза Рахимова",
-    roleUz: "Xotin-qizlar futboli murabbiysi",
-    roleRu: "Тренер женского футбола",
-    quoteUz:
-      "Ayol murabbiy sifatida shu platformada oʻzimga mos materiallarni topdim. Kategoriyalar yaxshi tashkil qilingan.",
-    quoteRu:
-      "Как женщина-тренер, нашла здесь подходящие материалы. Категории отлично организованы.",
-    rating: 5,
-    avatarBg: "linear-gradient(135deg, #ec4899 0%, #be185d 100%)",
+    to: "/murabbiy/bilim",
+    icon: <ReadOutlined />,
+    title: ["Bilim", "База знаний", "Knowledge"],
+    desc: [
+      "Yosh bosqichlari, tamoyillar va kitoblardan qisqa gʻoyalar.",
+      "Возрастные этапы, принципы и короткие идеи из книг.",
+      "Age stages, principles and short ideas from books.",
+    ],
   },
 ];
 
@@ -317,21 +255,23 @@ const HomePageV2 = () => {
           sortOrder: "desc",
         } as any)
       );
-    dispatch(
-      fetchBooks({
-        limit: 4,
-        sortBy: "createdAt",
-        sortOrder: "desc",
-      } as any)
-    );
+    if (BOOKS_ENABLED)
+      dispatch(
+        fetchBooks({
+          limit: 4,
+          sortBy: "createdAt",
+          sortOrder: "desc",
+        } as any)
+      );
     dispatch(fetchPlans());
-    dispatch(
-      fetchMasterclasses({
-        limit: 6,
-        sortBy: "createdAt",
-        sortOrder: "desc",
-      } as any)
-    );
+    if (MASTERCLASS_ENABLED)
+      dispatch(
+        fetchMasterclasses({
+          limit: 6,
+          sortBy: "createdAt",
+          sortOrder: "desc",
+        } as any)
+      );
   }, [dispatch]);
 
   const recommendedPlanId = plans.reduce<number | null>((best, p) => {
@@ -346,13 +286,12 @@ const HomePageV2 = () => {
     (u.startsWith("http://") || u.startsWith("https://"));
 
   const trustReveal = useReveal<HTMLElement>();
+  const toolsReveal = useReveal<HTMLElement>();
   const trainReveal = useReveal<HTMLElement>();
   const booksReveal = useReveal<HTMLElement>();
   const mcReveal = useReveal<HTMLElement>();
   const plansReveal = useReveal<HTMLElement>();
   const stepsReveal = useReveal<HTMLElement>();
-  const tReveal = useReveal<HTMLElement>();
-  const foundersReveal = useReveal<HTMLElement>();
   const finalReveal = useReveal<HTMLElement>();
 
   // Plans carousel — show N at a time on desktop / tablet / phone.
@@ -403,42 +342,19 @@ const HomePageV2 = () => {
             </div>
 
             <h1 className={s.heroTitle}>
-              {lang === "ru" ? (
-                <>
-                  Учитесь у лучших <br />
-                  <span className={s.heroTitleAccent}>
-                    футбольных тренеров
-                  </span>
-                </>
-              ) : lang === "en" ? (
-                <>
-                  Learn from the best <br />
-                  <span className={s.heroTitleAccent}>
-                    football coaches
-                  </span>
-                </>
-              ) : (
-                <>
-                  Eng yaxshi futbol <br />
-                  <span className={s.heroTitleAccent}>
-                    murabbiylaridan oʻrganing
-                  </span>
-                </>
-              )}
+              {t("Futbol murabbiyining", "Ежедневный помощник", "The everyday toolkit")}{" "}
+              <br />
+              <span className={s.heroTitleAccent}>
+                {t("kundalik yordamchisi", "футбольного тренера", "for football coaches")}
+              </span>
             </h1>
 
             <p className={s.heroSubtitle}>
-              {TRAINING_ENABLED
-                ? t(
-                    "Mashgʻulotlar, masterclasslar va kitoblar — murabbiy va oʻyinchilar uchun. Bepul boshlang, hech qanday majburiyatsiz.",
-                    "Тренировки, мастер-классы и книги для тренеров и игроков. Начните бесплатно — без обязательств.",
-                    "Trainings, masterclasses and books — for coaches and players. Start free, no commitments."
-                  )
-                : t(
-                    "Mashqlar, masterclasslar va kitoblar — murabbiy va oʻyinchilar uchun. Bepul boshlang, hech qanday majburiyatsiz.",
-                    "Упражнения, мастер-классы и книги для тренеров и игроков. Начните бесплатно — без обязательств.",
-                    "Drills, masterclasses and books — for coaches and players. Start free, no commitments."
-                  )}
+              {t(
+                "Tayyor mashqlar, mashgʻulot rejasi, taktik doska, jamoa va davomat — hammasi bitta joyda.",
+                "Готовые упражнения, план тренировки, тактическая доска, команда и посещаемость — всё в одном месте.",
+                "Ready drills, session plans, a tactic board, your team and attendance — all in one place."
+              )}
             </p>
 
             <div className={s.heroActions}>
@@ -510,16 +426,16 @@ const HomePageV2 = () => {
               <div>
                 <div className={s.heroFloatTitle}>
                   {t(
-                    "20+ masterclass",
-                    "20+ мастер-классов",
-                    "20+ masterclasses"
+                    "300+ mashq",
+                    "300+ упражнений",
+                    "300+ drills"
                   )}
                 </div>
                 <div className={s.heroFloatMeta}>
                   {t(
-                    "yetakchi murabbiylardan",
-                    "от ведущих тренеров",
-                    "from top coaches"
+                    "chizma va animatsiya bilan",
+                    "со схемой и анимацией",
+                    "with diagrams and animation"
                   )}
                 </div>
               </div>
@@ -535,58 +451,73 @@ const HomePageV2 = () => {
           }`}
         >
           <div className={s.trustItem} style={{ ["--i" as any]: 0 }}>
-            <TeamOutlined />
-            <div>
-              <strong>
-                <CountUp value={5000} />
-              </strong>
-              <span>
-                {t(
-                  "murabbiy va oʻyinchi",
-                  "тренеров и игроков",
-                  "coaches & players"
-                )}
-              </span>
-            </div>
-          </div>
-          <div className={s.trustItem} style={{ ["--i" as any]: 1 }}>
             <PlayCircleFilled />
             <div>
               <strong>
-                <CountUp value={TRAINING_ENABLED ? 100 : 300} />
+                <CountUp value={300} />
               </strong>
-              <span>
-                {TRAINING_ENABLED
-                  ? t(
-                      "mashgʻulotlar",
-                      "тренировок",
-                      "trainings"
-                    )
-                  : t(
-                      "mashqlar",
-                      "упражнений",
-                      "drills"
-                    )}
-              </span>
+              <span>{t("mashqlar", "упражнений", "drills")}</span>
+            </div>
+          </div>
+          <div className={s.trustItem} style={{ ["--i" as any]: 1 }}>
+            <GiftOutlined />
+            <div>
+              <strong>
+                <CountUp value={50} suffix="" />
+              </strong>
+              <span>{t("bepul mashq", "бесплатных упражнений", "free drills")}</span>
             </div>
           </div>
           <div className={s.trustItem} style={{ ["--i" as any]: 2 }}>
-            <ReadOutlined />
+            <TeamOutlined />
             <div>
               <strong>
-                <CountUp value={50} />
+                <CountUp value={6} suffix="" />
               </strong>
-              <span>{t("kitoblar", "книг", "books")}</span>
+              <span>{t("yosh toifasi", "возрастных групп", "age groups")}</span>
             </div>
           </div>
-          <div className={s.trustItem} style={{ ["--i" as any]: 3 }}>
-            <StarFilled />
+        </section>
+
+        {/* ─────────── 2.2 COACH TOOLS ─────────── */}
+        <section
+          ref={toolsReveal.ref}
+          className={`${s.section} ${s.reveal} ${
+            toolsReveal.revealed ? s.revealed : ""
+          }`}
+        >
+          <header className={s.sectionHeader}>
             <div>
-              <strong>
-                <CountUp value={20} />
-              </strong>
-              <span>{t("masterclass", "мастер-классов", "masterclasses")}</span>
+              <h2 className={s.sectionTitle}>
+                {t("Murabbiyga kerakli hamma narsa", "Всё, что нужно тренеру", "Everything a coach needs")}
+              </h2>
+              <p className={s.sectionSub}>
+                {t(
+                  "Mashgʻulotga tayyorgarlikdan davomatgacha.",
+                  "От подготовки тренировки до посещаемости.",
+                  "From session prep to attendance."
+                )}
+              </p>
             </div>
+            <Link to="/murabbiy" className={s.seeAll}>
+              {t("Murabbiy boʻlimi", "Раздел тренера", "Coach section")}
+              <ArrowRightOutlined />
+            </Link>
+          </header>
+
+          <div className={s.stepsGrid}>
+            {COACH_TOOLS.map((tool, idx) => (
+              <Link
+                key={tool.to}
+                to={tool.to}
+                className={s.stepCard}
+                style={{ ["--gi" as any]: idx }}
+              >
+                <span className={s.stepIcon}>{tool.icon}</span>
+                <h3 className={s.stepTitle}>{t(...tool.title)}</h3>
+                <p className={s.stepDesc}>{t(...tool.desc)}</p>
+              </Link>
+            ))}
           </div>
         </section>
 
@@ -671,103 +602,105 @@ const HomePageV2 = () => {
         )}
 
         {/* ─────────── 4. FEATURED BOOKS ─────────── */}
-        <section
-          ref={booksReveal.ref}
-          className={`${s.section} ${s.reveal} ${
-            booksReveal.revealed ? s.revealed : ""
-          }`}
-        >
-          <header className={s.sectionHeader}>
-            <div>
-              <h2 className={s.sectionTitle}>
-                {t("Kutubxona", "Библиотека", "Library")}
-              </h2>
-              <p className={s.sectionSub}>
-                {t(
-                  "Mutaxassislardan kitoblar va konspektlar.",
-                  "Книги и конспекты от профессионалов.",
-                  "Books and notes from professionals."
-                )}
-              </p>
-            </div>
-            <Link to="/books" className={s.seeAll}>
-              {t("Barchasi", "Все", "View all")}
-              <ArrowRightOutlined />
-            </Link>
-          </header>
+        {BOOKS_ENABLED && (
+          <section
+            ref={booksReveal.ref}
+            className={`${s.section} ${s.reveal} ${
+              booksReveal.revealed ? s.revealed : ""
+            }`}
+          >
+            <header className={s.sectionHeader}>
+              <div>
+                <h2 className={s.sectionTitle}>
+                  {t("Kutubxona", "Библиотека", "Library")}
+                </h2>
+                <p className={s.sectionSub}>
+                  {t(
+                    "Mutaxassislardan kitoblar va konspektlar.",
+                    "Книги и конспекты от профессионалов.",
+                    "Books and notes from professionals."
+                  )}
+                </p>
+              </div>
+              <Link to="/books" className={s.seeAll}>
+                {t("Barchasi", "Все", "View all")}
+                <ArrowRightOutlined />
+              </Link>
+            </header>
 
-          <div className={s.bookGrid}>
-            {books.length === 0
-              ? Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className={s.bookSkeleton} />
-                ))
-              : books.map((b, idx) => {
-                  const final = computeDisplayPrice(b);
-                  const discounted = hasDiscount(b);
-                  const isFree = b.basePrice === 0;
-                  return (
-                    <Link
-                      key={b.id}
-                      to={`/books/${b.id}`}
-                      className={s.bookCard}
-                      style={{ ["--gi" as any]: idx }}
-                    >
-                      <div
-                        className={s.bookCover}
-                        style={
-                          isUrl(b.coverImageUrl)
-                            ? {
-                                backgroundImage: `url("${b.coverImageUrl}")`,
-                              }
-                            : { background: FALLBACK_BG }
-                        }
+            <div className={s.bookGrid}>
+              {books.length === 0
+                ? Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className={s.bookSkeleton} />
+                  ))
+                : books.map((b, idx) => {
+                    const final = computeDisplayPrice(b);
+                    const discounted = hasDiscount(b);
+                    const isFree = b.basePrice === 0;
+                    return (
+                      <Link
+                        key={b.id}
+                        to={`/books/${b.id}`}
+                        className={s.bookCard}
+                        style={{ ["--gi" as any]: idx }}
                       >
-                        {!isUrl(b.coverImageUrl) && (
-                          <BookOutlined className={s.bookCoverIcon} />
-                        )}
-                        {isFree ? (
-                          <span className={s.bookBadgeFree}>
-                            <GiftOutlined />
-                            {t("Bepul", "Бесплатно", "Free")}
-                          </span>
-                        ) : discounted ? (
-                          <span className={s.bookBadgeSale}>
-                            {t("Chegirma", "Скидка", "Sale")}
-                          </span>
-                        ) : null}
-                      </div>
-                      <div className={s.bookBody}>
-                        <h3 className={s.bookTitle}>
-                          {pick(b.titleUz, b.titleRu)}
-                        </h3>
-                        <div className={s.bookPrice}>
+                        <div
+                          className={s.bookCover}
+                          style={
+                            isUrl(b.coverImageUrl)
+                              ? {
+                                  backgroundImage: `url("${b.coverImageUrl}")`,
+                                }
+                              : { background: FALLBACK_BG }
+                          }
+                        >
+                          {!isUrl(b.coverImageUrl) && (
+                            <BookOutlined className={s.bookCoverIcon} />
+                          )}
                           {isFree ? (
-                            <span className={s.bookPriceFree}>
+                            <span className={s.bookBadgeFree}>
+                              <GiftOutlined />
                               {t("Bepul", "Бесплатно", "Free")}
                             </span>
-                          ) : (
-                            <>
-                              {discounted && (
-                                <span className={s.bookPriceOld}>
-                                  {formatPrice(b.basePrice)}
-                                </span>
-                              )}
-                              <span className={s.bookPriceNow}>
-                                {formatPrice(final)}{" "}
-                                {t("soʻm", "сум", "UZS")}
-                              </span>
-                            </>
-                          )}
+                          ) : discounted ? (
+                            <span className={s.bookBadgeSale}>
+                              {t("Chegirma", "Скидка", "Sale")}
+                            </span>
+                          ) : null}
                         </div>
-                      </div>
-                    </Link>
-                  );
-                })}
-          </div>
-        </section>
+                        <div className={s.bookBody}>
+                          <h3 className={s.bookTitle}>
+                            {pick(b.titleUz, b.titleRu)}
+                          </h3>
+                          <div className={s.bookPrice}>
+                            {isFree ? (
+                              <span className={s.bookPriceFree}>
+                                {t("Bepul", "Бесплатно", "Free")}
+                              </span>
+                            ) : (
+                              <>
+                                {discounted && (
+                                  <span className={s.bookPriceOld}>
+                                    {formatPrice(b.basePrice)}
+                                  </span>
+                                )}
+                                <span className={s.bookPriceNow}>
+                                  {formatPrice(final)}{" "}
+                                  {t("soʻm", "сум", "UZS")}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+            </div>
+          </section>
+        )}
 
         {/* ─────────── 5. MASTERCLASS SLIDER ─────────── */}
-        {masterclasses.length > 0 && (
+        {MASTERCLASS_ENABLED && masterclasses.length > 0 && (
           <section
             ref={mcReveal.ref}
             className={`${s.section} ${s.reveal} ${
@@ -1045,9 +978,9 @@ const HomePageV2 = () => {
             </h2>
             <p className={s.sectionSubCenter}>
               {t(
-                "Uch oddiy qadam — siz allaqachon oʻrganyapsiz.",
-                "Три простых шага — и вы уже учитесь.",
-                "Three simple steps and you're already learning."
+                "Uch oddiy qadam — va mashgʻulotingiz tayyor.",
+                "Три простых шага — и тренировка готова.",
+                "Three simple steps and your session is ready."
               )}
             </p>
           </header>
@@ -1122,162 +1055,6 @@ const HomePageV2 = () => {
           </div>
         </section>
 
-        {/* ─────────── 7.5 TESTIMONIALS ─────────── */}
-        <section
-          ref={tReveal.ref}
-          className={`${s.section} ${s.reveal} ${
-            tReveal.revealed ? s.revealed : ""
-          }`}
-        >
-          <header className={s.sectionHeaderCenter}>
-            <div className={s.heroBadge}>
-              <StarFilled />
-              {t("Foydalanuvchilar fikri", "Отзывы", "Testimonials")}
-            </div>
-            <h2 className={s.sectionTitleCenter}>
-              {t(
-                "Murabbiylar va oʻyinchilar nima deyishadi",
-                "Что говорят тренеры и игроки",
-                "What coaches and players say"
-              )}
-            </h2>
-            <p className={s.sectionSubCenter}>
-              {t(
-                "Platforma Oʻzbekiston boʻylab minglab murabbiylarga yordam beryapti.",
-                "Платформа уже помогает тысячам тренеров по всему Узбекистану.",
-                "The platform already helps thousands of coaches across Uzbekistan."
-              )}
-            </p>
-          </header>
-
-          <div className={s.testimonialMarquee}>
-            <div className={s.testimonialTrack}>
-              {[...TESTIMONIALS, ...TESTIMONIALS].map((tm, idx) => {
-                const initials = pick(tm.nameUz, tm.nameRu)
-                  .split(/\s+/)
-                  .map((w) => w[0])
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .join("")
-                  .toUpperCase();
-                return (
-                  <article
-                    key={`${tm.id}-${idx}`}
-                    className={s.testimonialCard}
-                    aria-hidden={idx >= TESTIMONIALS.length ? "true" : undefined}
-                  >
-                    <div className={s.testimonialStars}>
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <StarFilled
-                          key={i}
-                          className={
-                            i < tm.rating ? s.starFilled : s.starEmpty
-                          }
-                        />
-                      ))}
-                    </div>
-                    <p className={s.testimonialQuote}>
-                      “{pick(tm.quoteUz, tm.quoteRu)}”
-                    </p>
-                    <div className={s.testimonialAuthor}>
-                      <div
-                        className={s.testimonialAvatar}
-                        style={{ background: tm.avatarBg }}
-                      >
-                        {initials}
-                      </div>
-                      <div>
-                        <div className={s.testimonialName}>
-                          {pick(tm.nameUz, tm.nameRu)}
-                        </div>
-                        <div className={s.testimonialRole}>
-                          {pick(tm.roleUz, tm.roleRu)}
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ─────────── 7.8 FOUNDERS ─────────── */}
-        <section
-          ref={foundersReveal.ref}
-          className={`${s.section} ${s.reveal} ${
-            foundersReveal.revealed ? s.revealed : ""
-          }`}
-        >
-          <header className={s.sectionHeaderCenter}>
-            <div className={s.heroBadge}>
-              <TeamOutlined />
-              {t("Asoschilar", "Основатели", "Founders")}
-            </div>
-            <h2 className={s.sectionTitleCenter}>
-              {t(
-                "Platforma asoschilari",
-                "Основатели платформы",
-                "Platform founders"
-              )}
-            </h2>
-            <p className={s.sectionSubCenter}>
-              {t(
-                "Pro Football Oʻzbekiston Futbol Assotsiatsiyasining ikki murabbiy-instruktori tashabbusi bilan tashkil etilgan.",
-                "Pro Football основан по инициативе двух тренеров-инструкторов Ассоциации футбола Узбекистана.",
-                "Pro Football was founded by two coach-instructors of the Uzbekistan Football Association."
-              )}
-            </p>
-          </header>
-
-          <div className={s.founderGrid}>
-            {FOUNDERS.map((f, idx) => {
-              const name = pick(f.nameUz, f.nameRu);
-              const initials = name
-                .split(/\s+/)
-                .map((w) => w[0])
-                .filter(Boolean)
-                .slice(0, 2)
-                .join("")
-                .toUpperCase();
-              return (
-                <article
-                  key={f.id}
-                  className={s.founderCard}
-                  style={{ ["--gi" as any]: idx }}
-                >
-                  <div className={s.founderPhoto}>
-                    {f.photo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={f.photo} alt={name} loading="lazy" />
-                    ) : (
-                      <span className={s.founderInitials}>{initials}</span>
-                    )}
-                  </div>
-                  <div className={s.founderBody}>
-                    <h3 className={s.founderName}>{name}</h3>
-                    <p className={s.founderRole}>
-                      {lang === "ru"
-                        ? f.roleRu
-                        : lang === "en"
-                        ? f.roleEn
-                        : f.roleUz}
-                    </p>
-                    <div className={s.founderOrg}>
-                      <CheckCircleFilled />
-                      {t(
-                        "Oʻzbekiston Futbol Assotsiatsiyasi",
-                        "Ассоциация футбола Узбекистана",
-                        "Uzbekistan Football Association"
-                      )}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
         {/* ─────────── 8. FINAL CTA ─────────── */}
         <section
           ref={finalReveal.ref}
@@ -1287,9 +1064,9 @@ const HomePageV2 = () => {
         >
           <h2 className={s.finalTitle}>
             {t(
-              "Bugun oʻrganishni boshlang",
-              "Начните учиться сегодня",
-              "Start learning today"
+              "Keyingi mashgʻulotingizni bugun tayyorlang",
+              "Подготовьте следующую тренировку сегодня",
+              "Plan your next session today"
             )}
           </h2>
           <p className={s.finalSub}>

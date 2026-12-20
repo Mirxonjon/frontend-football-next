@@ -11,7 +11,7 @@ export const siteJsonLd = {
       url: SITE_URL,
       logo: `${SITE_URL}/icon-512.png`,
       description:
-        "Futbol murabbiylari uchun strategiya, taktika va masterklasslar platformasi.",
+        "Futbol murabbiylari uchun mashqlar kutubxonasi, mashgʻulot rejalari, taktik doska, jamoa va davomat — bitta joyda.",
     },
     {
       "@type": "WebSite",

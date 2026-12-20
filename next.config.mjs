@@ -42,7 +42,6 @@ const nextConfig = {
       { protocol: "http", hostname: "localhost", port: "4021" },
       { protocol: "https", hostname: "img.youtube.com" },
       { protocol: "https", hostname: "i.ytimg.com" },
-      { protocol: "https", hostname: "staging.e.ufa.uz" },
       { protocol: "https", hostname: "storage.googleapis.com" },
     ],
   },

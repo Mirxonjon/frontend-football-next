@@ -68,7 +68,7 @@ export const fetchMySubscriptions = createAsyncThunk<
 });
 
 export const createSubscription = createAsyncThunk<
-  { subscription: Subscription; transaction: { id: number; amount: number; status: string } },
+  { subscription: Subscription; bonusDays?: number; transaction: { id: number; amount: number; status: string } },
   { planId: number; cardId?: number; autoPay?: boolean },
   { rejectValue: { code?: number; message: string; raw?: any } }
 >("subscriptions/create", async (body, { rejectWithValue }) => {
