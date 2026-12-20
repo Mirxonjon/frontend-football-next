@@ -1,0 +1,37 @@
+$brand: #16a34a;
+$brand-deep: #15803d;
+
+.soon {
+  padding: 72px 0 96px;
+
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    color: #181818;
+
+    @media (max-width: 600px) {
+      font-size: 22px;
+    }
+  }
+
+  :global(.ant-result-icon .anticon) {
+    color: $brand;
+  }
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  background: $brand-deep;
+  color: #fff;
+  font-weight: 600;
+
+  &:hover {
+    background: $brand;
+    color: #fff;
+  }
+}

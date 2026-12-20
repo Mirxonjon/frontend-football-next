@@ -20,8 +20,10 @@ export function SyncBadge({ onClick }: { onClick: () => void }) {
   const { status, email } = useSync()
   const me = useProfile()
   const label = t(STATUS_KEY[status])
-  // signing in belongs to the main site's header, so a visitor gets no button here
-  if (status === 'signedOut' || (status !== 'disabled' && !email)) return null
+  // signing in belongs to the main site's header; a visitor only gets the way to the profile,
+  // and only on the phone, where the menu has no profile item
+  if (status === 'signedOut') return <button className="theme-btn me-btn" onClick={onClick} aria-label={t('me')} title={t('me')}><Ic n="user" /></button>
+  if (status !== 'disabled' && !email) return null
   if (email) {
     return (
       <button className={'acct-me s-' + status} onClick={onClick} aria-label={t('me') + ' · ' + (me.name || email) + ' · ' + label} title={(me.name || email) + ' · ' + label}>

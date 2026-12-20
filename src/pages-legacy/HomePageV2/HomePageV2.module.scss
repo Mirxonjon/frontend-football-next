@@ -26,16 +26,6 @@ $muted: #6b7280;
   }
 }
 
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
 @keyframes orbDrift {
   0% {
     transform: translate(0, 0) scale(1);
@@ -399,51 +389,6 @@ $muted: #6b7280;
   }
 }
 
-.heroFloatCard {
-  position: absolute;
-  bottom: 18px;
-  left: 18px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2);
-  animation: float 4.5s ease-in-out infinite;
-
-  > .anticon {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
-    color: #fff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-  }
-
-  @media (max-width: 600px) {
-    bottom: 12px;
-    left: 12px;
-    padding: 8px 12px;
-  }
-}
-
-.heroFloatTitle {
-  font-size: 14px;
-  font-weight: 700;
-  color: $ink;
-  line-height: 1.2;
-}
-
-.heroFloatMeta {
-  font-size: 12px;
-  color: $muted;
-  margin-top: 2px;
-}
-
 /* ─────────── 2. TRUST STRIP ─────────── */
 
 .trustStrip {
@@ -520,6 +465,80 @@ $muted: #6b7280;
 }
 
 /* ─────────── Section base ─────────── */
+
+.boardBlock {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 40px;
+  margin-bottom: 64px;
+  padding: 40px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, $brand-deep 0%, #0f3d2e 100%);
+  color: #fff;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    margin-bottom: 48px;
+    padding: 24px 16px 16px;
+    border-radius: 24px;
+  }
+}
+
+.boardText {
+  h2 {
+    margin: 0 0 12px;
+    font-size: 34px;
+    line-height: 1.2;
+    font-weight: 700;
+    color: #fff;
+
+    @media (max-width: 900px) {
+      font-size: 24px;
+    }
+  }
+
+  p {
+    margin: 0 0 24px;
+    font-size: 16px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.86);
+  }
+}
+
+.boardBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px;
+  border-radius: 14px;
+  background: #fff;
+  color: $brand-deep;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background: #f0fdf4;
+    color: $brand-deep;
+  }
+}
+
+.boardNote {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.boardShot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+}
 
 .section {
   margin-bottom: 64px;
@@ -863,14 +882,6 @@ $muted: #6b7280;
   font-weight: 700;
   color: $brand-deep;
   letter-spacing: 0.3px;
-}
-
-.bookSkeleton {
-  height: 280px;
-  background: linear-gradient(90deg, #f3f5f7 0%, #e8eef0 50%, #f3f5f7 100%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s infinite;
-  border-radius: 16px;
 }
 
 /* ─────────── 5. MASTERCLASS ─────────── */

@@ -26,11 +26,15 @@ function listen() {
   })
 }
 
-/** Close this window with the Back button; call it in any full-screen or modal component. */
-export function useBackClose(onClose: () => void) {
+/**
+ * Close this window with the Back button; call it in any full-screen or modal component.
+ * `own` = the window is the page itself (opened by its address): Back then leaves the page as usual.
+ */
+export function useBackClose(onClose: () => void, own = false) {
   const ref = useRef(onClose)
   ref.current = onClose
   useEffect(() => {
+    if (own) return
     listen()
     const layer: Layer = { id: ++seq, close: () => ref.current() }
     stack.push(layer)
@@ -44,6 +48,12 @@ export function useBackClose(onClose: () => void) {
       }
     }
   }, [])
+}
+
+/** Leave a page opened by its address: to the site page the coach came from, else to the home page. */
+export function leavePage() {
+  if (history.length > 1 && document.referrer.startsWith(location.origin + '/')) history.back()
+  else location.assign('/')
 }
 
 /** The tab's own address (undefined = keep the current one, e.g. /drills/5 opened from a link). */

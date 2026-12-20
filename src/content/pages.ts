@@ -1,7 +1,7 @@
 import {
   BOOKS_ENABLED,
   COURSES_ENABLED,
-  MASTERCLASS_ENABLED,
+  COURSES_URL,
   TRAINING_ENABLED,
 } from "@/lib/features";
 
@@ -25,8 +25,8 @@ const allPages = [
     name: "Kurslar",
     name_ru: "Курсы",
     name_en: "Courses",
-    path: "https://lms.coaching-center.uz",
-    external: true,
+    path: COURSES_ENABLED ? COURSES_URL : "/courses",
+    external: COURSES_ENABLED,
   },
   {
     id: 3,
@@ -62,8 +62,6 @@ const allPages = [
 const hidden = [
   !TRAINING_ENABLED && "/training",
   !BOOKS_ENABLED && "/books",
-  !MASTERCLASS_ENABLED && "/masterclass",
-  !COURSES_ENABLED && "https://lms.coaching-center.uz",
 ];
 
 export const menu = allPages.filter((p) => !hidden.includes(p.path));

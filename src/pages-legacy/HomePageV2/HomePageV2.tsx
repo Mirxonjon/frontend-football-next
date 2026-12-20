@@ -17,6 +17,7 @@ import {
   ClockCircleOutlined,
   ScheduleOutlined,
   EditOutlined,
+  UserOutlined,
   CalendarOutlined,
 } from "@ant-design/icons";
 
@@ -25,6 +26,7 @@ import { Link } from "@/lib/router-compat";
 import { BOOKS_ENABLED, MASTERCLASS_ENABLED, TRAINING_ENABLED } from "@/lib/features";
 import { useReveal } from "../../hook/useReveal";
 import LazyHeroVideo from "../../components/ui/LazyHeroVideo/LazyHeroVideo";
+import CoachCard from "../../components/ui/CoachCard/CoachCard";
 import ContinueWatching from "../../components/ui/ContinueWatching/ContinueWatching";
 
 // Footer is below the fold — split it into its own chunk so it doesn't
@@ -156,13 +158,13 @@ const COACH_TOOLS: { to: string; icon: ReactNode; title: Localized; desc: Locali
     ],
   },
   {
-    to: "/tactic-board",
-    icon: <EditOutlined />,
-    title: ["Taktik doska", "Тактическая доска", "Tactic board"],
+    to: "/murabbiy/profil",
+    icon: <UserOutlined />,
+    title: ["Murabbiy profili", "Профиль тренера", "Coach profile"],
     desc: [
-      "Mashqni chizing, harakatlantiring va oʻyinchilarga koʻrsating.",
-      "Нарисуйте упражнение, оживите его и покажите игрокам.",
-      "Draw a drill, animate it and show it to your players.",
+      "Ismingiz, klubingiz va litsenziyangiz, saqlangan mashq va konspektlaringiz.",
+      "Ваше имя, клуб и лицензия, сохранённые упражнения и конспекты.",
+      "Your name, club and licence, saved drills and session plans.",
     ],
   },
   {
@@ -286,6 +288,7 @@ const HomePageV2 = () => {
     (u.startsWith("http://") || u.startsWith("https://"));
 
   const trustReveal = useReveal<HTMLElement>();
+  const boardReveal = useReveal<HTMLElement>();
   const toolsReveal = useReveal<HTMLElement>();
   const trainReveal = useReveal<HTMLElement>();
   const booksReveal = useReveal<HTMLElement>();
@@ -321,6 +324,8 @@ const HomePageV2 = () => {
   return (
     <>
       <div className={s.pageWrap}>
+        <CoachCard lang={lang} />
+
         {/* ─────────── 1. HERO ─────────── */}
         <section className={s.hero}>
           <span className={`${s.heroOrb} ${s.heroOrbA}`} aria-hidden="true" />
@@ -351,9 +356,9 @@ const HomePageV2 = () => {
 
             <p className={s.heroSubtitle}>
               {t(
-                "Tayyor mashqlar, mashgʻulot rejasi, taktik doska, jamoa va davomat — hammasi bitta joyda.",
-                "Готовые упражнения, план тренировки, тактическая доска, команда и посещаемость — всё в одном месте.",
-                "Ready drills, session plans, a tactic board, your team and attendance — all in one place."
+                "Mashq qidirib vaqt ketkazmang: 300 dan ortiq tayyor mashqdan tanlang, mashgʻulot rejasini tuzing va maydonga tayyor chiqing.",
+                "Не тратьте время на поиск упражнений: выберите из более чем 300 готовых, составьте план тренировки и выходите на поле подготовленными.",
+                "Stop losing time looking for drills: pick from 300+ ready ones, build your session plan and walk onto the pitch prepared."
               )}
             </p>
 
@@ -408,38 +413,19 @@ const HomePageV2 = () => {
 
           <div className={`${s.heroMedia} ${s.fadeUpDelay}`}>
             <LazyHeroVideo
+              // a new element per language: <video> ignores a changed <source>
+              key={lang === "ru" ? "ru" : "uz"}
               className={s.heroVideo}
-              src="https://minio.coaching-center.uz/coaching-site/hero.mp4"
-              // the rest of the file shows the old "Coach Hub" name and logo
-              start={23.1}
-              end={49.2}
+              src={`/videos/hero-${lang === "ru" ? "ru" : "uz"}.mp4`}
+              poster={`/videos/hero-${lang === "ru" ? "ru" : "uz"}.webp`}
               width={1280}
-              height={720}
+              height={800}
               ariaLabel={t(
-                "Futbol mashgʻuloti namoyishi",
-                "Демонстрация футбольной тренировки",
-                "Football training demo"
+                "Sayt imkoniyatlari: mashqlar, taktik doska, mashgʻulot rejasi va davomat",
+                "Возможности сайта: упражнения, тактическая доска, план тренировки и посещаемость",
+                "What the site offers: drills, tactic board, session plans and attendance"
               )}
             />
-            <div className={s.heroFloatCard}>
-              <ThunderboltFilled />
-              <div>
-                <div className={s.heroFloatTitle}>
-                  {t(
-                    "300+ mashq",
-                    "300+ упражнений",
-                    "300+ drills"
-                  )}
-                </div>
-                <div className={s.heroFloatMeta}>
-                  {t(
-                    "chizma va animatsiya bilan",
-                    "со схемой и анимацией",
-                    "with diagrams and animation"
-                  )}
-                </div>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -477,6 +463,51 @@ const HomePageV2 = () => {
               <span>{t("yosh toifasi", "возрастных групп", "age groups")}</span>
             </div>
           </div>
+        </section>
+
+        {/* ─────────── 2.1 TACTIC BOARD ─────────── */}
+        <section
+          ref={boardReveal.ref}
+          className={`${s.boardBlock} ${s.reveal} ${
+            boardReveal.revealed ? s.revealed : ""
+          }`}
+        >
+          <div className={s.boardText}>
+            <h2>
+              {t(
+                "Taktikani chizing va oʻyinchilarga koʻrsating",
+                "Нарисуйте тактику и покажите игрокам",
+                "Draw your tactics and show the players"
+              )}
+            </h2>
+            <p>
+              {t(
+                "Oʻyinchilarni maydonga joylashtiring, harakatini chizing va animatsiya qilib koʻrsating.",
+                "Расставьте игроков на поле, нарисуйте движения и покажите их в анимации.",
+                "Place players on the pitch, draw their moves and play them as an animation."
+              )}
+            </p>
+            <Link to="/tactic-board" className={s.boardBtn}>
+              <EditOutlined />
+              {t("Doskani ochish", "Открыть доску", "Open the board")}
+            </Link>
+            <span className={s.boardNote}>
+              {t(
+                "Sinab koʻrish uchun roʻyxatdan oʻtish shart emas",
+                "Попробовать можно без регистрации",
+                "Try it without signing up"
+              )}
+            </span>
+          </div>
+          <Link to="/tactic-board" className={s.boardShot} tabIndex={-1} aria-hidden="true">
+            <img
+              src={`/images/tactic-board-${lang === "ru" ? "ru" : "uz"}.webp`}
+              alt=""
+              width={1280}
+              height={762}
+              loading="lazy"
+            />
+          </Link>
         </section>
 
         {/* ─────────── 2.2 COACH TOOLS ─────────── */}
@@ -602,7 +633,7 @@ const HomePageV2 = () => {
         )}
 
         {/* ─────────── 4. FEATURED BOOKS ─────────── */}
-        {BOOKS_ENABLED && (
+        {BOOKS_ENABLED && books.length > 0 && (
           <section
             ref={booksReveal.ref}
             className={`${s.section} ${s.reveal} ${
@@ -629,11 +660,7 @@ const HomePageV2 = () => {
             </header>
 
             <div className={s.bookGrid}>
-              {books.length === 0
-                ? Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className={s.bookSkeleton} />
-                  ))
-                : books.map((b, idx) => {
+              {books.map((b, idx) => {
                     const final = computeDisplayPrice(b);
                     const discounted = hasDiscount(b);
                     const isFree = b.basePrice === 0;
@@ -685,8 +712,7 @@ const HomePageV2 = () => {
                                   </span>
                                 )}
                                 <span className={s.bookPriceNow}>
-                                  {formatPrice(final)}{" "}
-                                  {t("soʻm", "сум", "UZS")}
+                                  {formatPrice(final)}
                                 </span>
                               </>
                             )}
