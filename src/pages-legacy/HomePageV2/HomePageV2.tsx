@@ -20,6 +20,7 @@ import {
 
 import dynamic from "next/dynamic";
 import { Link } from "@/lib/router-compat";
+import { TRAINING_ENABLED } from "@/lib/features";
 import { useReveal } from "../../hook/useReveal";
 import LazyHeroVideo from "../../components/ui/LazyHeroVideo/LazyHeroVideo";
 import ContinueWatching from "../../components/ui/ContinueWatching/ContinueWatching";
@@ -308,13 +309,14 @@ const HomePageV2 = () => {
   }, []);
 
   useEffect(() => {
-    dispatch(
-      fetchTrainingCategories({
-        limit: 6,
-        sortBy: "createdAt",
-        sortOrder: "desc",
-      } as any)
-    );
+    if (TRAINING_ENABLED)
+      dispatch(
+        fetchTrainingCategories({
+          limit: 6,
+          sortBy: "createdAt",
+          sortOrder: "desc",
+        } as any)
+      );
     dispatch(
       fetchBooks({
         limit: 4,
@@ -387,11 +389,17 @@ const HomePageV2 = () => {
           <div className={`${s.heroContent} ${s.fadeUp}`}>
             <div className={s.heroBadge}>
               <GiftOutlined />
-              {t(
-                "Bepul darslar barchaga ochiq",
-                "Бесплатные уроки доступны всем",
-                "Free lessons open to everyone"
-              )}
+              {TRAINING_ENABLED
+                ? t(
+                    "Bepul darslar barchaga ochiq",
+                    "Бесплатные уроки доступны всем",
+                    "Free lessons open to everyone"
+                  )
+                : t(
+                    "Bepul mashqlar barchaga ochiq",
+                    "Бесплатные упражнения доступны всем",
+                    "Free drills open to everyone"
+                  )}
             </div>
 
             <h1 className={s.heroTitle}>
@@ -420,21 +428,33 @@ const HomePageV2 = () => {
             </h1>
 
             <p className={s.heroSubtitle}>
-              {t(
-                "Mashgʻulotlar, masterclasslar va kitoblar — murabbiy va oʻyinchilar uchun. Bepul boshlang, hech qanday majburiyatsiz.",
-                "Тренировки, мастер-классы и книги для тренеров и игроков. Начните бесплатно — без обязательств.",
-                "Trainings, masterclasses and books — for coaches and players. Start free, no commitments."
-              )}
+              {TRAINING_ENABLED
+                ? t(
+                    "Mashgʻulotlar, masterclasslar va kitoblar — murabbiy va oʻyinchilar uchun. Bepul boshlang, hech qanday majburiyatsiz.",
+                    "Тренировки, мастер-классы и книги для тренеров и игроков. Начните бесплатно — без обязательств.",
+                    "Trainings, masterclasses and books — for coaches and players. Start free, no commitments."
+                  )
+                : t(
+                    "Mashqlar, masterclasslar va kitoblar — murabbiy va oʻyinchilar uchun. Bepul boshlang, hech qanday majburiyatsiz.",
+                    "Упражнения, мастер-классы и книги для тренеров и игроков. Начните бесплатно — без обязательств.",
+                    "Drills, masterclasses and books — for coaches and players. Start free, no commitments."
+                  )}
             </p>
 
             <div className={s.heroActions}>
-              <Link to="/training" className={s.heroBtnPrimary}>
+              <Link to={TRAINING_ENABLED ? "/training" : "/drills"} className={s.heroBtnPrimary}>
                 <PlayCircleFilled />
-                {t(
-                  "Bepul koʻrishni boshlash",
-                  "Смотреть бесплатно",
-                  "Watch for free"
-                )}
+                {TRAINING_ENABLED
+                  ? t(
+                      "Bepul koʻrishni boshlash",
+                      "Смотреть бесплатно",
+                      "Watch for free"
+                    )
+                  : t(
+                      "Bepul mashqlarni koʻrish",
+                      "Смотреть бесплатные упражнения",
+                      "See free drills"
+                    )}
               </Link>
               <Link to="/register" className={s.heroBtnGhost}>
                 {t("Akkaunt yaratish", "Создать аккаунт", "Create account")}
@@ -530,10 +550,20 @@ const HomePageV2 = () => {
             <PlayCircleFilled />
             <div>
               <strong>
-                <CountUp value={100} />
+                <CountUp value={TRAINING_ENABLED ? 100 : 300} />
               </strong>
               <span>
-                {t("mashgʻulotlar", "тренировок", "trainings")}
+                {TRAINING_ENABLED
+                  ? t(
+                      "mashgʻulotlar",
+                      "тренировок",
+                      "trainings"
+                    )
+                  : t(
+                      "mashqlar",
+                      "упражнений",
+                      "drills"
+                    )}
               </span>
             </div>
           </div>
@@ -558,82 +588,84 @@ const HomePageV2 = () => {
         </section>
 
         {/* ─────────── 2.5 CONTINUE WATCHING (auth + has progress) ─────── */}
-        <ContinueWatching lang={lang} />
+        {TRAINING_ENABLED && <ContinueWatching lang={lang} />}
 
         {/* ─────────── 3. FEATURED TRAININGS ─────────── */}
-        <section
-          ref={trainReveal.ref}
-          className={`${s.section} ${s.reveal} ${
-            trainReveal.revealed ? s.revealed : ""
-          }`}
-        >
-          <header className={s.sectionHeader}>
-            <div>
-              <h2 className={s.sectionTitle}>
-                {t("Mashgʻulotlar", "Тренировки", "Trainings")}
-              </h2>
-              <p className={s.sectionSub}>
-                {t(
-                  "Yosh va mavzu boʻyicha kategoriyalar — bepullari ham bor.",
-                  "Категории по возрастам и темам — есть бесплатные.",
-                  "Categories by age and topic — free ones included."
-                )}
-              </p>
-            </div>
-            <Link to="/training" className={s.seeAll}>
-              {t("Barchasi", "Все", "View all")}
-              <ArrowRightOutlined />
-            </Link>
-          </header>
+        {TRAINING_ENABLED && (
+          <section
+            ref={trainReveal.ref}
+            className={`${s.section} ${s.reveal} ${
+              trainReveal.revealed ? s.revealed : ""
+            }`}
+          >
+            <header className={s.sectionHeader}>
+              <div>
+                <h2 className={s.sectionTitle}>
+                  {t("Mashgʻulotlar", "Тренировки", "Trainings")}
+                </h2>
+                <p className={s.sectionSub}>
+                  {t(
+                    "Yosh va mavzu boʻyicha kategoriyalar — bepullari ham bor.",
+                    "Категории по возрастам и темам — есть бесплатные.",
+                    "Categories by age and topic — free ones included."
+                  )}
+                </p>
+              </div>
+              <Link to="/training" className={s.seeAll}>
+                {t("Barchasi", "Все", "View all")}
+                <ArrowRightOutlined />
+              </Link>
+            </header>
 
-          <div className={s.trainingGrid}>
-            {trainings.length === 0
-              ? Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className={s.trainingSkeleton} />
-                ))
-              : trainings.map((c, idx) => {
-                  const cover = c.imageUrl;
-                  return (
-                    <Link
-                      key={c.id}
-                      to={`/training/${c.id}`}
-                      className={s.trainingCard}
-                      style={{ ["--gi" as any]: idx }}
-                    >
-                      <div
-                        className={s.trainingImg}
-                        style={
-                          isUrl(cover)
-                            ? { backgroundImage: `url("${cover}")` }
-                            : { background: FALLBACK_BG }
-                        }
+            <div className={s.trainingGrid}>
+              {trainings.length === 0
+                ? Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className={s.trainingSkeleton} />
+                  ))
+                : trainings.map((c, idx) => {
+                    const cover = c.imageUrl;
+                    return (
+                      <Link
+                        key={c.id}
+                        to={`/training/${c.id}`}
+                        className={s.trainingCard}
+                        style={{ ["--gi" as any]: idx }}
                       >
-                        {c.ageCategory && (
-                          <span className={s.ageBadge}>
-                            {c.ageCategory.titleUz}
-                          </span>
-                        )}
-                      </div>
-                      <div className={s.trainingBody}>
-                        <h3 className={s.trainingTitle}>
-                          {pick(c.titleUz, c.titleRu)}
-                        </h3>
-                        <div className={s.trainingMeta}>
-                          <PlayCircleFilled />
-                          {typeof c.lessonCount === "number"
-                            ? `${c.lessonCount} ${t(
-                                "ta dars",
-                                "урок(ов)",
-                                "lessons"
-                              )}`
-                            : t("Darslar", "Уроки", "Lessons")}
+                        <div
+                          className={s.trainingImg}
+                          style={
+                            isUrl(cover)
+                              ? { backgroundImage: `url("${cover}")` }
+                              : { background: FALLBACK_BG }
+                          }
+                        >
+                          {c.ageCategory && (
+                            <span className={s.ageBadge}>
+                              {c.ageCategory.titleUz}
+                            </span>
+                          )}
                         </div>
-                      </div>
-                    </Link>
-                  );
-                })}
-          </div>
-        </section>
+                        <div className={s.trainingBody}>
+                          <h3 className={s.trainingTitle}>
+                            {pick(c.titleUz, c.titleRu)}
+                          </h3>
+                          <div className={s.trainingMeta}>
+                            <PlayCircleFilled />
+                            {typeof c.lessonCount === "number"
+                              ? `${c.lessonCount} ${t(
+                                  "ta dars",
+                                  "урок(ов)",
+                                  "lessons"
+                                )}`
+                              : t("Darslar", "Уроки", "Lessons")}
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+            </div>
+          </section>
+        )}
 
         {/* ─────────── 4. FEATURED BOOKS ─────────── */}
         <section
@@ -1034,18 +1066,30 @@ const HomePageV2 = () => {
               <div className={s.stepNumber}>2</div>
               <PlayCircleFilled className={s.stepIcon} />
               <h3 className={s.stepTitle}>
-                {t(
-                  "Bepul darslarni koʻring",
-                  "Смотрите бесплатные уроки",
-                  "Watch the free lessons"
-                )}
+                {TRAINING_ENABLED
+                  ? t(
+                      "Bepul darslarni koʻring",
+                      "Смотрите бесплатные уроки",
+                      "Watch the free lessons"
+                    )
+                  : t(
+                      "Bepul mashqlarni koʻring",
+                      "Смотрите бесплатные упражнения",
+                      "See the free drills"
+                    )}
               </h3>
               <p className={s.stepDesc}>
-                {t(
-                  "Bir qator mashgʻulot va materiallar obunasiz ochiq.",
-                  "Часть тренировок и материалов открыта без подписки.",
-                  "Many trainings and materials are open without a subscription."
-                )}
+                {TRAINING_ENABLED
+                  ? t(
+                      "Bir qator mashgʻulot va materiallar obunasiz ochiq.",
+                      "Часть тренировок и материалов открыта без подписки.",
+                      "Many trainings and materials are open without a subscription."
+                    )
+                  : t(
+                      "Bir qator mashq va materiallar obunasiz ochiq.",
+                      "Часть упражнений и материалов открыта без подписки.",
+                      "Many drills and materials are open without a subscription."
+                    )}
               </p>
             </div>
             <div className={s.stepCard} style={{ ["--gi" as any]: 2 }}>
@@ -1251,8 +1295,18 @@ const HomePageV2 = () => {
               {t("Akkaunt yaratish", "Создать аккаунт", "Create account")}
               <ArrowRightOutlined />
             </Link>
-            <Link to="/training" className={s.heroBtnGhostInverse}>
-              {t("Darslarni koʻrish", "Посмотреть уроки", "Browse lessons")}
+            <Link to={TRAINING_ENABLED ? "/training" : "/drills"} className={s.heroBtnGhostInverse}>
+              {TRAINING_ENABLED
+                ? t(
+                    "Darslarni koʻrish",
+                    "Посмотреть уроки",
+                    "Browse lessons"
+                  )
+                : t(
+                    "Mashqlarni koʻrish",
+                    "Посмотреть упражнения",
+                    "Browse drills"
+                  )}
             </Link>
           </div>
         </section>

@@ -41,6 +41,8 @@ export interface Content {
   locked: (id: string) => boolean
   /** first answer from the server arrived (or a cached one exists) */
   ready: boolean
+  /** the first answer could not be fetched (offline, server down) and nothing is cached */
+  failed: boolean
 }
 
 interface Raw {
@@ -125,6 +127,7 @@ async function fetchAll(): Promise<Raw> {
 /* ---------- merged view ---------- */
 let raw: Raw = (() => { const c = kvGet<Raw>(CACHE_KEY); return c?.v === 2 ? c : empty })()
 let ready = raw !== empty
+let failed = false
 
 function build(): Content {
   const byId = new Map(raw.drills.map((d) => [d.id, d]))
@@ -146,6 +149,7 @@ function build(): Content {
     benefit: (id) => byId.get(id)?.benefit,
     locked: (id) => lockedIds.has(id),
     ready,
+    failed,
   }
 }
 
@@ -154,19 +158,21 @@ const listeners = new Set<() => void>()
 export const getContent = () => content
 export const useContent = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l) } }, getContent, getContent)
 
+const publish = () => { content = build(); listeners.forEach((l) => l()) }
+
 let loading: Promise<void> | null = null
 /** Ask the server again (start, sign-in/out, premium change, coming back to the app). */
 export function refreshContent(): Promise<void> {
   if (loading) return loading
+  if (failed) { failed = false; publish() } // trying again: back to "loading"
   loading = fetchAll()
     .then((r) => {
       raw = r
       ready = true
       kvSet(CACHE_KEY, raw)
-      content = build()
-      listeners.forEach((l) => l())
+      publish()
     })
-    .catch(() => { /* offline or server error: keep the cached content */ })
+    .catch(() => { if (!ready) { failed = true; publish() } /* offline or server error: keep the cached content */ })
     .finally(() => { loading = null })
   return loading
 }

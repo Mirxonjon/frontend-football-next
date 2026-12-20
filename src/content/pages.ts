@@ -1,4 +1,6 @@
-export const menu = [
+import { TRAINING_ENABLED } from "@/lib/features";
+
+const allPages = [
   {
     id: 1,
     name: "Mashgʻulotlar",
@@ -52,3 +54,4 @@ export const menu = [
   },
 ];
 
+export const menu = allPages.filter((p) => TRAINING_ENABLED || p.path !== "/training");
