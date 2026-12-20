@@ -46,15 +46,12 @@ const CoachCard = ({ lang }: { lang: "uz" | "ru" | "en" }) => {
   return (
     <section className={s.card} aria-label={t("Murabbiy profili", "Профиль тренера", "Coach profile")}>
       <span className={s.avatar}>
-        {state.photo ? <img src={state.photo} alt="" /> : <UserOutlined />}
+        {state.photo ? <img src={state.photo} alt="" referrerPolicy="no-referrer" /> : <UserOutlined />}
       </span>
       <div className={s.who}>
         <strong>{state.name || t("Murabbiy", "Тренер", "Coach")}</strong>
         <span>
-          {state.club ||
-            (state.name
-              ? t("Murabbiy profili", "Профиль тренера", "Coach profile")
-              : t("Profilingizni toʻldiring", "Заполните профиль", "Fill in your profile"))}
+          {state.club || t("Profilingizni toʻldiring", "Заполните профиль", "Fill in your profile")}
         </span>
       </div>
       <dl className={s.stats}>

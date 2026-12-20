@@ -18,7 +18,7 @@ export const TAB_PATH: Record<Tab, string> = {
 /** The tab an address opens, plus what it asks the app to open on top (board, account window). */
 export function tabOfPath(path: string): { tab: Tab; intent?: 'board' | 'account' } | null {
   const p = path.replace(/\/+$/, '') || '/'
-  if (p === '/tactic-board') return { tab: 'drills', intent: 'board' }
+  if (p === '/tactic-board') return { tab: 'me', intent: 'board' }
   if (p === '/academy') return { tab: 'me', intent: 'account' }
   if (/^\/drills\/\d+$/.test(p)) return { tab: 'drills' }
   const hit = (Object.entries(TAB_PATH) as [Tab, string][]).find(([, v]) => v === p)

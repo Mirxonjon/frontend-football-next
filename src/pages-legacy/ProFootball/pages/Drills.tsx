@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Ic, EmptyState } from '../components/Icon'
 import { useT, useDrills } from '../hooks'
-import { update, useData, takeIntent } from '../store'
-import { leavePage } from '../back'
+import { update, useData } from '../store'
 import { DrillDetail } from '../components/DrillDetail'
 import { DrillPitch } from '../components/AnimatedPitch'
 import { useContent } from '../content'
@@ -11,9 +10,7 @@ import { AccessChip, PaywallModal } from '../premium/Locked'
 import { hasPremium, useAccess } from '../premium/access'
 import { BANDS, fitsBand, type Band } from '../ages'
 import { ConfirmButton } from '../components/Modal'
-import { uid } from '../dates'
 import { DrillForm } from '../components/DrillForm'
-import { Board } from '../components/Board'
 import { CATEGORIES, type Category, type Drill } from '../types'
 
 export function Drills() {
@@ -30,7 +27,6 @@ export function Drills() {
   const [cat, setCat] = useState<Category | 'all'>('all')
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
-  const [drawing, setDrawing] = useState<false | 'page' | 'window'>(() => (takeIntent('board') ? 'page' : false))
   const [age, setAge] = useState('')
   const [view, setView] = useState<'base' | 'fav' | 'mine'>('base')
   const [onlyBooks, setOnlyBooks] = useState(false)
@@ -72,8 +68,7 @@ export function Drills() {
       <div className="head">
         <div><h1>{t('lib')}</h1><p className="sub">{t('libSub')}</p></div>
         <div className="head-btns">
-          <button className="btn" onClick={() => setDrawing('window')}><Ic n="edit" />{t('board')}</button>
-          <button className="btn ghost" onClick={() => setAdding(true)}>+ {t('own')}</button>
+          <button className="btn" onClick={() => setAdding(true)}>+ {t('own')}</button>
         </div>
       </div>
       <div className="dtool">
@@ -112,20 +107,13 @@ export function Drills() {
           <EmptyState icon="star" title={t('esFavT')} text={t('esFav')}><button className="btn ghost" onClick={() => setView('base')}>{t('toBase')}</button></EmptyState>
         ) : view === 'mine' && !drills.some((d) => d.custom) ? (
           <EmptyState icon="edit" title={t('esMineT')} text={t('esMine')}>
-            <button className="btn" onClick={() => setDrawing('window')}><Ic n="edit" />{t('board')}</button>
-            <button className="btn ghost" onClick={() => setAdding(true)}>+ {t('own')}</button>
+            <button className="btn" onClick={() => setAdding(true)}>+ {t('own')}</button>
           </EmptyState>
         ) : (
           <DrillsEmpty onClear={() => { setQ(''); setCat('all'); setOnlyBooks(false); setAge('') }} />
         )
       )}
       {adding && <DrillForm onClose={() => setAdding(false)} />}
-      {drawing && <Board page={drawing === 'page'} onClose={() => (drawing === 'page' ? leavePage() : setDrawing(false))} onSave={(scene, name) => {
-        const both = { uz: name, ru: name }
-        const d: Drill = { id: uid(), cat: 'tact', dia: 'smallgame', age: 'U8–U17', min: 10, name: both, desc: { uz: '', ru: '' }, equip: { uz: '—', ru: '—' }, points: [], custom: true, scene }
-        update((x) => ({ ...x, customDrills: [d, ...x.customDrills] }))
-        setDrawing(false); setView('mine'); setDetail(d)
-      }} />}
       {pw && <PaywallModal title={L(pw.name)} why="drill" onClose={() => setPw(null)} />}
       {detail && <DrillDetail drill={detail} onClose={() => setDetail(null)} />}
     </>

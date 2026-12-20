@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { tokens } from "@/api/tokens";
 import { useDispatch, useSelector } from "react-redux";
 import {
   PlayCircleFilled,
@@ -299,6 +300,8 @@ const HomePageV2 = () => {
 
   // Plans carousel — show N at a time on desktop / tablet / phone.
   // Advance by ONE card per click, animated via CSS translateX track.
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => setSignedIn(!!tokens.access), []);
   const [plansPerPage, setPlansPerPage] = useState(3);
   useEffect(() => {
     const compute = () => {
@@ -377,8 +380,8 @@ const HomePageV2 = () => {
                       "See free drills"
                     )}
               </Link>
-              <Link to="/register" className={s.heroBtnGhost}>
-                {t("Akkaunt yaratish", "Создать аккаунт", "Create account")}
+              <Link to={signedIn ? "/murabbiy/profil" : "/register"} className={s.heroBtnGhost}>
+                {signedIn ? t("Shaxsiy kabinet", "Личный кабинет", "My cabinet") : t("Akkaunt yaratish", "Создать аккаунт", "Create account")}
                 <ArrowRightOutlined />
               </Link>
             </div>
@@ -1103,8 +1106,8 @@ const HomePageV2 = () => {
             )}
           </p>
           <div className={s.finalActions}>
-            <Link to="/register" className={s.heroBtnPrimary}>
-              {t("Akkaunt yaratish", "Создать аккаунт", "Create account")}
+            <Link to={signedIn ? "/murabbiy/profil" : "/register"} className={s.heroBtnPrimary}>
+              {signedIn ? t("Shaxsiy kabinet", "Личный кабинет", "My cabinet") : t("Akkaunt yaratish", "Создать аккаунт", "Create account")}
               <ArrowRightOutlined />
             </Link>
             <Link to={TRAINING_ENABLED ? "/training" : "/drills"} className={s.heroBtnGhostInverse}>

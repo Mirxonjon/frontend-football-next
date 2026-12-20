@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import Link from 'next/link'
 import { Ic, EmptyState } from '../components/Icon'
 import { useT, useDrills, sessionMinutes } from '../hooks'
-import { update, useData, usePrefs, setPrefs } from '../store'
+import { update, useData, usePrefs, setPrefs, takeIntent } from '../store'
+import { leavePage } from '../back'
+import { TAB_PATH } from '../routes'
 import { useProfile } from '../profile'
-import { useSync } from '../sync'
+import { signInUrl, useSync } from '../sync'
 import { openAccount } from '../premium/Locked'
 import { useContent } from '../content'
 import { CoachAvatar, ProfileForm, ROLE_KEY } from '../components/ProfileForm'
@@ -19,9 +20,9 @@ import { SessionForm } from './SessionForm'
 import { iso, parse, uid, weekdayIndex } from '../dates'
 import { PHASES, type Drill, type Session } from '../types'
 
-type View = 'anim' | 'mine' | 'fav' | 'sess'
+type View = 'anim' | 'mine' | 'fav' | 'sess' | 'team'
 
-/** The coach's own page: profile card, account state, and their library (animations, drills, saved drills, sessions with konspekts). */
+/** The coach's own page: profile card, account state, and their library (konspekts, drills, animations, saved drills, teams). */
 export function Profile() {
   const { t, L, days, months } = useT()
   const p = useProfile()
@@ -31,11 +32,11 @@ export function Profile() {
   const { email, status } = useSync()
   const { meView } = usePrefs()
   const { locked } = useContent()
-  const view: View = meView ?? 'anim'
+  const view: View = meView ?? 'sess'
   const setView = (v: View) => setPrefs({ meView: v })
 
   const [editing, setEditing] = useState(false)
-  const [board, setBoard] = useState<{ drill?: Drill } | null>(null)
+  const [board, setBoard] = useState<{ drill?: Drill; page?: boolean } | null>(() => (takeIntent('board') ? { page: true } : null)) // page: opened by its address, /tactic-board
   const [adding, setAdding] = useState(false)
   const [detail, setDetail] = useState<Drill | null>(null)
   const [newSess, setNewSess] = useState(false)
@@ -46,9 +47,11 @@ export function Profile() {
   const favIds = data.favorites ?? []
   const favs = favIds.map((id) => byId.get(id)).filter((d): d is Drill => !!d)
   const sessions = [...data.sessions].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
+  const teams = [...new Set([...data.groups, ...data.players.map((x) => x.group)])]
+  const openTeam = (g?: string) => setPrefs({ tab: 'team', ...(g ? { teamGroup: g } : {}) })
   const year = new Date().getFullYear()
   const exp = p.since ? year - p.since : 0
-  const filled = !!(p.name || p.photo || p.club)
+  const filled = !!p.club // the name and photo come from the account by themselves
 
   const saveBoard = (scene: NonNullable<Drill['scene']>, name: string) => {
     const old = board?.drill
@@ -59,16 +62,18 @@ export function Profile() {
       const d: Drill = { id: uid(), cat: 'tact', dia: 'smallgame', age: p.ages || 'U8–U17', min: 10, name: both, desc: { uz: '', ru: '' }, equip: { uz: '—', ru: '—' }, points: [], custom: true, scene }
       update((x) => ({ ...x, customDrills: [d, ...x.customDrills] }))
     }
+    if (board?.page) history.replaceState(history.state, '', TAB_PATH.me)
     setBoard(null); setView('anim')
   }
   const delDrill = (d: Drill) => update((x) => ({ ...x, customDrills: x.customDrills.filter((y) => y.id !== d.id), favorites: (x.favorites ?? []).filter((id) => id !== d.id) }))
   const openDrill = (d: Drill) => (!d.custom && locked(d.id) ? setPw(d) : setDetail(d))
 
   const tabs: { v: View; n: number; label: string; icon: string }[] = [
-    { v: 'anim', n: anims.length, label: t('meAnims'), icon: 'move' },
-    { v: 'mine', n: mine.length, label: t('meDrills'), icon: 'edit' },
-    { v: 'fav', n: favs.length, label: t('meFavs'), icon: 'star' },
     { v: 'sess', n: sessions.length, label: t('meSess'), icon: 'file' },
+    { v: 'mine', n: mine.length, label: t('meDrills'), icon: 'edit' },
+    { v: 'anim', n: anims.length, label: t('meAnims'), icon: 'move' },
+    { v: 'fav', n: favs.length, label: t('meFavs'), icon: 'star' },
+    { v: 'team', n: data.players.length, label: t('meTeams'), icon: 'user' },
   ]
 
   const drillCard = (d: Drill, actions: React.ReactNode) => (
@@ -135,11 +140,20 @@ export function Profile() {
           ) : (
             <>
               <p className="small">{t('meLocal')}</p>
-              <Link className="btn ghost small" href="/">{t('meSignInAt')}</Link>
+              <a className="btn small" href={signInUrl()}>{t('signIn')}</a>
             </>
           )}
         </div>
       </section>
+
+      {email && (
+        <nav className="me-links" aria-label={t('meAccount')}>
+          <a href="/me/subscriptions"><Ic n="star" />{t('meSubs')}</a>
+          <a href="/me/transactions"><Ic n="clock" />{t('mePays')}</a>
+          <a href="/me/books"><Ic n="book" />{t('meBooks')}</a>
+          <a href="/user"><Ic n="user" />{t('meAcc')}</a>
+        </nav>
+      )}
 
       <div className="me-stats" role="group">
         {tabs.map((x) => (
@@ -198,8 +212,24 @@ export function Profile() {
         </section>
       )}
 
+      {view === 'team' && (
+        <section className="me-sec">
+          <div className="hm-sec"><h2>{t('meTeams')}</h2><button className="btn small" onClick={() => openTeam()}>+ {t('addPlayer')}</button></div>
+          {data.players.length === 0
+            ? <EmptyState icon="user" title={t('esPlayersT')} text={t('esPlayers')}><button className="btn" onClick={() => openTeam()}>+ {t('addPlayer')}</button></EmptyState>
+            : <div className="list">{teams.map((g) => {
+                const list = data.players.filter((x) => x.group === g).sort((a, b) => a.num - b.num)
+                return (
+                  <button className="me-team" key={g} onClick={() => openTeam(g)}>
+                    <b>{g}</b><span className="t">{list.map((x) => x.name).join(', ') || t('noPlayers')}</span><span className="n">{list.length}</span>
+                  </button>
+                )
+              })}</div>}
+        </section>
+      )}
+
       {editing && <ProfileForm onClose={() => setEditing(false)} />}
-      {board && <Board initial={board.drill?.scene} name={board.drill ? L(board.drill.name) : ''} onClose={() => setBoard(null)} onSave={saveBoard} />}
+      {board && <Board initial={board.drill?.scene} name={board.drill ? L(board.drill.name) : ''} page={board.page} onClose={() => (board.page ? leavePage() : setBoard(null))} onSave={saveBoard} />}
       {adding && <DrillForm onClose={() => setAdding(false)} />}
       {detail && <DrillDetail drill={detail} onClose={() => setDetail(null)} />}
       {newSess && <SessionForm defaultDate={iso(new Date())} onClose={() => setNewSess(false)} />}
