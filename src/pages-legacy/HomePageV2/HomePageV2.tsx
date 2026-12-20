@@ -854,11 +854,17 @@ const HomePageV2 = () => {
                 )}
               </h2>
               <p className={s.sectionSubCenter}>
-                {t(
-                  "Bepul darslar bepul qoladi. Obuna premium kontentni ochib beradi.",
-                  "Бесплатные уроки остаются бесплатными. Подписка открывает премиум-контент.",
-                  "Free lessons stay free. A subscription unlocks premium content."
-                )}
+                {TRAINING_ENABLED
+                  ? t(
+                      "Bepul darslar bepul qoladi. Obuna premium kontentni ochib beradi.",
+                      "Бесплатные уроки остаются бесплатными. Подписка открывает премиум-контент.",
+                      "Free lessons stay free. A subscription unlocks premium content."
+                    )
+                  : t(
+                      "Bepul mashqlar bepul qoladi. Obuna premium kontentni ochib beradi.",
+                      "Бесплатные упражнения остаются бесплатными. Подписка открывает премиум-контент.",
+                      "Free drills stay free. A subscription unlocks premium content."
+                    )}
               </p>
             </header>
 
