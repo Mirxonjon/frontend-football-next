@@ -468,42 +468,47 @@ $muted: #6b7280;
 
 .boardBlock {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 1fr) 320px;
   align-items: center;
-  gap: 40px;
+  gap: 32px;
   margin-bottom: 64px;
-  padding: 40px;
-  border-radius: 28px;
+  padding: 22px 24px 22px 32px;
+  border-radius: 24px;
   background: linear-gradient(135deg, $brand-deep 0%, #0f3d2e 100%);
   color: #fff;
 
   @media (max-width: 900px) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) 34%;
+    gap: 14px;
     margin-bottom: 48px;
-    padding: 24px 16px 16px;
-    border-radius: 24px;
+    padding: 16px;
+    border-radius: 20px;
   }
 }
 
 .boardText {
   h2 {
-    margin: 0 0 12px;
-    font-size: 34px;
+    margin: 0 0 6px;
+    font-size: 24px;
     line-height: 1.2;
     font-weight: 700;
     color: #fff;
 
     @media (max-width: 900px) {
-      font-size: 24px;
+      margin-bottom: 12px;
+      font-size: 18px;
     }
   }
 
   p {
-    margin: 0 0 24px;
-    font-size: 16px;
-    line-height: 1.55;
+    margin: 0 0 16px;
+    font-size: 15px;
+    line-height: 1.5;
     color: rgba(255, 255, 255, 0.86);
+
+    @media (max-width: 720px) {
+      display: none;
+    }
   }
 }
 
@@ -511,13 +516,19 @@ $muted: #6b7280;
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 22px;
-  border-radius: 14px;
+  padding: 11px 18px;
+  white-space: nowrap;
+  border-radius: 12px;
   background: #fff;
   color: $brand-deep;
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
+
+  @media (max-width: 400px) {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
 
   &:hover {
     background: #f0fdf4;
@@ -526,18 +537,21 @@ $muted: #6b7280;
 }
 
 .boardNote {
-  display: block;
-  margin-top: 12px;
+  margin-left: 14px;
   font-size: 13px;
   color: rgba(255, 255, 255, 0.78);
+
+  @media (max-width: 900px) {
+    display: none;
+  }
 }
 
 .boardShot img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 18px;
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
 }
 
 .section {
