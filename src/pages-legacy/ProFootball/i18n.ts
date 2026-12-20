@@ -1,7 +1,7 @@
 import type { Lang } from './types'
 
 const uz = {
-  appName: 'Pro Football', sub: "Mashg'ulotlar ilovasi",
+  appName: 'Pro Football', toSite: 'Bosh sahifa', sub: "Mashg'ulotlar ilovasi",
   plan: "Mashg'ulotlar", drills: 'Mashqlar', team: 'Jamoa', cal: 'Taqvim',
   planSub: "Mashg'ulotni tanlang va bosqichlarga mashq qo'shing", newS: "Yangi mashg'ulot",
   warm: 'Badan qizdirish', main: 'Asosiy qism', cool: 'Yakuniy qism',
@@ -72,7 +72,7 @@ const uz = {
   meClub: 'Klub / akademiya', meCity: 'Shahar', meLicence: 'Litsenziya', meLicencePh: 'Masalan: AFC C, UEFA B', meNoLicence: "Litsenziya yo'q",
   meSince: 'Murabbiylikni boshlagan yil', meExp: 'yil tajriba', meAges: 'Qaysi yoshlar bilan ishlaysiz', mePhone: 'Telefon', meTg: 'Telegram', meAbout: "O'zim haqimda", meAboutPh: "Murabbiylik falsafangiz, o'yin uslubingiz, yutuqlaringiz",
   meSecMain: "Asosiy ma'lumotlar", meSecWork: 'Ish joyi va malaka', meSecContact: 'Aloqa',
-  meLocal: "Hozir hammasi faqat shu qurilmada saqlanmoqda. Saytga saqlash va telefon hamda kompyuterda ko'rish uchun hisobingizga kiring.",
+  meLocal: "Mashg'ulot tuzish va saqlash uchun hisobingizga kiring. Shunda hammasi telefonda ham, kompyuterda ham ko'rinadi.", meSignInAt: 'Hisobga kirish bosh sahifada',
   meCloud: 'Hammasi hisobingizda saqlanadi', meAccount: 'Hisob sozlamalari',
   meAnims: 'Animatsiyalarim', meDrills: 'Mashqlarim', meFavs: 'Saqlanganlar', meSess: "Mashg'ulot va konspektlar", meSessShort: "Mashg'ulotlar",
   meNewAnim: 'Yangi animatsiya', meEditBoard: 'Doskada tahrirlash', meView: "Ko'rish", meNewKonspekt: 'Yangi konspekt', meOpen: 'Ochish',
@@ -86,7 +86,7 @@ const uz = {
 }
 
 const ru: typeof uz = {
-  appName: 'Pro Football', sub: 'Приложение для тренировок',
+  appName: 'Pro Football', toSite: 'Главная', sub: 'Приложение для тренировок',
   plan: 'Тренировки', drills: 'Упражнения', team: 'Команда', cal: 'Календарь',
   planSub: 'Выберите тренировку и добавьте упражнения в блоки', newS: 'Новая тренировка',
   warm: 'Разминка', main: 'Основная часть', cool: 'Заминка',
@@ -157,7 +157,7 @@ const ru: typeof uz = {
   meClub: 'Клуб / академия', meCity: 'Город', meLicence: 'Лицензия', meLicencePh: 'Например: AFC C, UEFA B', meNoLicence: 'Нет лицензии',
   meSince: 'Год начала тренерской работы', meExp: 'лет стажа', meAges: 'С какими возрастами работаете', mePhone: 'Телефон', meTg: 'Telegram', meAbout: 'О себе', meAboutPh: 'Ваша тренерская философия, стиль игры, достижения',
   meSecMain: 'Основное', meSecWork: 'Место работы и квалификация', meSecContact: 'Контакты',
-  meLocal: 'Сейчас всё хранится только на этом устройстве. Чтобы сохранить на сайте и видеть на телефоне и компьютере, войдите в аккаунт.',
+  meLocal: 'Чтобы создавать и сохранять тренировки, войдите в аккаунт. Тогда всё будет видно и на телефоне, и на компьютере.', meSignInAt: 'Вход в аккаунт на главной',
   meCloud: 'Всё сохраняется в вашем аккаунте', meAccount: 'Настройки аккаунта',
   meAnims: 'Мои анимации', meDrills: 'Мои упражнения', meFavs: 'Сохранённые', meSess: 'Тренировки и конспекты', meSessShort: 'Тренировки',
   meNewAnim: 'Новая анимация', meEditBoard: 'Изменить на доске', meView: 'Смотреть', meNewKonspekt: 'Новый конспект', meOpen: 'Открыть',

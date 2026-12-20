@@ -20,16 +20,8 @@ export function SyncBadge({ onClick }: { onClick: () => void }) {
   const { status, email } = useSync()
   const me = useProfile()
   const label = t(STATUS_KEY[status])
-  // not signed in: a clear sign-up / sign-in button instead of a vague status pill
-  if (status === 'signedOut' || (status !== 'disabled' && !email)) {
-    return (
-      <button className="acct-btn" onClick={onClick} title={t('signUp') + ' / ' + t('signIn')}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg>
-        <span className="acct-long">{t('signUp')} / {t('signIn')}</span>
-        <span className="acct-short">{t('signIn')}</span>
-      </button>
-    )
-  }
+  // signing in belongs to the main site's header, so a visitor gets no button here
+  if (status === 'signedOut' || (status !== 'disabled' && !email)) return null
   if (email) {
     return (
       <button className={'acct-me s-' + status} onClick={onClick} aria-label={t('me') + ' · ' + (me.name || email) + ' · ' + label} title={(me.name || email) + ' · ' + label}>

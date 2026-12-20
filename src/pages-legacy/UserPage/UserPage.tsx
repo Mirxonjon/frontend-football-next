@@ -51,6 +51,7 @@ import {
 } from "@ant-design/icons";
 import { Switch } from "antd";
 import { Link } from "@/lib/router-compat";
+import { BOOKS_ENABLED } from "@/lib/features";
 
 type ApiUser = {
   id: number;
@@ -611,20 +612,24 @@ const UserPage = () => {
                   "No purchased books"
                 )}
               </div>
-              <div className={s.cardsEmptyText}>
-                {t(
-                  "Kutubxonadan qiziqarli materiallar tanlang",
-                  "Откройте библиотеку и найдите интересные материалы",
-                  "Open the library and discover useful materials"
-                )}
-              </div>
-              <Link to="/books" className={s.subSubscribeBtn}>
-                {t(
-                  "Kutubxonani ochish",
-                  "Открыть библиотеку",
-                  "Open library"
-                )}
-              </Link>
+              {BOOKS_ENABLED && (
+                <>
+                  <div className={s.cardsEmptyText}>
+                    {t(
+                      "Kutubxonadan qiziqarli materiallar tanlang",
+                      "Откройте библиотеку и найдите интересные материалы",
+                      "Open the library and discover useful materials"
+                    )}
+                  </div>
+                  <Link to="/books" className={s.subSubscribeBtn}>
+                    {t(
+                      "Kutubxonani ochish",
+                      "Открыть библиотеку",
+                      "Open library"
+                    )}
+                  </Link>
+                </>
+              )}
             </div>
           ) : (
             <div className={s.myBooksList}>

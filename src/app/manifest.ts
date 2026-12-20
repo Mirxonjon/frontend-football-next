@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Pro Football — Futbol murabbiylari platformasi",
     short_name: "Pro Football",
     description:
-      "Futbol murabbiylari uchun strategiya, taktika va masterclasslar.",
+      "Futbol murabbiylari uchun mashqlar kutubxonasi, mashgʻulot rejalari, taktik doska, jamoa va davomat — bitta joyda.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

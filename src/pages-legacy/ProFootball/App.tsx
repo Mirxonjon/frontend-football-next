@@ -11,11 +11,11 @@ import { Team } from './pages/Team'
 import { Calendar } from './pages/Calendar'
 import { Knowledge } from './pages/Knowledge'
 import { Profile } from './pages/Profile'
-import { useSync } from './sync'
 import { SyncBadge, SyncPanel, OfflineBar, StorageBar } from './components/SyncPanel'
 import { SharedDrill } from './components/SharedDrill'
 import { TAB_PATH, tabOfPath } from './routes'
 import { syncUserLanguage } from '@/api/userLanguage'
+import PfMark from '@/components/ui/Logo/PfMark'
 
 const ICON: Record<Tab, React.ReactNode> = {
   home: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>,
@@ -46,7 +46,6 @@ function CoachApp() {
   useTabHistory<Tab>(tab, (t) => setPrefs({ tab: t }))
   const { t } = useT()
   const [sync, setSync] = useState(false)
-  const { email } = useSync()
   useEffect(() => { const on = () => setSync(true); window.addEventListener('pf-open-account', on); return () => window.removeEventListener('pf-open-account', on) }, [])
   // /academy opens the account window (its Academy part lives there)
   useEffect(() => { if (takeIntent('account')) setSync(true) }, [])
@@ -62,9 +61,9 @@ function CoachApp() {
   const Page = { home: Home, plan: Plan, drills: Drills, team: Team, cal: Calendar, know: Knowledge, me: Profile }[tab]
   return (
     <div className="app">
-      <header className="mtop" aria-hidden="true"><span className="mbrand">{t('appName')}</span></header>
+      <header className="mtop"><Link className="mbrand" href="/" aria-label={t('toSite')} title={t('toSite')}><span aria-hidden="true">←</span><PfMark size={38} /></Link></header>
       <aside className="rail">
-        <div className="brand" title={t('appName')}><span className="pf-mark" aria-hidden="true"><span>PF</span></span><span className="brand-t">{t('appName')}<small>{t('sub')}</small></span></div>
+        <Link className="brand" href="/" title={t('toSite')}><PfMark className="pf-mark" size={50} /><span className="brand-back"><span aria-hidden="true">← </span>{t('toSite')}</span></Link>
         <nav className="nav">
           {TABS.map((k) => (
             <button key={k} aria-current={tab === k} onClick={() => setPrefs({ tab: k })}>{ICON[k]}<span>{t(k)}</span></button>
@@ -73,9 +72,8 @@ function CoachApp() {
           <button className="nav-me" aria-current={tab === 'me'} onClick={() => setPrefs({ tab: 'me' })}>{ICON.me}<span>{t('me')}</span></button>
         </nav>
         <div className="rail-foot">
-          <Link className="admin-link" href="/" title="Pro Football"><span aria-hidden="true">←</span><span className="slabel"> Pro Football</span></Link>
           <div className="row-ctl">
-            <SyncBadge onClick={() => (email ? setPrefs({ tab: 'me' }) : setSync(true))} />
+            <SyncBadge onClick={() => setPrefs({ tab: 'me' })} />
             <ThemeButton theme={theme} />
           </div>
           <div className="lang" role="group" aria-label="Til / Язык">

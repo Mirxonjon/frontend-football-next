@@ -15,15 +15,15 @@ export const metadata: Metadata = {
     template: "%s — Pro Football",
   },
   description:
-    "Yaxshi futbol murabbiyi boʻlish yoʻli shu yerdan boshlanadi. Strategiyalar, taktika, masterklasslar va amaliy mashgʻulotlar.",
+    "Futbol murabbiylari uchun mashqlar kutubxonasi, mashgʻulot rejalari, taktik doska, jamoa va davomat — bitta joyda.",
   metadataBase: new URL(SITE_URL),
   applicationName: "Pro Football",
   keywords: [
     "futbol murabbiy",
     "futbol akademiya",
-    "masterklass",
+    "futbol mashqlari",
     "mashgʻulot",
-    "coach hub",
+    "taktik doska",
     "coaching center",
     "futbol taktika",
   ],
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Pro Football — Futbol murabbiylari platformasi",
     description:
-      "Strategiyalar, taktika, masterklasslar va amaliy mashgʻulotlar.",
+      "Futbol murabbiylari uchun mashqlar kutubxonasi, mashgʻulot rejalari, taktik doska, jamoa va davomat — bitta joyda.",
     // Intentionally NO `url` here — same canonical reasoning as above. Per-page
     // metadata can override it; otherwise crawlers use the request URL.
     siteName: "Pro Football",

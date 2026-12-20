@@ -98,14 +98,14 @@ const content = {
   },
   partnership: {
     title: {
-      uz: "Asosiy hamkorlarimiz",
-      ru: "Наши основные партнеры",
-      en: "Our main partners",
+      uz: "Bosh homiyimiz",
+      ru: "Наш главный спонсор",
+      en: "Our main sponsor",
     },
     name: {
-      uz: "Oʻzbekiston Futbol Assotsiatsiyasi",
-      ru: "Ассоциация Футбола Узбекистана",
-      en: "Uzbekistan Football Association",
+      uz: "Oʻzbekiston futbol assotsiatsiyasi huzuridagi Futbol mutaxassislarini tayyorlash markazi",
+      ru: "Центр подготовки футбольных специалистов при Ассоциации футбола Узбекистана",
+      en: "Football Specialists Training Center under the Uzbekistan Football Association",
     },
   },
   end: {
