@@ -14,7 +14,7 @@ const LICENCES = ['AFC Grassroots', 'AFC C', 'AFC B', 'AFC A', 'AFC Pro', 'UEFA 
 /** The coach's photo, or their initials (or a person icon) in a green circle. */
 export function CoachAvatar({ p, size = 40 }: { p: Pick<CoachProfile, 'photo' | 'name'>; size?: number }) {
   const st = { width: size, height: size, fontSize: Math.round(size * 0.4) }
-  if (p.photo) return <img className="avatar coach-av" src={p.photo} alt={p.name ?? ''} style={st} />
+  if (p.photo) return <img className="avatar coach-av" src={p.photo} alt={p.name ?? ''} style={st} referrerPolicy="no-referrer" />
   const ini = initials(p.name)
   return <span className="avatar coach-av no-photo" style={st} aria-hidden="true">{ini || <Ic n="user" />}</span>
 }

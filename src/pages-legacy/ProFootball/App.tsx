@@ -12,8 +12,8 @@ import { Calendar } from './pages/Calendar'
 import { Knowledge } from './pages/Knowledge'
 import { Profile } from './pages/Profile'
 import { SyncBadge, SyncPanel, OfflineBar, StorageBar } from './components/SyncPanel'
+import { CabinetHeader } from './components/CabinetHeader'
 import { SharedDrill } from './components/SharedDrill'
-import { TAB_PATH, tabOfPath } from './routes'
 import { syncUserLanguage } from '@/api/userLanguage'
 import PfMark from '@/components/ui/Logo/PfMark'
 
@@ -59,6 +59,20 @@ function CoachApp() {
     document.title = `${t(tab)} — Pro Football`
   }, [tab, lang, t])
   const Page = { home: Home, plan: Plan, drills: Drills, team: Team, cal: Calendar, know: Knowledge, me: Profile }[tab]
+  const extra = (
+    <>
+      <SharedDrill />
+      {/* after the drill card, so the sign-in window opened from it is on top */}
+      {sync && <SyncPanel onClose={() => setSync(false)} />}
+    </>
+  )
+  if (tab === 'me') return (
+    <div className="app cab">
+      <CabinetHeader><LangButtons /><ThemeButton theme={theme} /></CabinetHeader>
+      <main><StorageBar /><OfflineBar /><div className="wrap"><Page /></div></main>
+      {extra}
+    </div>
+  )
   return (
     <div className="app">
       <header className="mtop"><Link className="mbrand" href="/" aria-label={t('toSite')} title={t('toSite')}><span aria-hidden="true">←</span><PfMark size={38} /></Link></header>
@@ -68,25 +82,30 @@ function CoachApp() {
           {TABS.map((k) => (
             <button key={k} aria-current={tab === k} onClick={() => setPrefs({ tab: k })}>{ICON[k]}<span>{t(k)}</span></button>
           ))}
-          {/* on the phone the profile opens from the avatar in the top bar */}
-          <button className="nav-me" aria-current={tab === 'me'} onClick={() => setPrefs({ tab: 'me' })}>{ICON.me}<span>{t('me')}</span></button>
+          {/* opens the cabinet; on the phone it opens from the avatar on "Bugun" */}
+          <button className="nav-me" onClick={() => setPrefs({ tab: 'me' })}>{ICON.me}<span>{t('me')}</span></button>
         </nav>
         <div className="rail-foot">
           <div className="row-ctl">
             <SyncBadge onClick={() => setPrefs({ tab: 'me' })} />
             <ThemeButton theme={theme} />
           </div>
-          <div className="lang" role="group" aria-label="Til / Язык">
-            {(['uz', 'ru'] as const).map((l) => (
-              <button key={l} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
-            ))}
-          </div>
+          <LangButtons />
         </div>
       </aside>
       <main><StorageBar /><OfflineBar /><div className="wrap" key={tab}><Page /></div></main>
-      <SharedDrill />
-      {/* after the drill card, so the sign-in window opened from it is on top */}
-      {sync && <SyncPanel onClose={() => setSync(false)} />}
+      {extra}
+    </div>
+  )
+}
+
+function LangButtons() {
+  const { lang } = usePrefs()
+  return (
+    <div className="lang" role="group" aria-label="Til / Язык">
+      {(['uz', 'ru'] as const).map((l) => (
+        <button key={l} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>
+      ))}
     </div>
   )
 }
