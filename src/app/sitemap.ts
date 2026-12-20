@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/siteJsonLd";
+import { TRAINING_ENABLED } from "@/lib/features";
 
 const API = (
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4021/v1/"
@@ -13,7 +14,9 @@ const STATIC_ROUTES: Array<{
   priority: number;
 }> = [
   { path: "/", changeFrequency: "daily", priority: 1 },
-  { path: "/training", changeFrequency: "weekly", priority: 0.9 },
+  ...(TRAINING_ENABLED
+    ? [{ path: "/training", changeFrequency: "weekly" as const, priority: 0.9 }]
+    : []),
   { path: "/books", changeFrequency: "weekly", priority: 0.8 },
   { path: "/masterclass", changeFrequency: "weekly", priority: 0.9 },
   { path: "/plans", changeFrequency: "monthly", priority: 0.7 },

@@ -117,7 +117,8 @@ function Header() {
 
     loyaut.current.childNodes.forEach((el) => {
       const a = el as HTMLAnchorElement;
-      if (!a?.href) return;
+      // Kurslar and Market live on other hosts: their "/" is not this site's home page
+      if (!a?.href || a.host !== window.location.host) return;
       let ap = "/";
       try {
         ap = (new URL(a.href).pathname.replace(/\/$/, "") || "/").toLowerCase();

@@ -5,6 +5,7 @@ import { update, useData, takeIntent } from '../store'
 import { DrillDetail } from '../components/DrillDetail'
 import { DrillPitch } from '../components/AnimatedPitch'
 import { useContent } from '../content'
+import { DrillsEmpty } from '../components/DrillsEmpty'
 import { AccessChip, PaywallModal } from '../premium/Locked'
 import { hasPremium, useAccess } from '../premium/access'
 import { BANDS, fitsBand, type Band } from '../ages'
@@ -114,9 +115,7 @@ export function Drills() {
             <button className="btn ghost" onClick={() => setAdding(true)}>+ {t('own')}</button>
           </EmptyState>
         ) : (
-          <EmptyState icon="target" title={t('esFilterT')} text={t('esFilter')}>
-            <button className="btn ghost" onClick={() => { setQ(''); setCat('all'); setOnlyBooks(false); setAge('') }}>{t('clearFilters')}</button>
-          </EmptyState>
+          <DrillsEmpty onClear={() => { setQ(''); setCat('all'); setOnlyBooks(false); setAge('') }} />
         )
       )}
       {adding && <DrillForm onClose={() => setAdding(false)} />}

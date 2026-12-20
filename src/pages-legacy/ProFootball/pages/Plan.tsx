@@ -20,6 +20,7 @@ import { CATEGORIES, PHASES, type Category, type Drill, type Phase, type Templat
 import { tr } from '../i18n'
 import { BANDS, ageRange, ageText, fitsBand } from '../ages'
 import { useContent } from '../content'
+import { DrillsEmpty } from '../components/DrillsEmpty'
 
 /** lower case, one kind of apostrophe, no quotes: "O‘yin" and «oyna» are found by o'yin / oyna */
 const norm = (x: string) => x.toLowerCase().replace(/[‘’ʻʼ`´]/g, "'").replace(/[«»"“”„]/g, '').replace(/ё/g, 'е').replace(/\s+/g, ' ').trim()
@@ -223,9 +224,7 @@ export function Plan() {
             ))}
           </div>
           {picked.length === 0 && (
-            <EmptyState icon="target" title={t('esFilterT')} text={t('esFilter')}>
-              <button className="btn ghost" onClick={() => { setPq(''); setPcat('all'); setPband('') }}>{t('clearFilters')}</button>
-            </EmptyState>
+            <DrillsEmpty onClear={() => { setPq(''); setPcat('all'); setPband('') }} />
           )}
           <div className="row"><button className="btn ghost" onClick={() => setPicking(null)}>{t('cancel')}</button></div>
         </Modal>

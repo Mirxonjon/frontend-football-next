@@ -15,6 +15,7 @@ import NotFound from "../../components/ui/404/404";
 import SubscribeModal from "../../components/ui/SubscribeModal/SubscribeModal";
 import { Helmet } from "@/lib/helmet-compat";
 import { Link } from "@/lib/router-compat";
+import { TRAINING_ENABLED } from "@/lib/features";
 import {
   fetchPlans,
   calcFinalPrice,
@@ -94,11 +95,17 @@ const PlansPage = () => {
             )}
           </h1>
           <p className={s.heroSubtitle}>
-            {t(
-              "Barcha mashgʻulotlar, masterclasslar va materiallar — cheklovsiz.",
-              "Все тренировки, мастер-классы и материалы платформы — без ограничений.",
-              "All trainings, masterclasses and platform materials — no limits."
-            )}
+            {TRAINING_ENABLED
+              ? t(
+                  "Barcha mashgʻulotlar, masterclasslar va materiallar — cheklovsiz.",
+                  "Все тренировки, мастер-классы и материалы платформы — без ограничений.",
+                  "All trainings, masterclasses and platform materials — no limits."
+                )
+              : t(
+                  "Barcha mashqlar, masterclasslar va materiallar — cheklovsiz.",
+                  "Все упражнения, мастер-классы и материалы платформы — без ограничений.",
+                  "All drills, masterclasses and platform materials — no limits."
+                )}
           </p>
         </header>
 

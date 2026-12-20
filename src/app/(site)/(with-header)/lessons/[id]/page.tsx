@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { TRAINING_ENABLED } from "@/lib/features";
 import LessonPage from "@/pages-legacy/LessonPage/LessonPage";
 
 export const metadata = {
@@ -6,5 +8,6 @@ export const metadata = {
 };
 
 export default function Page() {
+  if (!TRAINING_ENABLED) redirect("/");
   return <LessonPage />;
 }
