@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PlayCircleFilled } from "@ant-design/icons";
+import s from "./LazyHeroVideo.module.scss";
 
 type Props = {
   src: string;
@@ -12,18 +14,16 @@ type Props = {
   width?: number;
   height?: number;
   ariaLabel?: string;
+  playLabel: string;
 };
 
 /**
- * Hero video that doesn't pay its full bandwidth cost on first paint.
+ * Hero video that doesn't pay its full bandwidth cost on first paint. Put it in a positioned box.
  *
- * - `preload="none"` until the element scrolls into view (or is visible
- *   on initial paint, like a hero); then we switch to "metadata" + load.
- * - We honour `prefers-reduced-data` and `connection.saveData` — slow /
- *   metered connections never auto-load the video. The user sees the
- *   poster frame and the page stays light.
- * - We honour `prefers-reduced-motion` — never autoplay if the user opted
- *   out of motion.
+ * - `preload="none"`: nothing is downloaded until play(), which we call when the video scrolls into view.
+ *   Never wait for "loadeddata" before play(): iPhones load no frames until they are told to play.
+ * - Save-Data and reduced motion are honoured: the video doesn't start by itself.
+ * - Whenever it stands still (those settings, or the phone refused: Low Power Mode), a play button shows.
  */
 const LazyHeroVideo = ({
   src,
@@ -32,42 +32,30 @@ const LazyHeroVideo = ({
   width = 1280,
   height = 720,
   ariaLabel,
+  playLabel,
 }: Props) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [shouldLoad, setShouldLoad] = useState(false);
+  const [stopped, setStopped] = useState(false);
+
+  const play = () => {
+    videoRef.current?.play().catch(() => setStopped(true));
+  };
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    // Respect Save-Data / reduced motion: don't autoload heavy media.
-    const conn: any =
-      (navigator as any).connection ||
-      (navigator as any).mozConnection ||
-      (navigator as any).webkitConnection;
-    if (conn?.saveData) return;
-    if (
-      window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-
     const node = videoRef.current;
     if (!node) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setShouldLoad(true);
+    if (
+      (navigator as any).connection?.saveData ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setStopped(true);
       return;
     }
-
     const obs = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            setShouldLoad(true);
-            obs.disconnect();
-            break;
-          }
-        }
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        obs.disconnect();
+        play();
       },
       { threshold: 0.15 }
     );
@@ -75,38 +63,29 @@ const LazyHeroVideo = ({
     return () => obs.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (!shouldLoad) return;
-    const node = videoRef.current;
-    if (!node) return;
-    // Once we decide to load, attempt autoplay. iOS / Android need muted+playsInline.
-    node.load();
-    const tryPlay = () => {
-      node.play().catch(() => {
-        /* autoplay can still be blocked; user can tap to play */
-      });
-    };
-    if (node.readyState >= 2) tryPlay();
-    else node.addEventListener("loadeddata", tryPlay, { once: true });
-  }, [shouldLoad]);
-
   return (
-    <video
-      ref={videoRef}
-      className={className}
-      width={width}
-      height={height}
-      muted
-      loop
-      playsInline
-      poster={poster}
-      aria-label={ariaLabel}
-      // Start with `none` — the IntersectionObserver flips it to "metadata"
-      // when the video becomes visible.
-      preload={shouldLoad ? "metadata" : "none"}
-    >
-      {shouldLoad && <source src={src} type="video/mp4" />}
-    </video>
+    <>
+      <video
+        ref={videoRef}
+        className={className}
+        src={src}
+        width={width}
+        height={height}
+        muted
+        loop
+        playsInline
+        poster={poster}
+        aria-label={ariaLabel}
+        preload="none"
+        onPlaying={() => setStopped(false)}
+        onPause={() => setStopped(true)}
+      />
+      {stopped && (
+        <button type="button" className={s.play} onClick={play} aria-label={playLabel}>
+          <PlayCircleFilled />
+        </button>
+      )}
+    </>
   );
 };
 

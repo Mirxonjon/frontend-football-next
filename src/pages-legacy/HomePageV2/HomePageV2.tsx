@@ -428,6 +428,7 @@ const HomePageV2 = () => {
                 "Возможности сайта: упражнения, тактическая доска, план тренировки и посещаемость",
                 "What the site offers: drills, tactic board, session plans and attendance"
               )}
+              playLabel={t("Videoni koʻrish", "Смотреть видео", "Play the video")}
             />
           </div>
         </section>
