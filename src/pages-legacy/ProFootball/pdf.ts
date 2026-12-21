@@ -47,6 +47,8 @@ export async function sheetToPdf(sheet: HTMLElement, fileName: string, _caption?
   }
   const blob = pdf.output('blob')
   const file = new File([blob], fileName, { type: 'application/pdf' })
+  // inside Telegram downloads do not work: the PDF goes to the chat with the bot
+  if (await import('./telegram').then((m) => m.sendToChat(file))) return
   // phones: offer the share sheet (save to files, Telegram…); otherwise download
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)

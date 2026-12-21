@@ -9,6 +9,7 @@ import { initAccess } from './premium/access'
 import { setIntent, setPrefs } from './store'
 import { initOffline } from './offline'
 import { tabOfPath } from './routes'
+import { startTelegram } from './telegram'
 
 let started = false
 export function start() {
@@ -25,6 +26,7 @@ export function start() {
     initAccess()
     initSync()
     initContent()
+    startTelegram()
   }
   return App
 }

@@ -103,7 +103,9 @@ export async function recordScene({ scene, lang, title, labels, onProgress, sign
 }
 
 /** Saves a file through the browser's download. */
-export function saveFile(blob: Blob, name: string) {
+export async function saveFile(blob: Blob, name: string) {
+  // inside Telegram downloads do not work: the file goes to the chat with the bot
+  if (await import('../telegram').then((m) => m.sendToChat(new File([blob], name, { type: blob.type })))) return
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url; a.download = name

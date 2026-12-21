@@ -13,6 +13,7 @@ export default function PFRoot() {
     // read the device storage into memory first, then load the app modules (they read it on load)
     initKV()
       .catch(() => { /* kv falls back to localStorage on its own */ })
+      .then(() => import('./telegram').then((m) => m.initTelegram()))
       .then(() => import('./boot'))
       .then(({ start }) => { const A = start(); if (alive) setApp(() => A) })
     // phones may kill a hidden page: write queued saves to the device now

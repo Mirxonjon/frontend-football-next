@@ -14,6 +14,7 @@ import { Profile } from './pages/Profile'
 import { SyncBadge, SyncPanel, OfflineBar, StorageBar } from './components/SyncPanel'
 import { CabinetHeader } from './components/CabinetHeader'
 import { SharedDrill } from './components/SharedDrill'
+import { TgWelcome } from './components/TgWelcome'
 import { syncUserLanguage } from '@/api/userLanguage'
 import { saveLang } from '@/store/slice/lang'
 import PfMark from '@/components/ui/Logo/PfMark'
@@ -66,6 +67,7 @@ function CoachApp() {
   const extra = (
     <>
       <SharedDrill />
+      <TgWelcome />
       {/* after the drill card, so the sign-in window opened from it is on top */}
       {sync && <SyncPanel onClose={() => setSync(false)} />}
     </>

@@ -1,0 +1,137 @@
+/*
+ * The Murabbiy module inside Telegram, as the Mini App of the Pro Football bot.
+ * - Telegram's script loads only when Telegram opened the page, so the website stays as fast as before.
+ * - Sign-in with the Telegram account: POST /auth/telegram with Telegram's signed initData (the server checks it
+ *   with the bot token). A coach who signs in with email inside Telegram gets that account linked.
+ * - Downloads do not work inside Telegram: PDFs, pictures and videos go to the coach's chat with the bot.
+ */
+import { useSyncExternalStore } from 'react'
+import FT_API from '@/api/api'
+import { tokens } from '@/api/tokens'
+import { saveLang } from '@/store/slice/lang'
+import { tr } from './i18n'
+import { getPrefs } from './store'
+
+interface TgWebApp {
+  initData: string
+  initDataUnsafe: { user?: { id: number; first_name?: string; last_name?: string; username?: string; language_code?: string; allows_write_to_pm?: boolean } }
+  ready(): void
+  expand(): void
+  setHeaderColor?(c: string): void
+  disableVerticalSwipes?(): void
+  isVersionAtLeast(v: string): boolean
+  showAlert(msg: string, cb?: () => void): void
+  requestWriteAccess?(cb: (ok: boolean) => void): void
+  HapticFeedback?: { notificationOccurred(t: 'success' | 'error' | 'warning'): void }
+}
+declare global { interface Window { Telegram?: { WebApp?: TgWebApp } } }
+
+/** Telegram opens the Mini App with #tgWebAppData=… in the address (kept in sessionStorage on reload). */
+function openedByTelegram(): boolean {
+  if (/[#&]tgWebApp(Data|Version|Platform)=/.test(location.hash)) return true
+  try { return /tgWebAppData/.test(sessionStorage.getItem('__telegram__initParams') || '') } catch { return false }
+}
+
+let app: TgWebApp | null = null
+/** True only inside Telegram with signed data (a plain browser never gets this). */
+export const inTelegram = () => !!app?.initData
+
+/** Load Telegram's script when Telegram opened the page; call before the app starts. */
+export async function initTelegram(): Promise<void> {
+  if (typeof window === 'undefined' || !openedByTelegram()) return
+  await new Promise<void>((ok) => {
+    const s = document.createElement('script')
+    s.src = 'https://telegram.org/js/telegram-web-app.js?59'
+    s.onload = () => ok(); s.onerror = () => ok()
+    document.head.appendChild(s)
+    setTimeout(ok, 6000)
+  })
+  const w = window.Telegram?.WebApp
+  if (!w?.initData) return
+  app = w
+  if (/tgWebApp/.test(location.hash)) { try { history.replaceState(history.state, '', location.pathname + location.search) } catch { /* ignore */ } }
+  document.documentElement.classList.add('in-tg')
+  try {
+    w.ready(); w.expand()
+    if (w.isVersionAtLeast('6.1')) w.setHeaderColor?.('#0F4A33')
+    if (w.isVersionAtLeast('7.7')) w.disableVerticalSwipes?.()
+  } catch { /* old Telegram */ }
+  // a first visit takes Telegram's language
+  try {
+    if (!localStorage.getItem('lang')) { const c = w.initDataUnsafe.user?.language_code?.toLowerCase(); if (c) saveLang(c.startsWith('ru') ? 'ru' : 'uz') }
+  } catch { /* storage unavailable */ }
+}
+
+export const tgName = () => {
+  const u = app?.initDataUnsafe.user
+  return u ? [u.first_name, u.last_name].filter(Boolean).join(' ') || (u.username ? '@' + u.username : '') : ''
+}
+
+/* ---------- sign-in ---------- */
+export type TgAuth = 'idle' | 'checking' | 'unlinked' | 'signingIn' | 'error'
+let auth: TgAuth = 'idle'
+const subs = new Set<() => void>()
+const setAuth = (a: TgAuth) => { auth = a; subs.forEach((f) => f()) }
+export const useTgAuth = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => auth, () => auth)
+
+/**
+ * Sign in with Telegram. create=false signs in only when this Telegram is linked to an account (the coach sees
+ * nothing: the app reloads signed in); create=true makes a new account if needed.
+ */
+export async function tgSignIn(create: boolean): Promise<void> {
+  if (!app) return
+  setAuth(create ? 'signingIn' : 'checking')
+  try {
+    const res = await FT_API.post('/auth/telegram', { initData: app.initData, create })
+    const d = res.data?.data ?? res.data
+    if (!d?.accessToken) throw new Error('no token')
+    tokens.save(d)
+    try { localStorage.setItem('user', JSON.stringify(d.user)) } catch { /* ignore */ }
+    location.reload()
+  } catch (e) {
+    const status = (e as { response?: { status?: number } })?.response?.status
+    setAuth(!create && status === 404 ? 'unlinked' : create ? 'error' : 'unlinked')
+  }
+}
+
+/** Signed in inside Telegram (e.g. with email): remember that this Telegram belongs to that account. */
+async function tgLink() {
+  try { if (sessionStorage.getItem('pf-tg-linked') === '1') return } catch { /* ignore */ }
+  await FT_API.post('/auth/telegram/link', { initData: app!.initData }).catch(() => null) // 409: tied to another account, keep it
+  try { sessionStorage.setItem('pf-tg-linked', '1') } catch { /* ignore */ }
+}
+
+/** After initTelegram: a signed-in coach links the account, a signed-out one signs in if linked. */
+export function startTelegram() {
+  if (!inTelegram()) return
+  if (tokens.access) void tgLink()
+  else void tgSignIn(false)
+}
+
+/* ---------- files to the chat ---------- */
+/**
+ * Inside Telegram, send a file to the coach's chat with the bot instead of downloading it.
+ * Returns false outside Telegram (the caller downloads as usual).
+ */
+export async function sendToChat(file: File): Promise<boolean> {
+  if (!app) return false
+  const w = app
+  const pdf = file.type === 'application/pdf', t = (k: Parameters<typeof tr>[1]) => tr(getPrefs().lang, k)
+  const msg = { sent: t(pdf ? 'tgPdfSent' : 'tgFileSent'), blocked: t(pdf ? 'tgPdfBlocked' : 'tgFileBlocked'), failed: t(pdf ? 'tgPdfFail' : 'tgFileFail') }
+  // opened without pressing Start: ask Telegram for permission to write first
+  if (w.initDataUnsafe.user && !w.initDataUnsafe.user.allows_write_to_pm && w.requestWriteAccess && w.isVersionAtLeast('6.9')) {
+    await new Promise<void>((ok) => w.requestWriteAccess!(() => ok()))
+  }
+  if (!tokens.access) { w.showAlert(msg.failed); return true }
+  const form = new FormData()
+  form.append('file', file, file.name)
+  try {
+    await FT_API.post('/me/telegram/send-file', form)
+    w.HapticFeedback?.notificationOccurred('success')
+    w.showAlert(msg.sent)
+  } catch (e) {
+    const status = (e as { response?: { status?: number } })?.response?.status
+    w.showAlert(status === 409 ? msg.blocked : msg.failed)
+  }
+  return true
+}

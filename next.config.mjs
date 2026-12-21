@@ -55,7 +55,8 @@ const nextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // only our own pages and Telegram Web (which shows the Mini App in a frame) may frame the site
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self' https://web.telegram.org" },
           {
             key: "Referrer-Policy",
             value: "strict-origin-when-cross-origin",

@@ -370,11 +370,11 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
     if (!blob) return
     const file = new File([blob], fileName() + '.png', { type: 'image/png' })
     const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean }
-    if (nav.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+    if (nav.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches && !(await import('../telegram')).inTelegram()) {
       try { await nav.share({ files: [file], title: name.trim() || t('board') }); return } catch (e) { if ((e as Error)?.name === 'AbortError') return }
     }
     const v = await import('./boardVideo')
-    v.saveFile(blob, file.name)
+    await v.saveFile(blob, file.name)
     setFlash(t('bImgDone')); setTimeout(() => setFlash(''), 2200)
   }
   /** the grass around the pitch carries on the pitch's own stripes */
