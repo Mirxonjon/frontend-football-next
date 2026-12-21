@@ -47,16 +47,19 @@ async function makeAndSave(sheet: HTMLElement, fileName: string, say: (k: 'pdfMa
   // Each html2canvas call copies the whole page first (~3 s on a phone), so the sheet is drawn in a few
   // tall shots and the blocks are cut out of them. CHUNK keeps a shot under the phone canvas size limit.
   const CHUNK = 4000
-  const sheetTop = sheet.getBoundingClientRect().top, sheetH = sheet.scrollHeight
+  const kids = (Array.from(sheet.children) as HTMLElement[]).filter((el) => el.offsetHeight)
+  const sheetTop = sheet.getBoundingClientRect().top
+  const sheetH = Math.max(sheet.scrollHeight, ...kids.map((el) => el.getBoundingClientRect().bottom - sheetTop))
+  // copy only the sheet (and the styles in <head>): behind it the page may hold the whole drill library
+  const ignoreElements = (n: Element) => !document.head.contains(n) && !n.contains(sheet) && !sheet.contains(n)
   let shot: { canvas: HTMLCanvasElement; top: number; bottom: number } | null = null
-  for (const el of Array.from(sheet.children) as HTMLElement[]) {
-    if (!el.offsetHeight) continue
+  for (const el of kids) {
     const r = el.getBoundingClientRect()
     const eTop = r.top - sheetTop, eBot = r.bottom - sheetTop
     if (!shot || eTop < shot.top || eBot > shot.bottom) {
       await paint() // let the status line show before drawing freezes the page
       const height = Math.ceil(Math.max(eBot - eTop, Math.min(CHUNK, sheetH - eTop)))
-      const canvas = await html2canvas(sheet, { scale: S, backgroundColor: '#ffffff', logging: false, useCORS: true, y: eTop, height })
+      const canvas = await html2canvas(sheet, { scale: S, backgroundColor: '#ffffff', logging: false, useCORS: true, y: eTop, height, ignoreElements })
       shot = { canvas, top: eTop, bottom: eTop + height }
     }
     const canvas = shot.canvas
