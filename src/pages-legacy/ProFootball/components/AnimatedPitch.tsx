@@ -98,7 +98,7 @@ const SHOW_3D = (() => { try { return localStorage.getItem('pf-3d-preview') === 
 const read3d = () => { try { return SHOW_3D && localStorage.getItem('pf-anim-3d') === '1' } catch { return false } }
 
 /** The book animation: step by step, with the arrows of each step shown before it plays. */
-export function BookPlayer({ scene, autoPlay, maxHeight, fit }: { scene: BookScene; autoPlay: boolean; maxHeight?: number; fit?: boolean }) {
+export function BookPlayer({ scene, autoPlay, maxHeight, fit, rot }: { scene: BookScene; autoPlay: boolean; maxHeight?: number; fit?: boolean; /** upright pitch (the board on a phone held upright) */ rot?: boolean }) {
   const { t: tr, lang } = useT()
   const story = narrate(scene, lang)
   const [playing, setPlaying] = useState(autoPlay && !reduceMotion())
@@ -143,7 +143,7 @@ export function BookPlayer({ scene, autoPlay, maxHeight, fit }: { scene: BookSce
   const done = pos.k < 0 ? 0 : pos.k >= moves ? moves : pos.t >= pos.k + 1 - (clean ? 0.02 : 0) ? pos.k + 1 : pos.k
 
   const flat = fit
-    ? <div className="apitch-fit"><BookFrame scene={scene} t={pos.t} step={pos.step} stepOpacity={pos.op} clean={clean} flow={flow} /></div>
+    ? <div className="apitch-fit"><BookFrame scene={scene} t={pos.t} step={pos.step} stepOpacity={pos.op} clean={clean} flow={flow} rot={rot} /></div>
     : <BookFrame scene={scene} t={pos.t} step={pos.step} stepOpacity={pos.op} maxHeight={maxHeight} clean={clean} flow={flow} />
   return (
     <div className="apitch">

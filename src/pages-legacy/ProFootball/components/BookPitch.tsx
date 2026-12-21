@@ -144,7 +144,7 @@ export function item(it: Item, i: number, net: string): ReactNode {
       // a station letter or number sits on a small white plate, so it reads on grass and beside players
       if (it[3].length <= 2) {
         const w = 3.2 + it[3].length * 3.2
-        return <g key={k}><rect x={it[1] - w / 2} y={it[2] - 6} width={w} height={7.6} rx={1.4} fill="#fff" stroke="rgba(0,0,0,.25)" strokeWidth={0.4} /><text x={it[1]} y={it[2]} fill="#16231C" fontSize={6} fontWeight={800} textAnchor="middle">{it[3]}</text></g>
+        return <g key={k} className="tplate"><rect x={it[1] - w / 2} y={it[2] - 6} width={w} height={7.6} rx={1.4} fill="#fff" stroke="rgba(0,0,0,.25)" strokeWidth={0.4} /><text x={it[1]} y={it[2]} fill="#16231C" fontSize={6} fontWeight={800} textAnchor="middle">{it[3]}</text></g>
       }
       return <text key={k} x={it[1]} y={it[2]} fill="#fff" fontSize={6} fontWeight={700} textAnchor="middle" style={{ paintOrder: 'stroke' }} stroke="rgba(0,0,0,.35)" strokeWidth={1.2}>{it[3]}</text>
     case 'circle': return <circle key={k} cx={it[1]} cy={it[2]} r={it[3]} fill="none" stroke="#fff" strokeOpacity={0.8} strokeWidth={0.8} />
@@ -342,12 +342,16 @@ function trim(pts: Pt[], by: number): Pt[] {
   return out
 }
 
-export function playerDot(t: Team, at: Pt, l: string | undefined, k: string, size = 1) {
+/** a name short enough to sit under a player: the surname, or the first word, cut at 12 letters */
+const shortName = (n: string) => { const w = n.trim().split(/\s+/); const s = w.length > 1 ? w[w.length - 1] : w[0]; return s.length > 12 ? s.slice(0, 11) + '…' : s }
+
+export function playerDot(t: Team, at: Pt, l: string | undefined, k: string, size = 1, name?: string) {
   const c = TEAM[t]
   return (
     <g key={k} transform={`translate(${at[0].toFixed(2)} ${at[1].toFixed(2)})${size !== 1 ? ` scale(${size})` : ''}`}>
       <circle r={4.4} fill={c.fill} stroke={c.stroke} strokeWidth={1.1} />
       {l && <text y={1.9} fontSize={5} fontWeight={800} fill={c.text} textAnchor="middle">{l}</text>}
+      {name && <text className="pname" y={9} fontSize={3.4} fontWeight={700} fill="#fff" textAnchor="middle" stroke="rgba(0,0,0,.55)" strokeWidth={0.9} style={{ paintOrder: 'stroke' }}>{shortName(name)}</text>}
     </g>
   )
 }
@@ -362,10 +366,11 @@ export function viewOf(sc: { field: Item[] }): View {
 }
 
 /** Pitch frame with grass and the defs shared by both views. */
-export function Frame({ id, children, maxHeight, svg, view = FULL_VIEW }: { id: string; children: ReactNode; maxHeight?: number; svg?: React.SVGProps<SVGSVGElement> & { ref?: React.Ref<SVGSVGElement> }; view?: View }) {
-  const style = { maxHeight, '--ar': view[1] / 110, ...svg?.style } as React.CSSProperties
+/** `rot`: the pitch stands upright (a phone held upright); its left goal is at the bottom and texts stay level. */
+export function Frame({ id, children, maxHeight, svg, view = FULL_VIEW, rot }: { id: string; children: ReactNode; maxHeight?: number; svg?: React.SVGProps<SVGSVGElement> & { ref?: React.Ref<SVGSVGElement> }; view?: View; rot?: boolean }) {
+  const style = { maxHeight, '--ar': rot ? 110 / view[1] : view[1] / 110, ...svg?.style } as React.CSSProperties
   return (
-    <svg className="pitch" viewBox={`${view[0]} 0 ${view[1]} 110`} role="img" aria-hidden="true" {...svg} style={style}>
+    <svg className="pitch" viewBox={rot ? `0 ${-(view[0] + view[1])} 110 ${view[1]}` : `${view[0]} 0 ${view[1]} 110`} role="img" aria-hidden="true" {...svg} style={style}>
       <defs>
         <marker id={id + 'w'} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#fff" /></marker>
         <marker id={id + 'r'} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L10 5L0 10Z" fill={LINE.run} /></marker>
@@ -374,11 +379,13 @@ export function Frame({ id, children, maxHeight, svg, view = FULL_VIEW }: { id: 
         <radialGradient id={id + 'lt'} cx="50%" cy="45%" r="75%"><stop offset="0" stopColor="#fff" stopOpacity="0.10" /><stop offset="0.65" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.16" /></radialGradient>
         <pattern id={id + 'gr'} width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="none" /><path d="M0.5 1h0.4M2.6 3.1h0.4M3.2 0.6h0.3M1.4 2.7h0.3" stroke="rgba(255,255,255,.07)" strokeWidth={0.35} /><path d="M1.8 0.4h0.3M0.3 3.4h0.4M3 2h0.3" stroke="rgba(0,0,0,.07)" strokeWidth={0.35} /></pattern>
       </defs>
+      <g className={rot ? 'rot' : undefined} transform={rot ? 'rotate(-90)' : undefined}>
       <rect width="200" height="110" fill="#5F9B3C" />
       {Array.from({ length: 9 }, (_, i) => <rect key={i} x={4 + i * 21.33} width={10.67} height={110} fill="#6CA847" />)}
       <rect width="200" height="110" fill={`url(#${id}gr)`} />
       <rect width="200" height="110" fill={`url(#${id}lt)`} />
       {children}
+      </g>
     </svg>
   )
 }
@@ -444,7 +451,7 @@ export function BookStatic({ scene, maxHeight }: { scene: BookScene; maxHeight?:
     <Frame id={id} maxHeight={maxHeight} view={viewOf(scene)}>
       {scene.field.map((it, i) => fieldItem(it, i, id + 'net', scene.fs?.[i]))}
       <MarkPaths scene={scene} ms={staticMarks(scene)} id={id} />
-      {spreadAt(scene, 0).map(({ p, at }) => playerDot(p.t, at, p.l, 'p' + p.id, scene.ps))}
+      {spreadAt(scene, 0).map(({ p, at }) => playerDot(p.t, at, p.l, 'p' + p.id, scene.ps, p.n))}
       {start.map((b, i) => ballDot(b, 'b' + i, scene.bs))}
     </Frame>
   )
@@ -460,7 +467,7 @@ const FieldLayer = memo(function FieldLayer({ scene, id }: { scene: BookScene; i
   return <>{scene.field.map((it, i) => fieldItem(it, i, id + 'net', scene.fs?.[i]))}</>
 })
 
-export function BookFrame({ scene, t, maxHeight, step, stepOpacity = 1, clean, flow }: { scene: BookScene; t: number; maxHeight?: number; step?: number; stepOpacity?: number; clean?: boolean; flow?: number[] }) {
+export function BookFrame({ scene, t, maxHeight, step, stepOpacity = 1, clean, flow, rot }: { scene: BookScene; t: number; maxHeight?: number; step?: number; stepOpacity?: number; clean?: boolean; flow?: number[]; rot?: boolean }) {
   const id = 'bf' + useId().replace(/:/g, '')
   const f = frameAt(scene, t, flow)
   const movers = new Set<string>()
@@ -470,20 +477,20 @@ export function BookFrame({ scene, t, maxHeight, step, stepOpacity = 1, clean, f
   }
   // clean view: only the players and the ball move, as on a real pitch (no arrows, rings or ball trails)
   if (clean) return (
-    <Frame id={id} maxHeight={maxHeight} view={viewOf(scene)}>
+    <Frame id={id} maxHeight={maxHeight} view={viewOf(scene)} rot={rot}>
       <FieldLayer scene={scene} id={id} />
-      {f.players.map(({ p, at }) => playerDot(p.t, at, p.l, 'p' + p.id, scene.ps))}
+      {f.players.map(({ p, at }) => playerDot(p.t, at, p.l, 'p' + p.id, scene.ps, p.n))}
       {f.balls.map((b, i) => ballDot(b, 'b' + i, scene.bs))}
     </Frame>
   )
   return (
-    <Frame id={id} maxHeight={maxHeight} view={viewOf(scene)}>
+    <Frame id={id} maxHeight={maxHeight} view={viewOf(scene)} rot={rot}>
       <FieldLayer scene={scene} id={id} />
       {step !== undefined && step > 0 && <MarkPaths scene={scene} ms={drawn(marks(scene, step - 1, Math.min(step, scene.steps - 1)))} id={id} opacity={0.2} />}
       {step !== undefined && step < scene.steps - 1 && stepOpacity > 0 && <MarkPaths scene={scene} ms={drawn(marks(scene, step, step + 1))} id={id} opacity={stepOpacity} />}
       {f.trails.map(([a, b, shot], i) => { const y = styleOf(scene)[shot ? 'shot' : 'pass']; return <line key={'t' + i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={y.stroke} strokeOpacity={0.75} strokeWidth={y.width} strokeDasharray={y.dash} strokeLinecap="round" /> })}
       {f.players.filter(({ p }) => movers.has(p.id)).map(({ p, at }) => <circle key={'h' + p.id} cx={at[0]} cy={at[1]} r={6.6 * (scene.ps ?? 1)} fill="none" stroke="#FFE45C" strokeWidth={0.9} strokeOpacity={0.9} />)}
-      {f.players.map(({ p, at }) => playerDot(p.t, at, p.l, 'p' + p.id, scene.ps))}
+      {f.players.map(({ p, at }) => playerDot(p.t, at, p.l, 'p' + p.id, scene.ps, p.n))}
       {f.balls.map((b, i) => ballDot(b, 'b' + i, scene.bs))}
     </Frame>
   )

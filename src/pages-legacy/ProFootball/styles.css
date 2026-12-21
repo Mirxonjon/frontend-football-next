@@ -1852,3 +1852,10 @@ h2 { font-weight: 700; font-size: 22px; letter-spacing: -.015em }
 }
 .cab-back { display: inline-flex; align-items: center; margin-bottom: 12px; padding: 8px 12px; border: none; border-radius: 10px; background: var(--pitch-soft); color: var(--pitch); font: inherit; font-weight: 600; cursor: pointer }
 .cab-back:hover { filter: brightness(.96) }
+/* upright pitch on a phone: texts and number plates turn back level; the grass around it is striped across */
+svg.pitch .rot text, svg.pitch .rot .tplate { transform-box: fill-box; transform-origin: center; transform: rotate(90deg) }
+svg.pitch .rot .tplate text { transform: none }
+.bd-stage.bd-up { background-image: radial-gradient(ellipse at 50% 45%, rgba(255,255,255,.08), rgba(255,255,255,0) 55%, rgba(0,0,0,.18)), linear-gradient(180deg, #6CA847 50%, transparent 50%); background-size: 100% 100%, 100% calc(var(--sw)); background-position: 0 0, 0 var(--sx); background-repeat: no-repeat, repeat-y }
+.bd-forms button[aria-pressed="true"] { border-color: #FFE45C; color: #FFE45C }
+/* a name sits under its player on the upright pitch too (the pitch's "left" is the screen's "down") */
+svg.pitch .rot text.pname { transform: translate(-9px, -9px) rotate(90deg) }

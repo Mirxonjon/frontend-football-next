@@ -8,6 +8,7 @@ import { useBackClose } from '../back'
 import { hasPremium, useAccess } from '../premium/access'
 import { PaywallModal } from '../premium/Locked'
 import type { Key } from '../i18n'
+import { useData } from '../store'
 
 /**
  * Tactics board: the coach places players, balls and equipment, then adds steps.
@@ -139,12 +140,17 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
   const fid = 'tb' + useId().replace(/:/g, '')
   const [sc, setSc] = useState<BookScene>(() => initial ?? blankScene())
   const [hist, setHist] = useState<BookScene[]>([])
+  /** undone drawings, for redo; a new change clears them */
+  const [fut, setFut] = useState<BookScene[]>([])
   const [s, setS] = useState(0)
   const [tool, setTool] = useState<Tool>('move')
   const [name, setName] = useState(name0)
   const [preview, setPreview] = useState(false)
   const [all, setAll] = useState(false)
   const svgRef = useRef<SVGSVGElement>(null)
+  const rot = useUpright()
+  /** screen → pitch: through the drawing's own group, which carries the upright turn */
+  const ctm = () => ((svgRef.current?.querySelector('g.rot') as SVGGElement | null) ?? svgRef.current)?.getScreenCTM() ?? null
   const drag = useRef<{ hit: Hit; moved: boolean; last: Pt } | null>(null)
   const [line, setLine] = useState({ type: 'd', end: 'a', col: 'w', w: 2 })
   const [draft, setDraft] = useState<[Pt, Pt] | null>(null)
@@ -153,6 +159,15 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
   const [selItem, setSelItem] = useState<number | null>(null)
   const [pop, setPop] = useState<Pop>(null)
   const [sides, setSides] = useState<Record<'L' | 'R', Team>>({ L: 'b', R: 'r' })
+  /** a side can be one of the coach's own groups: its players then come with their numbers and names */
+  const data = useData()
+  const [roster, setRoster] = useState<Record<'L' | 'R', string | null>>({ L: null, R: null })
+  const rosterOf = (side: 'L' | 'R') => roster[side] ? data.players.filter((p) => p.group === roster[side]).sort((a, b) => a.num - b.num) : []
+  /** the name of the player with this number in the side's group (the keeper: the group's goalkeeper) */
+  const nameOf = (side: 'L' | 'R', team: Team, l: string | undefined) => {
+    const r = rosterOf(side)
+    return (team === 'k' ? r.find((p) => p.pos === 'GK') : r.find((p) => String(p.num) === l && p.pos !== 'GK') ?? r.find((p) => String(p.num) === l))?.name
+  }
   /** the team cards show their players list; open by default where there is room */
   const [opened, setOpened] = useState(() => { const roomy = typeof window === 'undefined' || (window.innerHeight >= 500 && window.innerWidth >= 700); return { L: roomy, R: roomy } })
   const stageRef = useRef<HTMLDivElement>(null)
@@ -172,12 +187,12 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
   const view = viewOf(sc)
   // tracks padded to every step (the scene keeps them short; ballAt needs an entry per step)
   const ballsP = balls.map((tr) => (tr.length ? padTo(tr, sc.steps) : tr))
-  const commit = (next: BookScene) => { setHist((h) => [...h.slice(-40), sc]); setSc(next) }
-  const undo = () => { const h = hist[hist.length - 1]; if (!h) return; setHist(hist.slice(0, -1)); setSc(h); setS((x) => Math.min(x, h.steps - 1)) }
+  const commit = (next: BookScene) => { setHist((h) => [...h.slice(-40), sc]); setFut([]); setSc(next) }
+  const undo = () => { const h = hist[hist.length - 1]; if (!h) return; setHist(hist.slice(0, -1)); setFut([...fut, sc]); setSc(h); setS((x) => Math.min(x, h.steps - 1)) }
+  const redo = () => { const f = fut[fut.length - 1]; if (!f) return; setFut(fut.slice(0, -1)); setHist([...hist, sc]); setSc(f); setS((x) => Math.min(x, f.steps - 1)) }
 
   const toPt = (e: React.PointerEvent): Pt => {
-    const svg = svgRef.current!
-    const m = svg.getScreenCTM()
+    const m = ctm()
     if (!m) return [0, 0]
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
     return [p.x, p.y]
@@ -185,7 +200,7 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
   const hitAt = (at: Pt, only?: 'p' | 'b'): Hit | null => {
     let best: Hit | null = null, bd = Infinity
     // on a phone the pitch is small: keep every target at least ~22px wide for a finger
-    const px = (svgRef.current?.getBoundingClientRect().width ?? 600) / 200
+    const px = (svgRef.current?.getBoundingClientRect().width ?? 600) / (rot ? 110 : 200)
     const consider = (h: Hit, d: number, r0: number) => { const r = Math.max(r0, 11 / px); if (d < r && d - r * 0.3 < bd) { bd = d - r * 0.3; best = h } }
     if (only !== 'b') sc.players.forEach((p) => consider({ kind: 'p', id: p.id }, dist(posAt(sc, p, s), at), 6.5 * (sc.ps ?? 1)))
     if (only !== 'p') ballsP.forEach((tr, i) => { const b = ballAt(sc, tr, s); if (b) consider({ kind: 'b', i }, dist(b, at), 4.5) })
@@ -266,6 +281,7 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
     drag.current = null
     if (!d) return
     if (!d.moved) { setHist((x) => x.slice(0, -1)); return }
+    setFut([]) // a drag is a new change: nothing undone can come back after it
     if (d.hit.kind === 'b') {
       // dropped on a player: the player receives the ball
       const i = d.hit.i
@@ -334,6 +350,9 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
     copy.setAttribute('width', String(W)); copy.setAttribute('height', String(H))
     copy.setAttribute('font-family', "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif")
     copy.removeAttribute('style')
+    // an upright pitch is shared level, like every other picture of the board
+    copy.setAttribute('viewBox', `${view[0]} 0 ${view[1]} 110`)
+    copy.querySelector('g.rot')?.removeAttribute('transform')
     const img = new Image()
     await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy)) }).catch(() => null)
     const c = document.createElement('canvas')
@@ -368,9 +387,10 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
       const a = st.getBoundingClientRect(), r = svg.getBoundingClientRect()
       if (!r.width) return
       const v = viewOf(sc)
-      const k = r.width / v[1]
+      const k = (rot ? r.height : r.width) / v[1]
       st.style.setProperty('--sw', (k * 21.33).toFixed(2) + 'px')
-      st.style.setProperty('--sx', (r.left - a.left + (4 - v[0]) * k).toFixed(2) + 'px')
+      st.style.setProperty('--sx', (rot ? r.top - a.top + (v[0] + v[1] - 14.67) * k : r.left - a.left + (4 - v[0]) * k).toFixed(2) + 'px')
+      st.classList.toggle('bd-up', rot)
     }
     fit()
     const ro = new ResizeObserver(fit)
@@ -409,8 +429,8 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
   /** side rails: each team's players stand beside the pitch; tap one to put it on, or drag it to a spot */
   const railRef = useRef<null | { team: Team; l?: string; side: 'L' | 'R'; sx: number; sy: number; moved: boolean }>(null)
   const [ghost, setGhost] = useState<null | { team: Team; l?: string; x: number; y: number }>(null)
-  const putPlayer = (team: Team, l: string | undefined, pt: Pt) =>
-    commit({ ...sc, players: [...sc.players, { id: nextId(sc, team), t: team, p: [clampPt(pt, view)], ...(l ? { l } : {}) }] })
+  const putPlayer = (team: Team, l: string | undefined, pt: Pt, n?: string) =>
+    commit({ ...sc, players: [...sc.players, { id: nextId(sc, team), t: team, p: [clampPt(pt, view)], ...(l ? { l } : {}), ...(n ? { n } : {}) }] })
   const railSpot = (team: Team, l: string | undefined, side: 'L' | 'R'): Pt => {
     if (team === 'k') return [side === 'L' ? 10 : 190, 55]
     const n = Number(l ?? 1) - 1
@@ -435,12 +455,12 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
     railRef.current = null
     setGhost(null)
     if (!r || e.type === 'pointercancel') return
-    if (!r.moved) { putPlayer(r.team, r.l, railSpot(r.team, r.l, r.side)); return }
-    const svg = svgRef.current, m = svg?.getScreenCTM()
-    if (!svg || !m) return
+    if (!r.moved) { putPlayer(r.team, r.l, railSpot(r.team, r.l, r.side), nameOf(r.side, r.team, r.l)); return }
+    const m = ctm()
+    if (!m) return
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
     if (p.x < view[0] || p.x > view[0] + view[1] || p.y < 0 || p.y > 110) return
-    putPlayer(r.team, r.l, [p.x, p.y])
+    putPlayer(r.team, r.l, [p.x, p.y], nameOf(r.side, r.team, r.l))
   }
   const token = (team: Team, l: string | undefined, size = 26) => (
     <svg viewBox="-6 -6 12 12" width={size} height={size} aria-hidden="true">
@@ -461,7 +481,8 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
     const base: BookScene = { ...sc, players: kept, balls: (sc.balls ?? []).map((tr) => tr.map((b) => (typeof b === 'string' && !kept.some((p) => p.id === b) ? posAt(sc, sc.players.find((p) => p.id === b)!, 0) : b))) }
     const mapX = (x: number) => view[0] + ((side === 'L' ? x : 200 - x) * view[1]) / 200
     const add: BookScene['players'] = []
-    const keeper = { id: nextId({ ...base, players: [...kept, ...add] }, 'k'), t: 'k' as Team, p: [[mapX(10), 55] as Pt] }
+    const own = rosterOf(side), gk = own.find((p) => p.pos === 'GK'), field = own.filter((p) => p !== gk)
+    const keeper = { id: nextId({ ...base, players: [...kept, ...add] }, 'k'), t: 'k' as Team, p: [[mapX(10), 55] as Pt], ...(gk ? { n: gk.name } : {}) }
     add.push(keeper)
     let n = 0
     lines.forEach((cnt, k) => {
@@ -469,7 +490,8 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
       const gap = cnt > 1 ? Math.min(24, 84 / (cnt - 1)) : 0
       for (let i = 0; i < cnt; i++) {
         n++
-        add.push({ id: nextId({ ...base, players: [...kept, ...add] }, team), t: team, l: String(n), p: [[Math.round(mapX(x) * 2) / 2, Math.round((55 + (i - (cnt - 1) / 2) * gap) * 2) / 2] as Pt] })
+        const rp = field[n - 1]
+        add.push({ id: nextId({ ...base, players: [...kept, ...add] }, team), t: team, l: rp ? String(rp.num) : String(n), ...(rp ? { n: rp.name } : {}), p: [[Math.round(mapX(x) * 2) / 2, Math.round((55 + (i - (cnt - 1) / 2) * gap) * 2) / 2] as Pt] })
       }
     })
     commit({ ...base, players: [...kept, ...add] })
@@ -517,7 +539,9 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
         </button>
         {open && <div className="bd-toks">
           {btn('k', undefined, t('bKeeper'))}
-          {Array.from({ length: 11 }, (_, i) => String(i + 1)).map((l) => btn(tm, l, name2 + ' ' + l, used.has(l)))}
+          {rosterOf(side).length
+            ? rosterOf(side).filter((p) => p.pos !== 'GK').map((p) => btn(tm, String(p.num), `${p.num} ${p.name}`, used.has(String(p.num))))
+            : Array.from({ length: 11 }, (_, i) => String(i + 1)).map((l) => btn(tm, l, name2 + ' ' + l, used.has(l)))}
         </div>}
       </div>
     )
@@ -527,6 +551,13 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
       <div className="tb-pophead"><b>{t(side === 'L' ? 'bTeamL' : 'bTeamR')}</b><button type="button" className="tb-x" onClick={() => setPop(null)} aria-label={t('cancel')}>✕</button></div>
       <span className="bd-cap">{t('bTeamColor')}</span>
       <div className="bd-cols">{SIDE_TEAMS.map(([tm, k]) => <button type="button" key={tm} className="bd-col" aria-pressed={teamOf(side) === tm} title={t(k)} aria-label={t(k)} onClick={() => setSideTeam(side, tm)}><i style={{ background: TEAM[tm].fill }} /></button>)}</div>
+      {data.groups.some((g) => data.players.some((p) => p.group === g)) && <>
+        <span className="bd-cap">{t('bMyTeam')}</span>
+        <div className="bd-forms">
+          <button type="button" aria-pressed={!roster[side]} onClick={() => setRoster({ ...roster, [side]: null })}>{t('bNumbers')}</button>
+          {data.groups.filter((g) => data.players.some((p) => p.group === g)).map((g) => <button type="button" key={g} aria-pressed={roster[side] === g} onClick={() => setRoster({ ...roster, [side]: g })}>{g}</button>)}
+        </div>
+      </>}
       <span className="bd-cap">{t('bFormation')}</span>
       <p className="tb-note">{t('bFormHint')}</p>
       {FORMATIONS.map(([n, list]) => (
@@ -596,10 +627,10 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
     <div className="board bd2" role="dialog" aria-modal="true" aria-label={t('board')}>
       <div className="bd-stage" ref={stageRef} onPointerDown={() => pop && setPop(null)}>
         {preview ? (
-          <div className="bd-fit bd-playbox"><div className="tb-play"><BookPlayer key={JSON.stringify(sc).length + ':' + sc.steps} scene={sc} autoPlay fit /></div></div>
+          <div className="bd-fit bd-playbox"><div className="tb-play"><BookPlayer key={JSON.stringify(sc).length + ':' + sc.steps} scene={sc} autoPlay fit rot={rot} /></div></div>
         ) : (
           <div className="bd-fit tb-fitbox">
-          <Frame id={fid} view={view} svg={{ ref: svgRef, onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, className: 'pitch tb-svg', style: { touchAction: 'none' }, 'aria-hidden': false, 'aria-label': t('board') }}>
+          <Frame id={fid} view={view} rot={rot} svg={{ ref: svgRef, onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, className: 'pitch tb-svg', style: { touchAction: 'none' }, 'aria-hidden': false, 'aria-label': t('board') }}>
             {sc.field.map((it, i) => fieldItem(it, i, fid + 'net', sc.fs?.[i]))}
             {selItem !== null && sc.field[selItem] && (() => { const it = sc.field[selItem]; const [x, y] = it[0] === 'ladder' ? [((it[1] as number) + (it[3] as number)) / 2, ((it[2] as number) + (it[4] as number)) / 2] : [it[1] as number, it[2] as number]; return <circle cx={x} cy={y} r={(it[0] === 'goal' ? 13 : it[0] === 'ladder' ? 10 : 6.5) * (sc.fs?.[selItem] ?? 1)} fill="none" stroke="#FFE45C" strokeWidth={0.6} strokeDasharray="1.6 1.2" pointerEvents="none" /> })()}
             {all && sc.steps > 1 && <MarkPaths scene={sc} ms={marks(sc, 0, sc.steps - 1)} id={fid} opacity={0.35} />}
@@ -608,7 +639,7 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
               <MarkPaths scene={sc} ms={marks(sc, s - 1, s)} id={fid} />
             </>}
             {draft && dist(draft[0], draft[1]) > 1 && item(['mark', ...draft[0], ...draft[1], line.type + line.end + line.col + line.w], 999, fid + 'net')}
-            {sc.players.map((p) => playerDot(p.t, posAt(sc, p, s), p.l, 'p' + p.id, sc.ps))}
+            {sc.players.map((p) => playerDot(p.t, posAt(sc, p, s), p.l, 'p' + p.id, sc.ps, p.n))}
             {ballsP.map((tr, i) => { const b = ballAt(sc, tr, s); return b ? ballDot(b, 'b' + i, sc.bs) : null })}
           </Frame>
           </div>
@@ -722,6 +753,7 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
             {bigBtn(t('bModeEdit'), <Ic n="edit" />, () => setPreview(false), { on: !preview })}
             {bigBtn(t('bModeAnim'), <svg viewBox="0 0 24 24" width="24" height="24"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>, () => { setPop(null); setPreview(true) }, { on: preview, dis: sc.steps < 2, title: sc.steps < 2 ? t('bHintStart') : undefined })}
             {bigBtn(t('bUndoShort'), <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>, undo, { dis: !hist.length, title: t('bUndo') })}
+            {bigBtn(t('bRedoShort'), <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 14l5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></svg>, redo, { dis: !fut.length, title: t('bRedo') })}
           </div>
           <div className="tbb-group bd-opt">
             {actBtn('move', t('bMove'), <Ic n="move" />)}
@@ -747,4 +779,12 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
 }
 
 /** Steps after the first need something to move; true when the drawing has at least one move or pass. */
+/** true while a phone is held upright: the board then turns its pitch upright to use the screen */
+function useUpright() {
+  const q = '(orientation: portrait) and (max-width: 699px)'
+  const [up, setUp] = useState(() => typeof window !== 'undefined' && matchMedia(q).matches)
+  useEffect(() => { const m = matchMedia(q); const on = () => setUp(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on) }, [])
+  return up
+}
+
 export const hasMoves = (sc: BookScene) => sc.steps > 1 && marks(sc, 0, sc.steps - 1).length > 0

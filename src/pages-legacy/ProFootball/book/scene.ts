@@ -29,6 +29,8 @@ export interface Player {
   p: Step[]
   /** label inside the circle (A, B, 1…) */
   l?: string
+  /** the player's name under the circle (a player of the coach's own team) */
+  n?: string
   /** this player keeps their own ball the whole time */
   ball?: boolean
   /** draw no arrows for this player in the static diagram (e.g. followers) */
