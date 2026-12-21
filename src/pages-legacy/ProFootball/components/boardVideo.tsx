@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import type { BookScene } from '../book/scene'
 import { narrate } from '../book/narrate'
 import type { Lang } from '../types'
-import { BookFrame } from './BookPitch'
+import { BookFrame, inkForWhite } from './BookPitch'
 import { at, timing } from './AnimatedPitch'
 
 const W = 1280, PH = 704, CAP = 96, H = PH + CAP, FPS = 30
@@ -24,6 +24,7 @@ function pickType(): { mime: string; ext: string } {
 
 function svgImage(scene: BookScene, t: number, step: number, op: number): Promise<HTMLImageElement> {
   let svg = renderToStaticMarkup(<BookFrame scene={scene} t={t} step={step} stepOpacity={op} />)
+  if (scene.bg === 'white') svg = inkForWhite(svg)
   svg = svg.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${PH}" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" `)
   return new Promise((ok, bad) => {
     const img = new Image()

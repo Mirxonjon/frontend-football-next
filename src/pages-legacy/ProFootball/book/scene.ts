@@ -41,7 +41,9 @@ export interface Player {
 
 /** pitch markings the board can show: whole pitch, either half, a penalty box close-up, the centre zone, a small-sided grid */
 /** 'right'/'left' = half pitch as drawn in the books; 'half'/'halfL' = the board's half pitch in true FIFA proportions, 'halfT' = the same lying across with the goal at the top */
-export type PitchKind = 'full' | 'right' | 'left' | 'half' | 'halfL' | 'halfT' | 'box' | 'mid' | 'grid'
+export type PitchKind = 'full' | 'right' | 'left' | 'half' | 'halfL' | 'halfT' | 'box' | 'mid' | 'grid' | 'futsal' | 'mini7' | 'mini8'
+/** Look of the ground: striped grass (default), plain grass or a white board with dark lines. */
+export type PitchBg = 'stripe' | 'plain' | 'white'
 export type Item =
   | ['area', number, number, number, number, CornerCones?]
   | ['cone', number, number, ConeColor?]
@@ -98,6 +100,8 @@ export interface BookScene {
   fs?: number[]
   /** size of the moving balls (1 = normal) */
   bs?: number
+  /** look of the ground (default striped grass) */
+  bg?: PitchBg
   /**
    * Line key of the source book. epysa (default): run = red solid, pass = white dashed.
    * fifa: run = dashed, pass = solid (as in the FIFA manuals).

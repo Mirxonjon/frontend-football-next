@@ -1,5 +1,5 @@
 import { memo, useId, type ReactNode } from 'react'
-import { spread, GAP, arcCtl, bookSteps, frameAt, marks, posAt, smooth, tracks, ballAt, type BookScene, type ConeColor, type Dir, type Item, type Mark, type Pt, type Team } from '../book/scene'
+import { spread, GAP, arcCtl, bookSteps, frameAt, marks, posAt, smooth, tracks, ballAt, type BookScene, type PitchBg, type ConeColor, type Dir, type Item, type Mark, type Pt, type Team } from '../book/scene'
 
 export const TEAM: Record<Team, { fill: string; stroke: string; text: string }> = {
   r: { fill: '#D9342B', stroke: '#fff', text: '#fff' },
@@ -77,9 +77,9 @@ function goalShape(x: number, y: number, dir: Dir, w: number, k: string, net: st
   return (
     <g key={k}>
       <rect x={gx + 0.6} y={gy + 0.6} width={gw} height={gh} fill="rgba(0,0,0,.22)" />
-      <rect x={gx} y={gy} width={gw} height={gh} fill={`url(#${net})`} stroke="#fff" strokeOpacity={0.85} strokeWidth={mini ? 0.45 : 0.55} />
+      <rect x={gx} y={gy} width={gw} height={gh} fill={`url(#${net})`} style={{ stroke: 'var(--pl, #fff)' }} strokeOpacity={0.85} strokeWidth={mini ? 0.45 : 0.55} />
       {/* crossbar and posts along the goal mouth */}
-      <path d={dir === 'r' ? `M${x} ${gy}V${gy + gh}` : dir === 'l' ? `M${x} ${gy}V${gy + gh}` : `M${gx} ${y}H${gx + gw}`} stroke={mini ? '#E3463B' : '#fff'} strokeWidth={mini ? 1.1 : 1.4} strokeLinecap="round" />
+      <path d={dir === 'r' ? `M${x} ${gy}V${gy + gh}` : dir === 'l' ? `M${x} ${gy}V${gy + gh}` : `M${gx} ${y}H${gx + gw}`} style={{ stroke: mini ? '#E3463B' : 'var(--pl, #fff)' }} strokeWidth={mini ? 1.1 : 1.4} strokeLinecap="round" />
     </g>
   )
 }
@@ -192,9 +192,9 @@ export function item(it: Item, i: number, net: string): ReactNode {
     case 'arc': return <path key={k} d={`M${it[1] - 3.4} ${it[2] + 1.6}A3.4 3.6 0 0 1 ${it[1] + 3.4} ${it[2] + 1.6}`} fill="none" stroke="#F6D83A" strokeWidth={1} strokeLinecap="round" />
     case 'mark': return markLine(it, k)
     case 'pitch': {
-      const s = { stroke: '#fff', strokeOpacity: 0.92, strokeWidth: 0.75, fill: 'none' }
+      const s = { style: { stroke: 'var(--pl, #fff)' }, strokeOpacity: 0.92, strokeWidth: 0.75, fill: 'none' }
       const corners = (xs: number[]) => xs.map((cx) => [4, 106].map((cy) => <path key={cx + '-' + cy} d={`M${cx} ${cy + (cy < 50 ? 2 : -2)}A2 2 0 0 ${(cx < 100) === (cy < 50) ? 0 : 1} ${cx + (cx < 100 ? 2 : -2)} ${cy}`} />))
-      const spot = (x: number, y: number, r = 0.75) => <circle cx={x} cy={y} r={r} fill="#fff" stroke="none" />
+      const spot = (x: number, y: number, r = 0.75) => <circle cx={x} cy={y} r={r} style={{ fill: 'var(--pl, #fff)' }} stroke="none" />
       // Markings in FIFA sizes (105 x 68 m): the touchlines span y 4..106, so 1 m = 1.5 units across the pitch;
       // along it 1 m = sx units. Circles use one radius between the two scales so they stay round.
       /** one end of the pitch: goal line at x = g, the pitch running towards d (+1 to the right, -1 to the left) */
@@ -266,6 +266,33 @@ export function item(it: Item, i: number, net: string): ReactNode {
             <line x1={4} y1={4} x2={196} y2={4} /><line x1={4} y1={106} x2={196} y2={106} />
             <line x1={100} y1={4} x2={100} y2={106} /><circle cx={100} cy={55} r={r} />{spot(100, 55, 1)}
             {[100 - 17.5 * sx, 100 + 17.5 * sx].map((x) => <line key={x} x1={x} y1={4} x2={x} y2={106} strokeDasharray="3 2.4" strokeOpacity={0.55} />)}
+          </g>
+        )
+      }
+      if (it[1] === 'futsal' || it[1] === 'mini7' || it[1] === 'mini8') {
+        // small pitches drawn over the whole picture: futsal 40 x 20 m, 7 v 7 55 x 36 m, 8 v 8 64 x 45 m
+        const [L, W] = it[1] === 'futsal' ? [40, 20] : it[1] === 'mini7' ? [55, 36] : [64, 45]
+        const sx = 192 / L, sy = 102 / W, r = (it[1] === 'futsal' ? 3 : it[1] === 'mini7' ? 6 : 7) * (sx + sy) / 2
+        const ends = [[4, 1], [196, -1]] as const
+        return (
+          <g key={k} {...s}>
+            <rect x={4} y={4} width={192} height={102} /><line x1={100} y1={4} x2={100} y2={106} /><circle cx={100} cy={55} r={r} />{spot(100, 55, 1)}
+            {it[1] === 'futsal'
+              // the 6 m area: quarter circles around each post joined by a straight line; spots at 6 and 10 m
+              ? ends.map(([g, d]) => <g key={g}>
+                  <path d={`M${g} ${55 - 7.5 * sy}A${6 * sx} ${6 * sy} 0 0 ${d > 0 ? 1 : 0} ${g + d * 6 * sx} ${55 - 1.5 * sy}V${55 + 1.5 * sy}A${6 * sx} ${6 * sy} 0 0 ${d > 0 ? 1 : 0} ${g} ${55 + 7.5 * sy}`} />
+                  {spot(g + d * 6 * sx, 55)}{spot(g + d * 10 * sx, 55)}
+                </g>)
+              // children's pitches: a penalty box, a goal area and a spot, without the arc
+              : ends.map(([g, d]) => {
+                  const [bd, bw, gd, gw, ps] = it[1] === 'mini7' ? [12, 26, 4, 12, 8] : [13, 30, 5, 14, 9]
+                  return <g key={g}>
+                    <path d={`M${g} ${55 - bw / 2 * sy}H${g + d * bd * sx}V${55 + bw / 2 * sy}H${g}`} />
+                    <path d={`M${g} ${55 - gw / 2 * sy}H${g + d * gd * sx}V${55 + gw / 2 * sy}H${g}`} />
+                    {spot(g + d * ps * sx, 55)}
+                  </g>
+                })}
+            {corners([4, 196])}
           </g>
         )
       }
@@ -365,12 +392,18 @@ export function viewOf(sc: { field: Item[] }): View {
   return k === 'half' ? [96, 104] : k === 'halfL' ? [0, 104] : k === 'halfT' ? [30, 140] : FULL_VIEW
 }
 
+/** Ink of the white board; inkForWhite turns white lines dark in markup drawn outside the page (pictures, videos), where the CSS rule does not reach. */
+export const WHITE_INK = '#3A4A40'
+export const inkForWhite = (svg: string) => svg.replace(/stroke="(#fff|white)"/g, `stroke="${WHITE_INK}"`)
+
 /** Pitch frame with grass and the defs shared by both views. */
 /** `rot`: the pitch stands upright (a phone held upright); its left goal is at the bottom and texts stay level. */
-export function Frame({ id, children, maxHeight, svg, view = FULL_VIEW, rot }: { id: string; children: ReactNode; maxHeight?: number; svg?: React.SVGProps<SVGSVGElement> & { ref?: React.Ref<SVGSVGElement> }; view?: View; rot?: boolean }) {
-  const style = { maxHeight, '--ar': rot ? 110 / view[1] : view[1] / 110, ...svg?.style } as React.CSSProperties
+export function Frame({ id, children, maxHeight, svg, view = FULL_VIEW, rot, bg }: { id: string; children: ReactNode; maxHeight?: number; svg?: React.SVGProps<SVGSVGElement> & { ref?: React.Ref<SVGSVGElement> }; view?: View; rot?: boolean; /** look of the ground */ bg?: PitchBg }) {
+  const white = bg === 'white'
+  // --pl: colour of the pitch markings and goal frames (dark on the white board)
+  const style = { maxHeight, '--ar': rot ? 110 / view[1] : view[1] / 110, ...(white ? { '--pl': WHITE_INK } : {}), ...svg?.style } as React.CSSProperties
   return (
-    <svg className="pitch" viewBox={rot ? `0 ${-(view[0] + view[1])} 110 ${view[1]}` : `${view[0]} 0 ${view[1]} 110`} role="img" aria-hidden="true" {...svg} style={style}>
+    <svg viewBox={rot ? `0 ${-(view[0] + view[1])} 110 ${view[1]}` : `${view[0]} 0 ${view[1]} 110`} role="img" aria-hidden="true" {...svg} className={(svg?.className ?? 'pitch') + (white ? ' pitch-white' : '')} style={style}>
       <defs>
         <marker id={id + 'w'} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#fff" /></marker>
         <marker id={id + 'r'} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L10 5L0 10Z" fill={LINE.run} /></marker>
@@ -380,10 +413,12 @@ export function Frame({ id, children, maxHeight, svg, view = FULL_VIEW, rot }: {
         <pattern id={id + 'gr'} width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="none" /><path d="M0.5 1h0.4M2.6 3.1h0.4M3.2 0.6h0.3M1.4 2.7h0.3" stroke="rgba(255,255,255,.07)" strokeWidth={0.35} /><path d="M1.8 0.4h0.3M0.3 3.4h0.4M3 2h0.3" stroke="rgba(0,0,0,.07)" strokeWidth={0.35} /></pattern>
       </defs>
       <g className={rot ? 'rot' : undefined} transform={rot ? 'rotate(-90)' : undefined}>
-      <rect width="200" height="110" fill="#5F9B3C" />
-      {Array.from({ length: 9 }, (_, i) => <rect key={i} x={4 + i * 21.33} width={10.67} height={110} fill="#6CA847" />)}
-      <rect width="200" height="110" fill={`url(#${id}gr)`} />
-      <rect width="200" height="110" fill={`url(#${id}lt)`} />
+      {white ? <rect width="200" height="110" fill="#F7F8F4" /> : <>
+        <rect width="200" height="110" fill={bg === 'plain' ? '#63A040' : '#5F9B3C'} />
+        {bg !== 'plain' && Array.from({ length: 9 }, (_, i) => <rect key={i} x={4 + i * 21.33} width={10.67} height={110} fill="#6CA847" />)}
+        <rect width="200" height="110" fill={`url(#${id}gr)`} />
+        <rect width="200" height="110" fill={`url(#${id}lt)`} />
+      </>}
       {children}
       </g>
     </svg>
@@ -448,7 +483,7 @@ export function BookStatic({ scene, maxHeight }: { scene: BookScene; maxHeight?:
   // balls at the start; a ball that only comes later shows where it enters
   const start = trs.map((t) => ballAt(scene, t, 0) ?? (() => { const k = t.findIndex((b) => b !== 0); return k >= 0 ? ballAt(scene, t, k) : null })()).filter(Boolean) as Pt[]
   return (
-    <Frame id={id} maxHeight={maxHeight} view={viewOf(scene)}>
+    <Frame id={id} maxHeight={maxHeight} view={viewOf(scene)} bg={scene.bg}>
       {scene.field.map((it, i) => fieldItem(it, i, id + 'net', scene.fs?.[i]))}
       <MarkPaths scene={scene} ms={staticMarks(scene)} id={id} />
       {spreadAt(scene, 0).map(({ p, at }) => playerDot(p.t, at, p.l, 'p' + p.id, scene.ps, p.n))}
@@ -477,14 +512,14 @@ export function BookFrame({ scene, t, maxHeight, step, stepOpacity = 1, clean, f
   }
   // clean view: only the players and the ball move, as on a real pitch (no arrows, rings or ball trails)
   if (clean) return (
-    <Frame id={id} maxHeight={maxHeight} view={viewOf(scene)} rot={rot}>
+    <Frame id={id} maxHeight={maxHeight} view={viewOf(scene)} rot={rot} bg={scene.bg}>
       <FieldLayer scene={scene} id={id} />
       {f.players.map(({ p, at }) => playerDot(p.t, at, p.l, 'p' + p.id, scene.ps, p.n))}
       {f.balls.map((b, i) => ballDot(b, 'b' + i, scene.bs))}
     </Frame>
   )
   return (
-    <Frame id={id} maxHeight={maxHeight} view={viewOf(scene)} rot={rot}>
+    <Frame id={id} maxHeight={maxHeight} view={viewOf(scene)} rot={rot} bg={scene.bg}>
       <FieldLayer scene={scene} id={id} />
       {step !== undefined && step > 0 && <MarkPaths scene={scene} ms={drawn(marks(scene, step - 1, Math.min(step, scene.steps - 1)))} id={id} opacity={0.2} />}
       {step !== undefined && step < scene.steps - 1 && stepOpacity > 0 && <MarkPaths scene={scene} ms={drawn(marks(scene, step, step + 1))} id={id} opacity={stepOpacity} />}

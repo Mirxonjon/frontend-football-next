@@ -755,7 +755,16 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
 .tb-rail-x { display: none }
 .tb-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-width: 640px }
 .tb-fieldbtn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border: 2px solid transparent; border-radius: 10px; background: rgba(255, 255, 255, .06); color: inherit; font: inherit; font-size: 12px; cursor: pointer }
-.tb-fieldbtn svg { width: 100%; height: auto; display: block; border-radius: 6px }
+.tb-fieldbtn svg { width: 100%; height: auto; aspect-ratio: 200 / 110; display: block; border-radius: 6px; background: #5F9B3C }
+.tb-fieldbtn { justify-content: flex-start; line-height: 1.25; text-align: center }
+.tb-sub { font-size: 13px }
+.tb-grounds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.tb-ground { display: flex; align-items: center; gap: 8px; padding: 8px; border: 2px solid transparent; border-radius: 10px; background: rgba(255, 255, 255, .06); color: inherit; font: inherit; font-size: 12px; cursor: pointer; text-align: left }
+.tb-ground[aria-pressed="true"], .tb-fieldbtn[aria-pressed="true"] { border-color: #FFE45C }
+.tb-ground i { flex: 0 0 26px; height: 18px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .35) }
+.tb-ground-stripe i { background: repeating-linear-gradient(90deg, #5F9B3C 0 5px, #6CA847 5px 10px) }
+.tb-ground-plain i { background: #63A040 }
+.tb-ground-white i { background: #F7F8F4 }
 .tb-fieldbtn[aria-pressed="true"] { border-color: #FFE45C }
 @media (min-width: 1000px) and (min-height: 620px) {
   .tb-rail { width: 132px; justify-content: flex-start; padding: 8px 6px; gap: 8px }
@@ -1859,3 +1868,6 @@ svg.pitch .rot .tplate text { transform: none }
 .bd-forms button[aria-pressed="true"] { border-color: #FFE45C; color: #FFE45C }
 /* a name sits under its player on the upright pitch too (the pitch's "left" is the screen's "down") */
 svg.pitch .rot text.pname { transform: translate(-9px, -9px) rotate(90deg) }
+
+/* the white board: white lines and arrows drawn for grass turn dark */
+svg.pitch-white [stroke="#fff"], svg.pitch-white [stroke="white"] { stroke: #3A4A40 }

@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Ic } from './Icon'
-import { ballAt, marks, posAt, type BallStep, type BookScene, type ConeColor, type Item, type PitchKind, type Pt, type Step, type Team } from '../book/scene'
-import { Frame, MarkPaths, SCALABLE, TEAM, ballDot, fieldItem, item, playerDot, soccerBall, viewOf } from './BookPitch'
+import { ballAt, marks, posAt, steps, type BallStep, type BookScene, type ConeColor, type Item, type PitchBg, type PitchKind, type Pt, type Step, type Team } from '../book/scene'
+import { Frame, MarkPaths, SCALABLE, TEAM, WHITE_INK, ballDot, fieldItem, inkForWhite, item, playerDot, soccerBall, viewOf } from './BookPitch'
 import { BookPlayer } from './AnimatedPitch'
 import { useT } from '../hooks'
 import { useBackClose } from '../back'
@@ -36,7 +36,10 @@ export const freeNumber = (players: { t: Team; l?: string }[], team: Team) => {
   return String(n)
 }
 
-const FIELDS: [PitchKind | 'free', Key][] = [['full', 'bFull'], ['half', 'bHalf'], ['halfL', 'bHalfL'], ['halfT', 'bHalfT'], ['box', 'bBox'], ['mid', 'bMid'], ['grid', 'bGrid'], ['free', 'bFree']]
+const FIELDS: [PitchKind | 'free', Key][] = [['full', 'bFull'], ['half', 'bHalf'], ['halfL', 'bHalfL'], ['halfT', 'bHalfT'], ['box', 'bBox'], ['mid', 'bMid'], ['futsal', 'bFutsal'], ['mini7', 'bMini7'], ['mini8', 'bMini8'], ['grid', 'bGrid'], ['free', 'bFree']]
+const GROUNDS: [PitchBg, Key][] = [['stripe', 'bBgStripe'], ['plain', 'bBgPlain'], ['white', 'bBgWhite']]
+/** pitches with a goal at both ends, and the width of those goals */
+const BOTH_GOALS: Partial<Record<PitchKind, number>> = { full: 12, futsal: 15, mini7: 14, mini8: 12 }
 const QUICK_KIT = ['coneo', 'discy', 'mini', 'goal', 'barrier', 'dummy', 'pole']
 const PLAYER_TOOLS: [Team, Key][] = [['r', 'bRed'], ['b', 'bBlue'], ['y', 'bYellow'], ['w', 'bWhite'], ['o', 'bOrange'], ['g', 'bGrey'], ['k', 'bKeeper'], ['c', 'bCoach']]
 type Kit = { key: string; label: Key; col?: Key; make: (x: number, y: number) => Item; box?: number }
@@ -85,6 +88,32 @@ function setAt<T>(arr: T[], s: number, v: T, fill: T): T[] {
 const movePlayer = (sc: BookScene, id: string, s: number, at: Pt): BookScene => ({
   ...sc, players: sc.players.map((p) => (p.id === id ? { ...p, p: setAt<Step>(p.p, s, at, at) } : p)),
 })
+/** Douglas–Peucker: the few corners of a hand-drawn path. */
+function corners(pts: Pt[], tol: number): Pt[] {
+  if (pts.length < 3) return pts
+  const a = pts[0], b = pts[pts.length - 1], L = dist(a, b) || 1
+  let at = 0, best = -1
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = Math.abs((b[0] - a[0]) * (a[1] - pts[i][1]) - (a[0] - pts[i][0]) * (b[1] - a[1])) / L
+    if (d > best) { best = d; at = i }
+  }
+  return best < tol ? [a, b] : [...corners(pts.slice(0, at + 1), tol).slice(0, -1), ...corners(pts.slice(at), tol)]
+}
+/**
+ * The run of step s follows the finger: the drag's path, cut down to a few corners, becomes the
+ * waypoints the animation bends through (a straight drag stays a plain point).
+ */
+function routeFromTrail(sc: BookScene, id: string, s: number, trail: Pt[]): BookScene {
+  const p = sc.players.find((x) => x.id === id)
+  if (!p || s < 1 || trail.length < 3) return sc
+  const c = corners([posAt(sc, p, s - 1), ...trail], 2.5)
+  const via = c.slice(1, -1)
+  if (!via.length) return sc
+  const keep = via.length > 5 ? Array.from({ length: 5 }, (_, i) => via[Math.round(((i + 1) * (via.length + 1)) / 6) - 1]) : via
+  const all = steps(sc, p).slice()
+  all[s] = [...keep, trail[trail.length - 1]]
+  return { ...sc, players: sc.players.map((x) => (x.id === id ? { ...x, p: all } : x)) }
+}
 const setBall = (sc: BookScene, i: number, s: number, v: BallStep): BookScene => ({
   ...sc, balls: (sc.balls ?? []).map((t, j) => (j === i ? setAt<BallStep>(t, s, v, 0) : t)),
 })
@@ -151,7 +180,7 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
   const rot = useUpright()
   /** screen → pitch: through the drawing's own group, which carries the upright turn */
   const ctm = () => ((svgRef.current?.querySelector('g.rot') as SVGGElement | null) ?? svgRef.current)?.getScreenCTM() ?? null
-  const drag = useRef<{ hit: Hit; moved: boolean; last: Pt } | null>(null)
+  const drag = useRef<{ hit: Hit; moved: boolean; last: Pt; trail?: Pt[] } | null>(null)
   const [line, setLine] = useState({ type: 'd', end: 'a', col: 'w', w: 2 })
   const [draft, setDraft] = useState<[Pt, Pt] | null>(null)
   const [text, setText] = useState('')
@@ -216,7 +245,7 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
       if (!h) return
       ;(e.target as Element).setPointerCapture?.(e.pointerId)
       setHist((x) => [...x.slice(-40), sc])
-      drag.current = { hit: h, moved: false, last: at }
+      drag.current = { hit: h, moved: false, last: at, ...(h.kind === 'p' && s > 0 ? { trail: [] } : {}) }
       return
     }
     if (tool === 'line') {
@@ -266,6 +295,7 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
     d.last = raw
     d.moved = true
     const h = d.hit
+    d.trail?.push(at)
     setSc((cur) => h.kind === 'p' ? movePlayer(cur, h.id, s, at)
       : h.kind === 'b' ? setBall(cur, h.i, s, at)
       : { ...cur, field: cur.field.map((it, i) => (i === h.i ? shiftItem(it, dx, dy) : it)) })
@@ -282,6 +312,7 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
     if (!d) return
     if (!d.moved) { setHist((x) => x.slice(0, -1)); return }
     setFut([]) // a drag is a new change: nothing undone can come back after it
+    if (d.hit.kind === 'p' && d.trail) { const id = d.hit.id, tr = d.trail; setSc((cur) => routeFromTrail(cur, id, s, tr)) }
     if (d.hit.kind === 'b') {
       // dropped on a player: the player receives the ball
       const i = d.hit.i
@@ -304,8 +335,8 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
       const onLine = (it: Item) => it[0] === 'goal' && (((it[1] === 4 || it[1] === 196) && it[2] === 55) || (it[1] === 100 && it[2] === 4))
       const size = rest.find(([it]) => onLine(it))?.[1] ?? kitSize
       rest = rest.filter(([it]) => !onLine(it))
-      const want: [number, 'r' | 'l'][] = f === 'full' ? [[4, 'r'], [196, 'l']] : f === 'half' || f === 'box' || f === 'right' ? [[196, 'l']] : f === 'halfL' || f === 'left' ? [[4, 'r']] : []
-      rest = [...want.map(([x, d]): [Item, number] => [['goal', x, 55, d, 12], size]), ...(f === 'halfT' ? [[['goal', 100, 4, 'd', 12], size] as [Item, number]] : []), ...rest]
+      const want: [number, 'r' | 'l'][] = BOTH_GOALS[f] ? [[4, 'r'], [196, 'l']] : f === 'half' || f === 'box' || f === 'right' ? [[196, 'l']] : f === 'halfL' || f === 'left' ? [[4, 'r']] : []
+      rest = [...want.map(([x, d]): [Item, number] => [['goal', x, 55, d, BOTH_GOALS[f] ?? 12], size]), ...(f === 'halfT' ? [[['goal', 100, 4, 'd', 12], size] as [Item, number]] : []), ...rest]
     }
     commit(withField(sc, f === 'free' ? rest : [[['pitch', f], 1], ...rest]))
     setSelItem(null)
@@ -350,11 +381,12 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
     copy.setAttribute('width', String(W)); copy.setAttribute('height', String(H))
     copy.setAttribute('font-family', "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif")
     copy.removeAttribute('style')
+    if (sc.bg === 'white') copy.setAttribute('style', `--pl: ${WHITE_INK}`)
     // an upright pitch is shared level, like every other picture of the board
     copy.setAttribute('viewBox', `${view[0]} 0 ${view[1]} 110`)
     copy.querySelector('g.rot')?.removeAttribute('transform')
     const img = new Image()
-    await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy)) }).catch(() => null)
+    await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(((x) => (sc.bg === 'white' ? inkForWhite(x) : x))(new XMLSerializer().serializeToString(copy))) }).catch(() => null)
     const c = document.createElement('canvas')
     c.width = W; c.height = H + CAP
     const ctx = c.getContext('2d')!
@@ -630,7 +662,7 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
           <div className="bd-fit bd-playbox"><div className="tb-play"><BookPlayer key={JSON.stringify(sc).length + ':' + sc.steps} scene={sc} autoPlay fit rot={rot} /></div></div>
         ) : (
           <div className="bd-fit tb-fitbox">
-          <Frame id={fid} view={view} rot={rot} svg={{ ref: svgRef, onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, className: 'pitch tb-svg', style: { touchAction: 'none' }, 'aria-hidden': false, 'aria-label': t('board') }}>
+          <Frame id={fid} view={view} rot={rot} bg={sc.bg} svg={{ ref: svgRef, onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, className: 'pitch tb-svg', style: { touchAction: 'none' }, 'aria-hidden': false, 'aria-label': t('board') }}>
             {sc.field.map((it, i) => fieldItem(it, i, fid + 'net', sc.fs?.[i]))}
             {selItem !== null && sc.field[selItem] && (() => { const it = sc.field[selItem]; const [x, y] = it[0] === 'ladder' ? [((it[1] as number) + (it[3] as number)) / 2, ((it[2] as number) + (it[4] as number)) / 2] : [it[1] as number, it[2] as number]; return <circle cx={x} cy={y} r={(it[0] === 'goal' ? 13 : it[0] === 'ladder' ? 10 : 6.5) * (sc.fs?.[selItem] ?? 1)} fill="none" stroke="#FFE45C" strokeWidth={0.6} strokeDasharray="1.6 1.2" pointerEvents="none" /> })()}
             {all && sc.steps > 1 && <MarkPaths scene={sc} ms={marks(sc, 0, sc.steps - 1)} id={fid} opacity={0.35} />}
@@ -736,10 +768,18 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
             </>}
             {pop === 'field' && <>
               <div className="tb-pophead"><b>{t('bField')}</b><button type="button" className="tb-x" onClick={() => setPop(null)} aria-label={t('cancel')}>✕</button></div>
+              <b className="tb-sub">{t('bGround')}</b>
+              <div className="tb-grounds">
+                {GROUNDS.map(([g, k]) => (
+                  <button type="button" key={g} className={'tb-ground tb-ground-' + g} aria-pressed={(sc.bg ?? 'stripe') === g} onClick={() => commit({ ...sc, bg: g === 'stripe' ? undefined : g })}>
+                    <i aria-hidden="true" /><span>{t(k)}</span>
+                  </button>
+                ))}
+              </div>
               <div className="tb-fields">
                 {FIELDS.map(([f, k]) => (
                   <button type="button" key={f} className="tb-fieldbtn" aria-pressed={fieldNow === f} onClick={() => { setField(f); setPop(null) }}>
-                    <svg viewBox={f === 'free' ? '0 0 200 110' : `${viewOf({ field: [['pitch', f]] })[0]} 0 ${viewOf({ field: [['pitch', f]] })[1]} 110`} aria-hidden="true"><rect width="200" height="110" rx="6" fill="#5F9B3C" />{f !== 'free' && item(['pitch', f], 0, fid + 'net')}</svg>
+                    <svg viewBox={f === 'free' ? '0 0 200 110' : `${viewOf({ field: [['pitch', f]] })[0]} 0 ${viewOf({ field: [['pitch', f]] })[1]} 110`} preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="-60" width="320" height="110" fill="#5F9B3C" />{f !== 'free' && item(['pitch', f], 0, fid + 'net')}</svg>
                     <span>{t(k)}</span>
                   </button>
                 ))}
