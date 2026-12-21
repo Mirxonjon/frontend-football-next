@@ -91,7 +91,7 @@ const MyBooksPage = () => {
                 typeof cover === "string" &&
                 (cover.startsWith("http://") || cover.startsWith("https://"));
               const acquired = moment(ub.acquiredAt).isValid()
-                ? moment(ub.acquiredAt).format("DD MMM YYYY")
+                ? moment(ub.acquiredAt).format("DD.MM.YYYY")
                 : "";
               return (
                 <div key={ub.id} className={s.card}>

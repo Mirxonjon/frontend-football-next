@@ -6,9 +6,25 @@ import "@/components/ui/Header/Header.scss";
 import "@/components/ui/Footer/Footer.scss";
 import "@/components/ui/LangChange/LangChange.scss";
 import { cookies } from "next/headers";
+import localFont from "next/font/local";
 import Providers from "../providers";
 import { LANG_COOKIE, asLang } from "@/store/slice/lang";
 import { SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
+
+// The site is drawn in Inter; serve it ourselves (it was never loaded, so Macs fell back to Times).
+// Not preloaded: a page downloads only the weights it uses.
+const inter = localFont({
+  src: [
+    { path: "../../assets/fonts/Inter-Regular.ttf", weight: "400" },
+    { path: "../../assets/fonts/Inter-Medium.ttf", weight: "500" },
+    { path: "../../assets/fonts/Inter-SemiBold.ttf", weight: "600" },
+    { path: "../../assets/fonts/Inter-Bold.ttf", weight: "700" },
+    { path: "../../assets/fonts/Inter-ExtraBold.ttf", weight: "800" },
+  ],
+  variable: "--font-inter",
+  display: "swap",
+  preload: false,
+});
 
 const API_ORIGIN = new URL(process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.profootball.uz/v1/").origin;
 
@@ -65,7 +81,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const lang = asLang((await cookies()).get(LANG_COOKIE)?.value) ?? "uz";
   return (
-    <html lang={lang}>
+    <html lang={lang} className={inter.variable}>
       <head>
         {/* A language picked before it was kept in a cookie: copy it there and reload once,
             before React starts, so the page comes drawn in it (no mismatch, no flash). */}

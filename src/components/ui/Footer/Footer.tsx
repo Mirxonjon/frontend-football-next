@@ -74,42 +74,6 @@ function Footer() {
             </div>
 
             <div className="footer_info">
-              {/* <h2 className="footer_info_title">For customers</h2> */}
-              <h2 className="footer_info_title">
-                {getLocalizedText(content.customerInfo.title)}
-              </h2>
-
-              <div className="info__container">
-                {content.customerInfo.links.map((link, index) => (
-                  <Link
-                    key={index}
-                    href={link.href}
-                    className="info__container_link"
-                  >
-                    {getLocalizedText(link.label)}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            <div className="footer_info">
-              <h2 className="footer_info_title">
-                {getLocalizedText(content.cooperation.title)}
-              </h2>
-              <div className="info__container">
-                {content.cooperation.links.map((link, index) => (
-                  <Link
-                    key={index}
-                    href={link.href}
-                    className="info__container_link"
-                  >
-                    {getLocalizedText(link.label)}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            <div className="footer_info">
               <h2 className="footer_info_title">{legalTitleText}</h2>
               <div className="info__container">
                 {sortedDocs.length > 0
@@ -140,23 +104,16 @@ function Footer() {
               </h2>
               <div className="info__container info__container_social">
                 <a
-                  href={"mailto:" + content.contact.links.label}
-                  className="info__container_link"
+                  href={content.contact.telegram.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="info__container_link footer_telegram"
                 >
-                  {content.contact.links.label}
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
+                    <path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2 1.8 11.7c-1-.3-1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.3z" />
+                  </svg>
+                  Telegram: {content.contact.telegram.label}
                 </a>
-                <div className="social_media_container">
-                  {content.contact.socialMedia.map((media, index) => (
-                    <Link
-                      key={index}
-                      style={{ fontSize: "20px" }}
-                      href={media.href}
-                      className="social_media_container_link"
-                    >
-                      {<media.icon />}
-                    </Link>
-                  ))}
-                </div>
               </div>
             </div>
           </div>

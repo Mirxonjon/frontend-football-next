@@ -68,7 +68,7 @@ type ApiUser = {
 };
 
 const isPlaceholderPhone = (phone?: string | null) =>
-  !!phone && (phone.startsWith("google_") || phone.startsWith("unset_"));
+  !!phone && /^(google|tg|unset)_/.test(phone); // accounts made by Google or Telegram sign-in
 
 const formatBirthDate = (raw?: string | null) => {
   if (!raw) return null;
@@ -76,10 +76,14 @@ const formatBirthDate = (raw?: string | null) => {
   return m.isValid() ? m.format("DD MMMM YYYY") : null;
 };
 
-const formatJoined = (raw?: string | null) => {
+const MONTHS: Record<string, string[]> = {
+  uz: ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"],
+  ru: ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"],
+};
+const formatJoined = (raw?: string | null, lang = "uz") => {
   if (!raw) return null;
   const m = moment(raw);
-  return m.isValid() ? m.format("MMMM YYYY") : null;
+  return m.isValid() ? `${(MONTHS[lang] ?? MONTHS.uz)[m.month()]} ${m.year()}` : null;
 };
 
 const initials = (first?: string | null, last?: string | null, email?: string | null) => {
@@ -157,7 +161,10 @@ const UserPage = () => {
   const [user, setUser] = useState<ApiUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [imgFailed, setImgFailed] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  // /user?edit=1 (the old /userupdate address) opens the edit window straight away
+  const [editOpen, setEditOpen] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("edit")
+  );
   const [addCardOpen, setAddCardOpen] = useState(false);
   const [cardsExpanded, setCardsExpanded] = useState(false);
   const [booksExpanded, setBooksExpanded] = useState(false);
@@ -271,7 +278,7 @@ const UserPage = () => {
 
   const phoneDisplay = isPlaceholderPhone(user?.phone) ? null : user?.phone;
   const birthDateDisplay = formatBirthDate(user?.birthDate);
-  const joinedDisplay = formatJoined(user?.createdAt);
+  const joinedDisplay = formatJoined(user?.createdAt, lang);
 
   return (
     <Container>
@@ -317,7 +324,7 @@ const UserPage = () => {
               {user?.email && <span>{user.email}</span>}
               {joinedDisplay && (
                 <>
-                  <span className={s.dot} />
+                  {user?.email && <span className={s.dot} />}
                   <span>
                     {content[langChange("member_since")]} {joinedDisplay}
                   </span>
@@ -629,7 +636,7 @@ const UserPage = () => {
                   (cover.startsWith("http://") ||
                     cover.startsWith("https://"));
                 const acquired = moment(ub.acquiredAt).isValid()
-                  ? moment(ub.acquiredAt).format("DD MMM YYYY")
+                  ? moment(ub.acquiredAt).format("DD.MM.YYYY")
                   : "";
                 return (
                   <div key={ub.id} className={s.myBookItem}>
@@ -787,7 +794,7 @@ const UserPage = () => {
                         <span>
                           {t("Tugashi", "До", "Ends")}
                           :{" "}
-                          <strong>{endDate.format("DD MMM YYYY")}</strong>
+                          <strong>{endDate.format("DD.MM.YYYY")}</strong>
                         </span>
                         <span className={s.subDot} />
                         <span
@@ -908,7 +915,7 @@ const UserPage = () => {
             <div className={s.txList}>
               {transactions.slice(0, 3).map((tx) => {
                 const created = moment(tx.createdAt).isValid()
-                  ? moment(tx.createdAt).format("DD MMM YYYY, HH:mm")
+                  ? moment(tx.createdAt).format("DD.MM.YYYY, HH:mm")
                   : "";
                 const isSuccess = tx.status === "SUCCESS";
                 const isFailed = tx.status === "FAILED";

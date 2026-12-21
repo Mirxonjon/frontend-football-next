@@ -226,8 +226,13 @@ const HomePageV2 = () => {
     (state: any) => (state.books?.items ?? []) as Book[]
   );
   const books = useMemo(() => booksAll.slice(0, 4), [booksAll]);
-  const plans = useSelector(
+  const plansAll = useSelector(
     (state: any) => (state.plans?.list ?? []) as SubscriptionPlan[]
+  );
+  // shortest first, the same order as the plans page
+  const plans = useMemo(
+    () => [...plansAll].sort((a, b) => a.durationDays - b.durationDays),
+    [plansAll]
   );
   const plansLoading = useSelector(
     (state: any) => (state.plans?.loading ?? false) as boolean

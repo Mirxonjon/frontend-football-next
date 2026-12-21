@@ -1308,7 +1308,7 @@ $muted: #6b7280;
   line-height: 1.45;
   text-align: left;
 
-  > .anticon {
+  > :global(.anticon) {
     color: $brand;
     font-size: 16px;
     flex: 0 0 16px;
@@ -1327,7 +1327,7 @@ $muted: #6b7280;
   font-weight: 700;
   color: $brand-deep;
 
-  > .anticon {
+  > :global(.anticon) {
     color: #d97706;
   }
 }

@@ -95,7 +95,7 @@ const MyTransactionsPage = () => {
             <div className={s.list}>
               {list.map((tx) => {
                 const created = moment(tx.createdAt).isValid()
-                  ? moment(tx.createdAt).format("DD MMM YYYY, HH:mm")
+                  ? moment(tx.createdAt).format("DD.MM.YYYY, HH:mm")
                   : "";
                 const isSuccess = tx.status === "SUCCESS";
                 const isFailed = tx.status === "FAILED";
