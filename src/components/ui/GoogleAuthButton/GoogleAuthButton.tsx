@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { message } from "antd";
 import FT_API from "@/api/api";
 import { tokens } from "@/api/tokens";
 import { langFromUserModel } from "@/api/userLanguage";
 import { langActions } from "@/store/slice/lang";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { nextPath } from "@/lib/nextPath";
+import s from "./GoogleAuthButton.module.scss";
 
 type GoogleAuthResponse = {
   status_code: number;
@@ -84,6 +85,20 @@ function loadGsiScript(): Promise<void> {
   });
 }
 
+// Google blocks sign-in inside in-app browsers on some phones (Telegram's Mini App is one)
+const TG_HINT: Record<string, string> = {
+  uz: "Telegram ichida Google bilan kirish ba'zi telefonlarda ishlamaydi. Ishlamasa, email bilan kiring yoki «Telegram bilan kirish»ni tanlang.",
+  ru: "Внутри Telegram вход через Google работает не на всех телефонах. Если не получилось, войдите по email или через Telegram.",
+  en: "Google sign-in may not work inside Telegram on some phones. If it fails, sign in with email or with Telegram.",
+};
+const inTelegram = () => {
+  try {
+    return /tgWebAppData/.test(location.hash + (sessionStorage.getItem("__telegram__initParams") || ""));
+  } catch {
+    return false;
+  }
+};
+
 type Props = {
   text?: "signin_with" | "signup_with" | "continue_with";
   width?: number;
@@ -93,6 +108,9 @@ const GoogleAuthButton = ({ text = "continue_with", width = 320 }: Props) => {
   const buttonRef = useRef<HTMLDivElement>(null);
   const dispatch = useDispatch<any>();
   const [messageApi, contextHolder] = message.useMessage();
+  const lang = useSelector((state: any) => state.lang.lang);
+  const [tg, setTg] = useState(false);
+  useEffect(() => setTg(inTelegram()), []);
 
   useEffect(() => {
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -174,6 +192,7 @@ const GoogleAuthButton = ({ text = "continue_with", width = 320 }: Props) => {
     <>
       {contextHolder}
       <div ref={buttonRef} style={{ display: "flex", justifyContent: "center" }} />
+      {tg && <p className={s.tgHint}>{TG_HINT[lang] || TG_HINT.uz}</p>}
     </>
   );
 };

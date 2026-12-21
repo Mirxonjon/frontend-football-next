@@ -1871,3 +1871,5 @@ svg.pitch .rot text.pname { transform: translate(-9px, -9px) rotate(90deg) }
 
 /* the white board: white lines and arrows drawn for grass turn dark */
 svg.pitch-white [stroke="#fff"], svg.pitch-white [stroke="white"] { stroke: #3A4A40 }
+/* PDF progress (pdf.ts): above the bottom rail, readable in light and dark */
+.pdf-status { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; background: var(--ink, #10231A); color: var(--bg, #fff); padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.25); white-space: nowrap; pointer-events: none }

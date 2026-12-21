@@ -90,7 +90,7 @@ export function Plan() {
                     <div className="m">{L(x.focus)}</div>
                   </div>
                   {paid && <AccessChip locked={isLocked('plan', x.id, access)} />}
-                  <span className="chip cone">{tplMins(x)} {t('min')}</span>
+                  {x.phases.warm.length + x.phases.main.length + x.phases.cool.length > 0 && <span className="chip cone">{tplMins(x)} {t('min')}</span>}
                 </button>
               ))}
             </div>

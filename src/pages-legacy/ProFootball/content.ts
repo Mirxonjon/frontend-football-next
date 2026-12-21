@@ -135,13 +135,14 @@ function build(): Content {
   setLocks('drill', lockedIds)
   setLocks('plan', new Set(raw.plans.filter((p) => p.locked).map((p) => p.id)))
   setLocks('season', new Set(raw.seasons.filter((p) => p.locked).map((p) => p.id)))
-  const plans = raw.plans.map(({ locked: _l, ...p }) => p as Template)
+  // locked plans and programs come without their content (paywall): give them empty parts so lists still render
+  const plans = raw.plans.map(({ locked: _l, ...p }) => ({ phases: { warm: [], main: [], cool: [] }, ...p }) as Template)
   return {
     drills: raw.drills.map(({ scene: _s, benefit: _b, locked: _l, ...d }) => d),
     cards: raw.cards,
     plans,
     planAges: [...TEMPLATE_AGES, ...new Set(plans.map((p) => p.ages).filter((a) => !TEMPLATE_AGES.includes(a)))],
-    seasons: raw.seasons.map(({ locked: _l, ...p }) => p as SeasonProgram),
+    seasons: raw.seasons.map(({ locked: _l, ...p }) => ({ units: [], rules: [], ...p }) as SeasonProgram),
     stages: raw.stages,
     principles: raw.principles,
     sources: raw.sources,
