@@ -2,6 +2,7 @@ import {
   BOOKS_ENABLED,
   COURSES_ENABLED,
   COURSES_URL,
+  MASTERCLASS_ENABLED,
   TRAINING_ENABLED,
 } from "@/lib/features";
 
@@ -59,9 +60,12 @@ const allPages = [
   },
 ];
 
+// sections that are not ready leave the menu; their pages stay open by address
 const hidden = [
   !TRAINING_ENABLED && "/training",
   !BOOKS_ENABLED && "/books",
+  !MASTERCLASS_ENABLED && "/masterclass",
+  !COURSES_ENABLED && "/courses",
 ];
 
 export const menu = allPages.filter((p) => !hidden.includes(p.path));

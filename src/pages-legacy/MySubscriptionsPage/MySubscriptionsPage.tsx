@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import moment from "moment";
-import { Spin, Switch, message } from "antd";
+import { Empty, Spin, Switch, message } from "antd";
 import {
   ArrowLeftOutlined,
   CrownFilled,
@@ -12,7 +12,6 @@ import {
 } from "@ant-design/icons";
 
 import Container from "../../components/ui/Container/Container";
-import NotFound from "../../components/ui/404/404";
 import { Helmet } from "@/lib/helmet-compat";
 import { Link } from "@/lib/router-compat";
 import {
@@ -176,8 +175,9 @@ const MySubscriptionsPage = () => {
             <Spin size="large" />
           </div>
         ) : totalCount === 0 ? (
-          <NotFound
-            subTitle={t("Obunalar yoʻq", "Подписок нет", "No subscriptions")}
+          <Empty
+            style={{ padding: "64px 0" }}
+            description={t("Obunalar yoʻq", "Подписок нет", "No subscriptions")}
           />
         ) : (
           <>

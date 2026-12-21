@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Spin, message } from "antd";
+import { Empty, Spin, message } from "antd";
 import {
   CrownOutlined,
   GiftOutlined,
@@ -12,7 +12,6 @@ import {
 } from "@ant-design/icons";
 
 import Container from "../../components/ui/Container/Container";
-import NotFound from "../../components/ui/404/404";
 import SubscribeModal from "../../components/ui/SubscribeModal/SubscribeModal";
 import { Helmet } from "@/lib/helmet-compat";
 import { Link } from "@/lib/router-compat";
@@ -123,12 +122,13 @@ const PlansPage = () => {
             <Spin size="large" />
           </div>
         ) : plans.length === 0 ? (
-          <NotFound
-            subTitle={t("Tariflar topilmadi", "Тарифы не найдены", "No plans found")}
+          <Empty
+            className={s.empty}
+            description={t("Tariflar hozircha yo‘q", "Тарифов пока нет", "No plans yet")}
           />
         ) : (
           <div className={s.grid}>
-            {plans.map((p) => {
+            {[...plans].sort((a, b) => a.durationDays - b.durationDays).map((p) => {
               const isRecommended = p.id === recommendedId && plans.length > 1;
               const discounted = planHasDiscount(p);
               const finalPrice = calcFinalPrice(p);

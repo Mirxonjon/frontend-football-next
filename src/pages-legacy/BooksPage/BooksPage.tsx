@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Segmented, Spin, Select, message } from "antd";
+import { Empty, Segmented, Spin, Select, message } from "antd";
 import {
   AppstoreOutlined,
   BookOutlined,
@@ -16,7 +16,6 @@ import {
 
 import Container from "../../components/ui/Container/Container";
 import Search from "../../components/ui/Search/Search";
-import NotFound from "../../components/ui/404/404";
 import { Helmet } from "@/lib/helmet-compat";
 import { Link } from "@/lib/router-compat";
 
@@ -197,16 +196,6 @@ const BooksPage = () => {
     if (booksError) messageApi.error(booksError);
   }, [booksError, messageApi]);
 
-  const counts = useMemo(() => {
-    const all = categories.length;
-    const bookCount = categories.filter(
-      (c) => c.categoryType === "BOOK"
-    ).length;
-    const konspektCount = categories.filter(
-      (c) => c.categoryType === "KONSPEKT"
-    ).length;
-    return { all, books: bookCount, konspekts: konspektCount };
-  }, [categories]);
 
   const sectionTitle =
     selectedType === "KONSPEKT"
@@ -261,7 +250,6 @@ const BooksPage = () => {
                   <span className={s.segLabel}>
                     <AppstoreOutlined />
                     {t("Barchasi", "Все", "All")}
-                    <span className={s.segCount}>{counts.all}</span>
                   </span>
                 ),
               },
@@ -271,7 +259,6 @@ const BooksPage = () => {
                   <span className={s.segLabel}>
                     <BookOutlined />
                     {t("Kitoblar", "Книги", "Books")}
-                    <span className={s.segCount}>{counts.books}</span>
                   </span>
                 ),
               },
@@ -281,7 +268,6 @@ const BooksPage = () => {
                   <span className={s.segLabel}>
                     <FileTextOutlined />
                     {t("Konspektlar", "Конспекты", "Notes")}
-                    <span className={s.segCount}>{counts.konspekts}</span>
                   </span>
                 ),
               },
@@ -449,12 +435,13 @@ const BooksPage = () => {
                 <Spin size="large" />
               </div>
             ) : books.length === 0 ? (
-              <NotFound
-                subTitle={t(
-                  "Kitoblar topilmadi",
-                  "Книги не найдены",
-                  "No books found"
-                )}
+              <Empty
+                className={s.empty}
+                description={
+                  search || selectedCategoryId || freeOnly || hasDiscountFilter
+                    ? t("Bu so‘rov bo‘yicha hech narsa topilmadi", "По этому запросу ничего не найдено", "Nothing matches this search")
+                    : t("Kitoblar tez orada qo‘shiladi", "Книги скоро появятся", "Books are coming soon")
+                }
               />
             ) : (
               <div className={s.grid}>

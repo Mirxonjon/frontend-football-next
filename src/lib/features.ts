@@ -11,13 +11,13 @@ export const TRAINING_ENABLED: boolean = false;
 export const BOOKS_ENABLED: boolean = true;
 
 /**
- * Masterclasses. `false`: the menu item stays, /masterclass says "in progress", and the single pages,
+ * Masterclasses. `false`: the menu item is hidden, /masterclass says "in progress", and the single pages,
  * home slider and sitemap entry are off. Turn on with the first published masterclass.
  */
 export const MASTERCLASS_ENABLED: boolean = false;
 
 /**
- * "Kurslar" = the separate LMS site. `false`: the menu item opens /courses, which says "in progress"
+ * "Kurslar" = the separate LMS site. `false`: the menu item is hidden and /courses says "in progress"
  * (the LMS answered with a server error). `true`: straight to the LMS.
  */
 export const COURSES_ENABLED: boolean = false;

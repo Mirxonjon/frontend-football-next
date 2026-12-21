@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Spin, Select, message } from "antd";
+import { Empty, Spin, Select, message } from "antd";
 import {
   SortAscendingOutlined,
   AppstoreOutlined,
@@ -10,7 +10,6 @@ import {
 
 import Container from "../../components/ui/Container/Container";
 import Search from "../../components/ui/Search/Search";
-import NotFound from "../../components/ui/404/404";
 import ModernPagination from "../../components/ui/ModernPagination/ModernPagination";
 import { Helmet } from "@/lib/helmet-compat";
 import { Link } from "@/lib/router-compat";
@@ -262,8 +261,9 @@ const MasterclassPage = () => {
                 <Spin size="large" />
               </div>
             ) : list.length === 0 ? (
-              <NotFound
-                subTitle={t(
+              <Empty
+                style={{ padding: "64px 0" }}
+                description={t(
                   "Masterklasslar topilmadi",
                   "Мастер-классы не найдены",
                   "No masterclasses found"

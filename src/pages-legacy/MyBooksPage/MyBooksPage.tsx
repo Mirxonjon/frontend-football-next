@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import moment from "moment";
-import { Spin, message } from "antd";
+import { Empty, Spin, message } from "antd";
 import {
   ArrowLeftOutlined,
   BookOutlined,
@@ -12,7 +12,6 @@ import {
 } from "@ant-design/icons";
 
 import Container from "../../components/ui/Container/Container";
-import NotFound from "../../components/ui/404/404";
 import ModernPagination from "../../components/ui/ModernPagination/ModernPagination";
 import { Helmet } from "@/lib/helmet-compat";
 import { Link } from "@/lib/router-compat";
@@ -73,8 +72,9 @@ const MyBooksPage = () => {
             <Spin size="large" />
           </div>
         ) : myBooks.length === 0 ? (
-          <NotFound
-            subTitle={t(
+          <Empty
+            style={{ padding: "64px 0" }}
+            description={t(
               "Kitoblar sotib olinmagan",
               "Книги не куплены",
               "No purchased books"
