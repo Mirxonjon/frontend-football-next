@@ -48,7 +48,7 @@ export function Profile() {
   const favs = favIds.map((id) => byId.get(id)).filter((d): d is Drill => !!d)
   const sessions = [...data.sessions].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
   const teams = [...new Set([...data.groups, ...data.players.map((x) => x.group)])]
-  const openTeam = (g?: string) => setPrefs({ tab: 'team', ...(g ? { teamGroup: g } : {}) })
+  const openTeam = (g?: string) => setPrefs({ tab: 'team', cab: true, ...(g ? { teamGroup: g } : {}) })
   const year = new Date().getFullYear()
   const exp = p.since ? year - p.since : 0
   const filled = !!p.club // the name and photo come from the account by themselves
@@ -94,14 +94,14 @@ export function Profile() {
     return (
       <div className="me-sess" key={s.id}>
         <div className="date"><b>{d.getDate()}</b><span>{months[d.getMonth()]}</span></div>
-        <button className="me-sess-main" onClick={() => setPrefs({ selected: s.id, tab: 'plan' })}>
+        <button className="me-sess-main" onClick={() => setPrefs({ selected: s.id, tab: 'plan', cab: true })}>
           <span className="t">{s.goal || '—'}</span>
           <span className="m">{days[weekdayIndex(d)]}, {s.time} · {s.group} · {n} {t('drillsShort')} · {mins} {t('min')}</span>
         </button>
         <div className="me-sess-act">
           {mins > 0
             ? <SessionPrintButton session={s} byId={byId} />
-            : <button className="btn ghost small" title={t('meNoKonspekt')} onClick={() => setPrefs({ selected: s.id, tab: 'plan' })}>+ {t('meAddDrills')}</button>}
+            : <button className="btn ghost small" title={t('meNoKonspekt')} onClick={() => setPrefs({ selected: s.id, tab: 'plan', cab: true })}>+ {t('meAddDrills')}</button>}
         </div>
       </div>
     )

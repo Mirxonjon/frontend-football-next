@@ -15,6 +15,7 @@ import { SyncBadge, SyncPanel, OfflineBar, StorageBar } from './components/SyncP
 import { CabinetHeader } from './components/CabinetHeader'
 import { SharedDrill } from './components/SharedDrill'
 import { syncUserLanguage } from '@/api/userLanguage'
+import { saveLang } from '@/store/slice/lang'
 import PfMark from '@/components/ui/Logo/PfMark'
 
 const ICON: Record<Tab, React.ReactNode> = {
@@ -37,12 +38,15 @@ export default function App() {
 /** PF language button = the site language (Coach Hub keeps it in localStorage "lang" and on the account). */
 function setLang(l: 'uz' | 'ru') {
   setPrefs({ lang: l })
-  try { localStorage.setItem('lang', l) } catch { /* storage unavailable */ }
+  saveLang(l)
   syncUserLanguage(l)
 }
 
 function CoachApp() {
-  const { tab, lang, theme } = usePrefs()
+  const { tab, lang, theme, cab } = usePrefs()
+  // a konspekt or team opened from the cabinet stays in the cabinet
+  const inCab = tab === 'me' || (!!cab && (tab === 'plan' || tab === 'team'))
+  useEffect(() => { if (cab && !inCab) setPrefs({ cab: false }) }, [cab, inCab])
   useTabHistory<Tab>(tab, (t) => setPrefs({ tab: t }))
   const { t } = useT()
   const [sync, setSync] = useState(false)
@@ -66,10 +70,13 @@ function CoachApp() {
       {sync && <SyncPanel onClose={() => setSync(false)} />}
     </>
   )
-  if (tab === 'me') return (
+  if (inCab) return (
     <div className="app cab">
       <CabinetHeader><LangButtons /><ThemeButton theme={theme} /></CabinetHeader>
-      <main><StorageBar /><OfflineBar /><div className="wrap"><Page /></div></main>
+      <main><StorageBar /><OfflineBar /><div className="wrap" key={tab}>
+        {tab !== 'me' && <button className="cab-back" onClick={() => setPrefs({ tab: 'me' })}><span aria-hidden="true">← </span>{t('meTitle')}</button>}
+        <Page />
+      </div></main>
       {extra}
     </div>
   )
@@ -80,7 +87,7 @@ function CoachApp() {
         <Link className="brand" href="/" title={t('toSite')}><PfMark className="pf-mark" size={50} /><span className="brand-back"><span aria-hidden="true">← </span>{t('toSite')}</span></Link>
         <nav className="nav">
           {TABS.map((k) => (
-            <button key={k} aria-current={tab === k} onClick={() => setPrefs({ tab: k })}>{ICON[k]}<span>{t(k)}</span></button>
+            <button key={k} aria-current={tab === k} onClick={() => setPrefs({ tab: k, cab: false })}>{ICON[k]}<span>{t(k)}</span></button>
           ))}
           {/* opens the cabinet; on the phone it opens from the avatar on "Bugun" */}
           <button className="nav-me" onClick={() => setPrefs({ tab: 'me' })}>{ICON.me}<span>{t('me')}</span></button>

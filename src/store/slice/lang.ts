@@ -3,28 +3,28 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 export type Lang = "uz" | "ru" | "en";
 
 const STORAGE_KEY = "lang";
+/** The same choice as a cookie, so the server draws the page in it and the browser has nothing to redo. */
+export const LANG_COOKIE = "lang";
 const VALID: Lang[] = ["uz", "ru", "en"];
 
-const readInitialLang = (): Lang => {
-  if (typeof window === "undefined") return "uz";
+export const asLang = (v: string | null | undefined): Lang | null =>
+  v && (VALID as string[]).includes(v) ? (v as Lang) : null;
+
+/** Remembers the language on this browser for the client and for the server. */
+export const saveLang = (lang: Lang) => {
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored && (VALID as string[]).includes(stored)) {
-      return stored as Lang;
-    }
+    window.localStorage.setItem(STORAGE_KEY, lang);
   } catch {
-    /* ignore */
+    /* storage unavailable */
   }
-  return "uz";
+  document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
 };
 
-interface LangState {
+export interface LangState {
   lang: Lang;
 }
 
-const initialState: LangState = {
-  lang: readInitialLang(),
-};
+const initialState: LangState = { lang: "uz" };
 
 export const { actions: langActions, reducer: langReducers } = createSlice({
   name: "lang",
@@ -32,13 +32,7 @@ export const { actions: langActions, reducer: langReducers } = createSlice({
   reducers: {
     setLang: (state, action: PayloadAction<Lang>) => {
       state.lang = action.payload;
-      if (typeof window !== "undefined") {
-        try {
-          window.localStorage.setItem(STORAGE_KEY, action.payload);
-        } catch {
-          /* ignore */
-        }
-      }
+      if (typeof window !== "undefined") saveLang(action.payload);
     },
   },
 });

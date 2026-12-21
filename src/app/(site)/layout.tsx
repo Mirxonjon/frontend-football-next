@@ -5,7 +5,9 @@ import "@/components/ui/Container/Container.scss";
 import "@/components/ui/Header/Header.scss";
 import "@/components/ui/Footer/Footer.scss";
 import "@/components/ui/LangChange/LangChange.scss";
+import { cookies } from "next/headers";
 import Providers from "../providers";
+import { LANG_COOKIE, asLang } from "@/store/slice/lang";
 import { SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
 
 
@@ -58,10 +60,18 @@ export const metadata: Metadata = {
 // emit on every page. Google uses this for the knowledge panel, the
 // logo in search results, and the sitelinks search box.
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const lang = asLang((await cookies()).get(LANG_COOKIE)?.value) ?? "uz";
   return (
-    <html lang="uz">
+    <html lang={lang}>
       <head>
+        {/* A language picked before it was kept in a cookie: copy it there and reload once,
+            before React starts, so the page comes drawn in it (no mismatch, no flash). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var l=localStorage.getItem("lang");if(/^(uz|ru|en)$/.test(l)&&l!==document.documentElement.lang&&!/(^|; )${LANG_COOKIE}=/.test(document.cookie)){document.cookie="${LANG_COOKIE}="+l+"; path=/; max-age=31536000; samesite=lax";location.reload()}}catch(e){}})()`,
+          }}
+        />
         {/* Pre-warm the TCP/TLS handshake for the two hosts that block the
             hero render: the API (covers, lesson data) and the GCS bucket
             that serves the hero video. Saves ~100-300 ms on LCP. */}
@@ -75,7 +85,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: ldJson(siteJsonLd) }}
         />
-        <Providers>{children}</Providers>
+        <Providers lang={lang}>{children}</Providers>
       </body>
     </html>
   );

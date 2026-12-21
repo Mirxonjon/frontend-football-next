@@ -1,6 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { useDispatch, useSelector, type TypedUseSelectorHook } from "react-redux";
-import { langReducers } from "./slice/lang";
+import { langReducers, type Lang } from "./slice/lang";
 import { treningCategoryReducers } from "./trening/treningCategoriesSlice";
 import { treningSubCategoryReducers } from "./trening/treningSubCatSlice";
 import { booksReducers } from "./books/booksSlice";
@@ -16,8 +16,10 @@ import { legalReducer } from "./legal/legalSlice";
 import { lessonProgressReducer } from "./lessonProgress/lessonProgressSlice";
 import { drillsReducer } from "./drills/drillsSlice";
 
-export const makeStore = () =>
+/** One store per page load, starting in the language the server drew the page in. */
+export const makeStore = (lang: Lang = "uz") =>
   configureStore({
+    preloadedState: { lang: { lang } },
     reducer: {
       lang: langReducers,
       treningCategory: treningCategoryReducers,
@@ -36,8 +38,6 @@ export const makeStore = () =>
       drills: drillsReducer,
     },
   });
-
-export const store = makeStore();
 
 export type AppStore = ReturnType<typeof makeStore>;
 export type RootState = ReturnType<AppStore["getState"]>;

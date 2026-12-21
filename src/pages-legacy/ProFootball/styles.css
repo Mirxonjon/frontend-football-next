@@ -1850,3 +1850,5 @@ h2 { font-weight: 700; font-size: 22px; letter-spacing: -.015em }
   .cab .me-stats button:first-child { grid-column: 1 / -1 }
   .me-links { display: grid; grid-template-columns: 1fr 1fr }
 }
+.cab-back { display: inline-flex; align-items: center; margin-bottom: 12px; padding: 8px 12px; border: none; border-radius: 10px; background: var(--pitch-soft); color: var(--pitch); font: inherit; font-weight: 600; cursor: pointer }
+.cab-back:hover { filter: brightness(.96) }

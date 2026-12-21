@@ -20,7 +20,7 @@ export function start() {
     setPrefs({ lang: site === 'ru' ? 'ru' : 'uz' })
     // the address picks the tab (and the board / account window for /tactic-board, /academy)
     const r = tabOfPath(location.pathname)
-    if (r) { setPrefs({ tab: r.tab }); if (r.intent) setIntent(r.intent) }
+    if (r) { setPrefs({ tab: r.tab, cab: false }); if (r.intent) setIntent(r.intent) }
     initOffline()
     initAccess()
     initSync()
