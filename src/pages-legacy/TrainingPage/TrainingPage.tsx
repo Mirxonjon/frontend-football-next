@@ -51,6 +51,7 @@ import {
   type DrillMediaType,
 } from "../../store/drills/drillsSlice";
 import s from "./TrainingPage.module.scss";
+import { SITE_URL } from "@/lib/siteJsonLd";
 
 const TrainingPage = () => {
   const dispatch = useDispatch<any>();
@@ -318,7 +319,7 @@ const TrainingPage = () => {
           name="description"
           content="Pro Football — murabbiylar uchun futbol mashgʻulotlari boʻlimi. Yosh guruhlari, taktika, texnika va amaliy darslar."
         />
-        <link rel="canonical" href="https://coaching-center.uz/training" />
+        <link rel="canonical" href={`${SITE_URL}/training`} />
       </Helmet>
 
       <div className={s.wrapper}>

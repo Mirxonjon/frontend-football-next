@@ -11,6 +11,7 @@ import FT_API from "../../api/api";
 import { useNavigate } from "@/lib/router-compat";
 import { Input } from "antd";
 import { Helmet } from "@/lib/helmet-compat";
+import { SITE_URL } from "@/lib/siteJsonLd";
 
 type ApiUser = {
   id: number;
@@ -124,7 +125,7 @@ const UserUpdatePage = () => {
           name="description"
           content="Pro Football profil maʼlumotlaringizni tahrirlang: ism, familiya, avatar va aloqa maʼlumotlari."
         />
-        <link rel="canonical" href="https://coaching-center.uz/user" />
+        <link rel="canonical" href={`${SITE_URL}/user`} />
       </Helmet>
       <div className={s.row}>
         <div className={s.img}>

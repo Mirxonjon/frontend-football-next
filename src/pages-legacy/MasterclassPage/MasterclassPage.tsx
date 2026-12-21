@@ -26,6 +26,7 @@ import {
   type SortOrder,
 } from "../../store/masterclass/masterclassSlice";
 import s from "./MasterclassPage.module.scss";
+import { SITE_URL } from "@/lib/siteJsonLd";
 
 const FALLBACK_BG =
   "linear-gradient(135deg, #1f2937 0%, #111827 50%, #0f172a 100%)";
@@ -129,7 +130,7 @@ const MasterclassPage = () => {
           name="description"
           content="Taniqli murabbiylarning masterklasslari"
         />
-        <link rel="canonical" href="https://coaching-center.uz/masterclass" />
+        <link rel="canonical" href={`${SITE_URL}/masterclass`} />
       </Helmet>
 
       {contextHolder}

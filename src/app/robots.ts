@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_APP_ORIGIN || "https://coaching-center.uz";
+  process.env.NEXT_PUBLIC_APP_ORIGIN || "https://profootball.uz";
 
 export default function robots(): MetadataRoute.Robots {
   return {

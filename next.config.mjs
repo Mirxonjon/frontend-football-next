@@ -36,6 +36,8 @@ const nextConfig = {
     // visits). The hash in the URL makes invalidation safe.
     minimumCacheTTL: 60 * 60 * 24 * 365,
     remotePatterns: [
+      { protocol: "https", hostname: "api.profootball.uz" },
+      { protocol: "https", hostname: "profootball.uz" },
       { protocol: "https", hostname: "api.coachingzona.uz" },
       { protocol: "https", hostname: "api.coaching-center.uz" },
       { protocol: "https", hostname: "coaching-center.uz" },

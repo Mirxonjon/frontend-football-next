@@ -17,6 +17,7 @@ import { Helmet } from "@/lib/helmet-compat";
 import GoogleAuthButton from "@/components/ui/GoogleAuthButton/GoogleAuthButton";
 import g from "@/components/ui/GoogleAuthButton/GoogleAuthButton.module.scss";
 import { nextPath } from "@/lib/nextPath";
+import { SITE_URL } from "@/lib/siteJsonLd";
 
 type LoginResponse = {
   status_code: number;
@@ -116,7 +117,7 @@ const LoginPage = () => {
           name="description"
           content="Pro Football hisobingizga kiring — futbol murabbiylari uchun mashqlar, mashgʻulot rejalari va taktik doska platformasi."
         />
-        <link rel="canonical" href="https://coaching-center.uz/login" />
+        <link rel="canonical" href={`${SITE_URL}/login`} />
       </Helmet>
       <FormWrapper
         title={content[changaLang("title")]}

@@ -10,6 +10,8 @@ import Providers from "../providers";
 import { LANG_COOKIE, asLang } from "@/store/slice/lang";
 import { SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
 
+const API_ORIGIN = new URL(process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.profootball.uz/v1/").origin;
+
 
 export const metadata: Metadata = {
   title: {
@@ -75,8 +77,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {/* Pre-warm the TCP/TLS handshake for the two hosts that block the
             hero render: the API (covers, lesson data) and the GCS bucket
             that serves the hero video. Saves ~100-300 ms on LCP. */}
-        <link rel="preconnect" href="https://api.coaching-center.uz" crossOrigin="" />
-        <link rel="dns-prefetch" href="https://api.coaching-center.uz" />
+        <link rel="preconnect" href={API_ORIGIN} crossOrigin="" />
+        <link rel="dns-prefetch" href={API_ORIGIN} />
         <link rel="preconnect" href="https://storage.googleapis.com" crossOrigin="" />
         <link rel="dns-prefetch" href="https://storage.googleapis.com" />
       </head>

@@ -1,5 +1,5 @@
 /** Coach Hub's Organization + WebSite structured data, shared by both root layouts. */
-export const SITE_URL = process.env.NEXT_PUBLIC_APP_ORIGIN || "https://coaching-center.uz";
+export const SITE_URL = process.env.NEXT_PUBLIC_APP_ORIGIN || "https://profootball.uz";
 
 export const siteJsonLd = {
   "@context": "https://schema.org",

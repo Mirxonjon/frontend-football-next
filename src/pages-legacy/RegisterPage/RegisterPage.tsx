@@ -17,6 +17,7 @@ import { Helmet } from "@/lib/helmet-compat";
 import GoogleAuthButton from "@/components/ui/GoogleAuthButton/GoogleAuthButton";
 import g from "@/components/ui/GoogleAuthButton/GoogleAuthButton.module.scss";
 import { nextPath } from "@/lib/nextPath";
+import { SITE_URL } from "@/lib/siteJsonLd";
 
 type RegisterResponse = {
   status_code: number;
@@ -137,7 +138,7 @@ const RegisterPage = () => {
           name="description"
           content="Pro Football platformasida roʻyxatdan oʻting va futbol murabbiylari uchun mashqlar, mashgʻulot rejalari va taktik doskaga ega boʻling."
         />
-        <link rel="canonical" href="https://coaching-center.uz/register" />
+        <link rel="canonical" href={`${SITE_URL}/register`} />
       </Helmet>
 
       <FormWrapper

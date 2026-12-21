@@ -53,6 +53,7 @@ const SORT_TO_PARAMS: Record<BookSort, { sortBy: BookSortBy; sortOrder: BookSort
   priceDesc: { sortBy: "basePrice", sortOrder: "desc" },
 };
 import s from "./BooksPage.module.scss";
+import { SITE_URL } from "@/lib/siteJsonLd";
 
 const isAbsoluteUrl = (u: string | null | undefined): u is string =>
   typeof u === "string" &&
@@ -222,7 +223,7 @@ const BooksPage = () => {
           name="description"
           content="Futbol kitoblari, konspektlari va oʻquv materiallari toʻplami."
         />
-        <link rel="canonical" href="https://coaching-center.uz/books" />
+        <link rel="canonical" href={`${SITE_URL}/books`} />
       </Helmet>
 
       {contextHolder}

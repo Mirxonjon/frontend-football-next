@@ -51,6 +51,7 @@ import {
 import { Switch } from "antd";
 import { Link } from "@/lib/router-compat";
 import { BOOKS_ENABLED } from "@/lib/features";
+import { SITE_URL } from "@/lib/siteJsonLd";
 
 type ApiUser = {
   id: number;
@@ -280,7 +281,7 @@ const UserPage = () => {
           name="description"
           content="Pro Football shaxsiy profilingizni boshqaring: obuna, toʻlov tarixi, saqlangan kartalar va shaxsiy maʼlumotlar."
         />
-        <link rel="canonical" href="https://coaching-center.uz/user" />
+        <link rel="canonical" href={`${SITE_URL}/user`} />
       </Helmet>
 
       <div className={s.wrap}>

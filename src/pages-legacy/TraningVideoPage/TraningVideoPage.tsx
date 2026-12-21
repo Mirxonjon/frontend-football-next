@@ -31,6 +31,7 @@ import {
   fetchMyProgressList,
   type LessonProgress,
 } from "../../store/lessonProgress/lessonProgressSlice";
+import { SITE_URL } from "@/lib/siteJsonLd";
 
 const TraningVideoPage = () => {
   const dispatch = useDispatch<any>();
@@ -147,7 +148,7 @@ const TraningVideoPage = () => {
       <Helmet>
         <title>{`${title} — Pro Football`}</title>
         <meta name="description" content={description} />
-        <link rel="canonical" href="https://coaching-center.uz/training" />
+        <link rel="canonical" href={`${SITE_URL}/training`} />
       </Helmet>
 
       {contextHolder}

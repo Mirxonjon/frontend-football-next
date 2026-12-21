@@ -34,7 +34,7 @@ The store is created once at module load and provided via `src/app/providers.tsx
 
 ### API client
 
-`src/api/api.ts` exports `FT_API`, an axios instance with `baseURL` from `NEXT_PUBLIC_API_BASE_URL` (defaults to `http://localhost:4021/v1/`; production is `https://api.coachingzona.uz/v1/`). A `key` query param is set from `NEXT_PUBLIC_YT_API_KEY` for YouTube calls.
+`src/api/api.ts` exports `FT_API`, an axios instance with `baseURL` from `NEXT_PUBLIC_API_BASE_URL` (defaults to `http://localhost:4021/v1/`; production is `https://api.profootball.uz/v1/`). A `key` query param is set from `NEXT_PUBLIC_YT_API_KEY` for YouTube calls.
 
 Tokens go through `src/api/tokens.ts`, never raw `localStorage`. It wraps the `token` / `refreshToken` / `user` localStorage keys with SSR-safe getters. The request interceptor reads `tokens.access` fresh on every request (don't cache it at module load). The response interceptor handles a `401` by calling `POST /auth/refresh` with a bare axios call, single-flight, queueing parallel 401s. It then saves the new tokens and retries. If the refresh fails, it clears the tokens and redirects to `/login`.
 
@@ -49,7 +49,7 @@ SCSS via `sass`. `next.config.mjs` sets `sassOptions.includePaths: ["./src/asset
 ### Next config notes
 
 - `transpilePackages` includes `antd` and its `rc-*` deps — required for Ant Design 5 with App Router.
-- `images.remotePatterns` whitelists `api.coachingzona.uz` and YouTube thumbnail hosts. Add new hosts here before using `next/image` with them.
+- `images.remotePatterns` whitelists `api.profootball.uz` (and the old `coaching-center.uz` hosts) and YouTube thumbnail hosts. Add new hosts here before using `next/image` with them.
 
 ### Path alias
 
