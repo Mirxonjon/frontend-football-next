@@ -69,7 +69,8 @@ const PurchaseModal = ({ open, book, onClose, onSuccess }: Props) => {
     }
   }, [verifiedCards, selectedCardId]);
 
-  if (!book) return null;
+  // The success message must outlive the dialog: the parent clears the item right after a payment.
+  if (!book) return <>{contextHolder}</>;
 
   const finalPrice = computeDisplayPrice(book);
   const discounted = hasDiscount(book);
@@ -141,17 +142,18 @@ const PurchaseModal = ({ open, book, onClose, onSuccess }: Props) => {
 
   return (
     <>
+      {contextHolder}
       <Modal
         open={open}
-        onCancel={onClose}
+        // Stays open while the card is being charged, so the payment is not started twice.
+        onCancel={paying ? undefined : onClose}
+        closable={!paying}
         footer={null}
         width={460}
         destroyOnClose
         className={s.modal}
         title={null}
       >
-        {contextHolder}
-
         <div className={s.body}>
           <div className={s.iconBadge}>
             <ShoppingCartOutlined />
