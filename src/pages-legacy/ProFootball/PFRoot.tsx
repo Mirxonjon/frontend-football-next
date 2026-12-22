@@ -3,8 +3,27 @@
  * Client-only entry of the Murabbiy module (Pro Football). The (murabbiy) root layout renders it
  * on every module address; the app itself picks the tab from the address.
  */
-import { useEffect, useState, type ComponentType } from 'react'
+import { Component, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { initKV, kvFlush } from './kv'
+import { tr } from './i18n'
+
+/** One broken record must not leave the coach with an empty white page. */
+class Crash extends Component<{ children: ReactNode }, { broken: boolean }> {
+  state = { broken: false }
+  static getDerivedStateFromError() { return { broken: true } }
+  render() {
+    if (!this.state.broken) return this.props.children
+    let l: 'uz' | 'ru' = 'uz'
+    try { if (localStorage.getItem('lang') === 'ru') l = 'ru' } catch { /* storage unavailable */ }
+    return (
+      <div className="wrap" role="alert" style={{ padding: '15vh 20px', textAlign: 'center' }}>
+        <h1>{tr(l, 'crashT')}</h1>
+        <p className="sub">{tr(l, 'crashText')}</p>
+        <button className="btn" onClick={() => location.reload()}>{tr(l, 'crashBtn')}</button>
+      </div>
+    )
+  }
+}
 
 export default function PFRoot() {
   const [App, setApp] = useState<ComponentType | null>(null)
@@ -24,5 +43,5 @@ export default function PFRoot() {
     document.addEventListener('visibilitychange', onHide)
     return () => { alive = false; document.removeEventListener('visibilitychange', onHide) }
   }, [])
-  return App ? <App /> : <div className="pf-boot" aria-busy="true" />
+  return App ? <Crash><App /></Crash> : <div className="pf-boot" aria-busy="true" />
 }

@@ -2,7 +2,7 @@
  * The Murabbiy module inside Telegram, as the Mini App of the Pro Football bot.
  * - Telegram's script loads only when Telegram opened the page, so the website stays as fast as before.
  * - Sign-in with the Telegram account: POST /auth/telegram with Telegram's signed initData (the server checks it
- *   with the bot token). A coach who signs in with email inside Telegram gets that account linked.
+ *   with the bot token). A coach who signs in with email inside Telegram is asked to link that account.
  * - Downloads do not work inside Telegram: PDFs, pictures and videos go to the coach's chat with the bot.
  */
 import { useSyncExternalStore } from 'react'
@@ -23,6 +23,7 @@ interface TgWebApp {
   disableVerticalSwipes?(): void
   isVersionAtLeast(v: string): boolean
   showAlert(msg: string, cb?: () => void): void
+  showConfirm(msg: string, cb: (ok: boolean) => void): void
   requestWriteAccess?(cb: (ok: boolean) => void): void
   HapticFeedback?: { notificationOccurred(t: 'success' | 'error' | 'warning'): void }
 }
@@ -114,14 +115,26 @@ export async function tgSignIn(create: boolean): Promise<void> {
   }
 }
 
-/** Signed in inside Telegram (e.g. with email): remember that this Telegram belongs to that account. */
+/**
+ * Signed in inside Telegram (e.g. with email): offer to link this Telegram to the account.
+ * Never without the coach's own yes: the signed data comes from the address, so a prepared link could carry
+ * somebody else's. The question is Telegram's own window — outside Telegram it never answers, and nothing is linked.
+ */
 async function tgLink() {
-  try { if (sessionStorage.getItem('pf-tg-linked') === '1') return } catch { /* ignore */ }
-  await FT_API.post('/auth/telegram/link', { initData: app!.initData }).catch(() => null) // 409: tied to another account, keep it
-  try { sessionStorage.setItem('pf-tg-linked', '1') } catch { /* ignore */ }
+  const w = app!, id = w.initDataUnsafe.user?.id
+  if (!id) return
+  try {
+    const me = (await FT_API.get('users/me')).data.data as { id: number; telegramId?: string | null }
+    if (me.telegramId) return // linked already (the server never swaps it)
+    const asked = `pf-tg-ask-${me.id}-${id}` // "no" is remembered on this device
+    if (localStorage.getItem(asked)) return
+    const yes = await new Promise<boolean>((ok) => w.showConfirm(tr(getPrefs().lang, 'tgLinkAsk').replace('{name}', () => tgName().slice(0, 60) || String(id)), ok))
+    if (yes) await FT_API.post('/auth/telegram/link', { initData: w.initData })
+    else localStorage.setItem(asked, '1')
+  } catch { /* offline, an old Telegram without the window, or tied to another account: ask next time */ }
 }
 
-/** After initTelegram: a signed-in coach links the account, a signed-out one signs in if linked. */
+/** After initTelegram: a signed-in coach is asked to link the account, a signed-out one signs in if linked. */
 export function startTelegram() {
   if (!inTelegram()) return
   if (tokens.access) void tgLink()

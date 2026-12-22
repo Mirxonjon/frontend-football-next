@@ -30,7 +30,8 @@ export function DrillForm({ drill, onClose, onSaved }: { drill?: Drill; onClose:
       id: drill?.id ?? uid(), cat: f.cat, dia: f.dia, age: f.age, min: f.min || 10, name: both(f.name.trim()), desc: both(f.desc.trim()), equip: both(f.equip.trim() || '—'),
       points: f.points.split('\n').map((x) => x.trim()).filter(Boolean).map(both), custom: true, ...(scene ? { scene } : {}),
     }
-    update((x) => ({ ...x, customDrills: drill ? x.customDrills.map((y) => (y.id === d.id ? d : y)) : [d, ...x.customDrills] }))
+    // refused without an account: keep the form open under the sign-in window
+    if (!update((x) => ({ ...x, customDrills: drill ? x.customDrills.map((y) => (y.id === d.id ? d : y)) : [d, ...x.customDrills] }))) return
     onSaved?.(d)
     onClose()
   }

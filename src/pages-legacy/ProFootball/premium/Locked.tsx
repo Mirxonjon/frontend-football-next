@@ -105,7 +105,11 @@ function AcademyMembers() {
   const { t } = useT()
   const [text, setText] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null)
-  useEffect(() => { academyMembers().then((l) => setText((l ?? []).join('\n'))) }, [])
+  const [failed, setFailed] = useState(false)
+  const load = () => { setFailed(false); academyMembers().then((l) => (l ? setText(l.join('\n')) : setFailed(true))) }
+  useEffect(load, [])
+  // saving replaces the whole list, so without the current one there is nothing to edit
+  if (failed) return <div className="acad"><p className="note err">{t('acadLoadErr')}</p><button className="btn ghost small" onClick={load}>{t('acadRetry')}</button></div>
   if (text === null) return null
   const list = text.split(/[\s,;]+/).filter((x) => x.includes('@'))
   return (
