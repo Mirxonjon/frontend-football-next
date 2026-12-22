@@ -3,7 +3,7 @@ import { Ic, EmptyState } from '../components/Icon'
 import { useT, useDrills, sessionMinutes } from '../hooks'
 import { update, useData, usePrefs, setPrefs, takeIntent } from '../store'
 import { leavePage } from '../back'
-import { keepDraft, takeDraft } from '../boardDraft'
+import { saveNewBoard, takeDraft } from '../boardDraft'
 import { TAB_PATH } from '../routes'
 import { useProfile } from '../profile'
 import { signInUrl, useSync } from '../sync'
@@ -18,7 +18,7 @@ import { ConfirmButton } from '../components/Modal'
 import { SessionPrintButton } from '../components/SessionPrint'
 import { PaywallModal } from '../premium/Locked'
 import { SessionForm } from './SessionForm'
-import { iso, parse, uid, weekdayIndex } from '../dates'
+import { iso, parse, weekdayIndex } from '../dates'
 import { editText } from '../drillText'
 import { PHASES, type Drill, type Session } from '../types'
 
@@ -65,10 +65,7 @@ export function Profile() {
     if (old) {
       update((x) => ({ ...x, customDrills: x.customDrills.map((y) => (y.id === old.id ? { ...y, scene, name: editText(y.name, name, lang) } : y)) }))
     } else {
-      const both = { uz: name, ru: name }
-      const d: Drill = { id: uid(), cat: 'tact', dia: 'smallgame', age: p.ages || 'U8–U17', min: 10, name: both, desc: { uz: '', ru: '' }, equip: { uz: '—', ru: '—' }, points: [], custom: true, scene }
-      // not signed in: the sign-in window opens and the drawing waits for the coach to come back
-      if (!update((x) => ({ ...x, customDrills: [d, ...x.customDrills] }))) keepDraft({ scene, name })
+      saveNewBoard(scene, name, p.ages)
     }
     if (board?.page) history.replaceState(history.state, '', TAB_PATH.me)
     setBoard(null); setView('anim')
@@ -136,6 +133,7 @@ export function Profile() {
           {p.about && <p className="me-about">{p.about}</p>}
           <div className="row">
             <button className={'btn small' + (filled ? ' ghost' : '')} onClick={() => setEditing(true)}><Ic n="edit" />{filled ? t('editProfile') : t('meFillBtn')}</button>
+            <button className="btn small ghost" onClick={newBoard}><Ic n="board" />{t('board')}</button>
           </div>
         </div>
         <div className={'me-acct' + (email ? ' ok' : '')}>

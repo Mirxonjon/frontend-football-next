@@ -14,6 +14,7 @@ const P: Record<string, React.ReactNode> = {
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   check: <path d="M4 12.5l5 5L20 6.5" />,
   lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  board: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M12 5v14" /><circle cx="12" cy="12" r="2.5" /></>,
   move: <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" />,
   erase: <><path d="M8 20h12" /><path d="M5 15l9-9 5 5-8 8H9z" /><path d="M10 10l5 5" /></>,
   download: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,

@@ -6,8 +6,8 @@ const API = (
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4021/v1/"
 ).replace(/\/+$/, "");
 
-// Static, publicly indexable routes. Of the dynamic detail pages only the
-// drill library (/drills/[id]) is listed: ~400 public drill pages.
+// Static, publicly indexable routes. Of the dynamic detail pages the
+// drill library (/drills/[id]) and the books (/books/[id]) are listed.
 const STATIC_ROUTES: Array<{
   path: string;
   changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
@@ -34,10 +34,10 @@ const STATIC_ROUTES: Array<{
   { path: "/tactic-board", changeFrequency: "monthly", priority: 0.6 },
 ];
 
-/** Every active library drill. An API outage just leaves them out of this build. */
-async function drills(): Promise<{ id: number; updatedAt: string }[]> {
+/** Every active drill or book. An API outage just leaves them out of this build. */
+async function all(kind: "drills" | "books"): Promise<{ id: number; updatedAt: string }[]> {
   try {
-    const res = await fetch(`${API}/drills?all=true`, { next: { revalidate: 86400 } });
+    const res = await fetch(`${API}/${kind}?all=true`, { next: { revalidate: 86400 } });
     if (!res.ok) return [];
     const body = (await res.json()) as { data: { id: number; updatedAt: string }[] };
     return body.data;
@@ -54,11 +54,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: r.changeFrequency,
     priority: r.priority,
   }));
-  const drillPages = (await drills()).map((d) => ({
+  const drillPages = (await all("drills")).map((d) => ({
     url: `${SITE_URL}/drills/${d.id}`,
     lastModified: new Date(d.updatedAt),
     changeFrequency: "monthly" as const,
     priority: 0.6,
   }));
-  return [...pages, ...drillPages];
+  const bookPages = (BOOKS_ENABLED ? await all("books") : []).map((b) => ({
+    url: `${SITE_URL}/books/${b.id}`,
+    lastModified: new Date(b.updatedAt),
+    changeFrequency: "monthly" as const,
+    priority: 0.7,
+  }));
+  return [...pages, ...drillPages, ...bookPages];
 }

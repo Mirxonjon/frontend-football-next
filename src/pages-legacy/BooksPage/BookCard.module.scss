@@ -1,0 +1,145 @@
+$brand-deep: #15803d;
+
+.card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #dfe7e2;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.stageLink {
+  display: block;
+  color: inherit;
+
+  &:focus-visible {
+    outline: 3px solid #f0b429;
+    outline-offset: -3px;
+  }
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 20px 24px 24px;
+
+  p {
+    margin: 0;
+  }
+
+  @media (max-width: 520px) {
+    padding: 18px;
+  }
+}
+
+.desc {
+  color: #10231a;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.body .facts {
+  margin-top: 8px;
+  color: #5c7065;
+  font-size: 14px;
+}
+
+.progress {
+  height: 6px;
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #e6ece8;
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: 9px;
+    background: #f0b429;
+  }
+}
+
+.inside {
+  margin-top: 14px;
+  border-top: 1px solid #e6ece8;
+
+  summary {
+    padding: 12px 0;
+    color: $brand-deep;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0 0 6px 20px;
+    color: #2b4236;
+    font-size: 15px;
+    line-height: 1.5;
+    list-style: disc;
+  }
+
+  li {
+    margin: 4px 0;
+  }
+
+  li::marker {
+    color: $brand-deep;
+  }
+}
+
+.facts b {
+  margin-right: 8px;
+  color: $brand-deep;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+
+  > * {
+    flex: 1 1 180px;
+  }
+}
+
+.btn {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 13px;
+  border: 0;
+  border-radius: 12px;
+  background: $brand-deep;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+
+  &:hover {
+    background: #166534;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 3px solid #f0b429;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  s {
+    margin-left: 8px;
+    font-weight: 400;
+    opacity: 0.75;
+  }
+}

@@ -2,48 +2,31 @@
 
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Empty, Segmented, Spin, Select, message } from "antd";
-import {
-  AppstoreOutlined,
-  BookOutlined,
-  FileTextOutlined,
-  HeartOutlined,
-  ShoppingCartOutlined,
-  SortAscendingOutlined,
-  ThunderboltFilled,
-  TagOutlined,
-} from "@ant-design/icons";
+import { Empty, Select, Spin, message } from "antd";
 
 import Container from "../../components/ui/Container/Container";
 import Search from "../../components/ui/Search/Search";
-import { Helmet } from "@/lib/helmet-compat";
-import { Link } from "@/lib/router-compat";
-
+import ModernPagination from "../../components/ui/ModernPagination/ModernPagination";
 import {
   fetchBookCategories,
   bookCategoriesActions,
   type BookCategory,
-  type BookCategoryType,
   type BookSort,
 } from "../../store/bookCategories/bookCategoriesSlice";
 import {
+  booksActions,
   fetchBooks,
-  computeDisplayPrice,
-  hasDiscount,
-  formatPrice,
-  isPercentDiscountType,
+  fetchMyBooks,
   type Book,
   type BookSortBy,
   type BookSortOrder,
   type BooksPagination,
+  type UserBook,
 } from "../../store/books/booksSlice";
-import ModernPagination from "../../components/ui/ModernPagination/ModernPagination";
-
-const booksSliceActions = {
-  setPage: (page: number) => ({ type: "books/setPage", payload: page }),
-  setLimit: (limit: number) => ({ type: "books/setLimit", payload: limit }),
-  resetPage: () => ({ type: "books/resetPage" }),
-};
+import { tokens } from "@/api/tokens";
+import BookCard from "./BookCard";
+import { useReadFree } from "./useReadFree";
+import s from "./BooksPage.module.scss";
 
 const SORT_TO_PARAMS: Record<BookSort, { sortBy: BookSortBy; sortOrder: BookSortOrder }> = {
   newest: { sortBy: "createdAt", sortOrder: "desc" },
@@ -51,131 +34,54 @@ const SORT_TO_PARAMS: Record<BookSort, { sortBy: BookSortBy; sortOrder: BookSort
   priceAsc: { sortBy: "basePrice", sortOrder: "asc" },
   priceDesc: { sortBy: "basePrice", sortOrder: "desc" },
 };
-import s from "./BooksPage.module.scss";
-import { SITE_URL } from "@/lib/siteJsonLd";
-
-const isAbsoluteUrl = (u: string | null | undefined): u is string =>
-  typeof u === "string" &&
-  (u.startsWith("http://") || u.startsWith("https://") || u.startsWith("blob:"));
-
-const SafeBookCover = ({
-  src,
-  alt,
-  className,
-}: {
-  src: string | null | undefined;
-  alt: string;
-  className?: string;
-}) => {
-  const [errored, setErrored] = useState(false);
-  if (!isAbsoluteUrl(src) || errored) {
-    return (
-      <div className={className}>
-        <BookOutlined />
-        <span>BOOK</span>
-      </div>
-    );
-  }
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setErrored(true)}
-    />
-  );
-};
 
 const BooksPage = () => {
   const dispatch = useDispatch<any>();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const categories = useSelector(
-    (state: any) => (state.bookCategories?.items ?? []) as BookCategory[]
-  );
-  const catLoading = useSelector(
-    (state: any) => (state.bookCategories?.loading ?? false) as boolean
-  );
-  const search = useSelector(
-    (state: any) => (state.bookCategories?.search ?? "") as string
-  );
-  const selectedType = useSelector(
-    (state: any) =>
-      (state.bookCategories?.selectedType ?? "ALL") as
-        | BookCategoryType
-        | "ALL"
-  );
+  const categories = useSelector((state: any) => state.bookCategories.items as BookCategory[]);
+  const search = useSelector((state: any) => state.bookCategories.search as string);
   const selectedCategoryId = useSelector(
-    (state: any) =>
-      (state.bookCategories?.selectedCategoryId ?? null) as number | null
+    (state: any) => state.bookCategories.selectedCategoryId as number | null
   );
-  const sort = useSelector(
-    (state: any) => (state.bookCategories?.sort ?? "newest") as BookSort
-  );
-  const hasDiscountFilter = useSelector(
-    (state: any) => (state.bookCategories?.hasDiscount ?? false) as boolean
-  );
-  const freeOnly = useSelector(
-    (state: any) => (state.bookCategories?.freeOnly ?? false) as boolean
-  );
+  const sort = useSelector((state: any) => state.bookCategories.sort as BookSort);
+  const hasDiscountFilter = useSelector((state: any) => state.bookCategories.hasDiscount as boolean);
+  const freeOnly = useSelector((state: any) => state.bookCategories.freeOnly as boolean);
 
-  const books = useSelector(
-    (state: any) => (state.books?.items ?? []) as Book[]
-  );
-  const booksLoading = useSelector(
-    (state: any) => (state.books?.loading ?? false) as boolean
-  );
-  const booksError = useSelector(
-    (state: any) => (state.books?.error ?? "") as string
-  );
-  const booksPagination = useSelector(
-    (state: any) =>
-      (state.books?.pagination ?? {
-        page: 1,
-        limit: 12,
-        total: 0,
-        totalPages: 1,
-      }) as BooksPagination
-  );
+  const books = useSelector((state: any) => state.books.items as Book[]);
+  const booksLoading = useSelector((state: any) => state.books.loading as boolean);
+  const booksError = useSelector((state: any) => state.books.error as string);
+  const booksPagination = useSelector((state: any) => state.books.pagination as BooksPagination);
+  const myBooks = useSelector((state: any) => state.books.myBooks as UserBook[]);
 
   const lang = useSelector((state: any) => state.lang.lang);
-  const pick = <T,>(uz: T, ru: T): T => (lang === "ru" ? ru : uz);
   const t = (uz: string, ru: string, en: string): string =>
     lang === "ru" ? ru : lang === "en" ? en : uz;
 
-  // Load categories (filtered by type & search for the sidebar)
+  const { readFree, opening } = useReadFree((text) => messageApi.error(text));
+
+  // Price filters are noise while every book is free: they appear with the first paid book.
+  const [hasPaid, setHasPaid] = useState(false);
   useEffect(() => {
-    dispatch(
-      fetchBookCategories({
-        search: search || undefined,
-        categoryType: selectedType !== "ALL" ? selectedType : undefined,
-      })
-    );
-  }, [dispatch, search, selectedType]);
+    if (books.some((b) => b.basePrice > 0)) setHasPaid(true);
+  }, [books]);
+
+  useEffect(() => {
+    dispatch(fetchBookCategories(undefined));
+    if (tokens.access) dispatch(fetchMyBooks());
+  }, [dispatch]);
 
   // Reset to page 1 when filters change
   useEffect(() => {
-    dispatch(booksSliceActions.resetPage());
-  }, [
-    dispatch,
-    selectedCategoryId,
-    search,
-    selectedType,
-    sort,
-    hasDiscountFilter,
-    freeOnly,
-  ]);
+    dispatch(booksActions.resetPage());
+  }, [dispatch, selectedCategoryId, search, sort, hasDiscountFilter, freeOnly]);
 
-  // Load books (filtered by type, category, search, sort, discount, free, page)
   useEffect(() => {
-    const sortParams = SORT_TO_PARAMS[sort];
     dispatch(
       fetchBooks({
         categoryId: selectedCategoryId ?? undefined,
         search: search || undefined,
-        categoryType: selectedType !== "ALL" ? selectedType : undefined,
-        sortBy: sortParams.sortBy,
-        sortOrder: sortParams.sortOrder,
+        ...SORT_TO_PARAMS[sort],
         hasDiscount: hasDiscountFilter || undefined,
         isFree: freeOnly || undefined,
       })
@@ -184,7 +90,6 @@ const BooksPage = () => {
     dispatch,
     selectedCategoryId,
     search,
-    selectedType,
     sort,
     hasDiscountFilter,
     freeOnly,
@@ -196,338 +101,125 @@ const BooksPage = () => {
     if (booksError) messageApi.error(booksError);
   }, [booksError, messageApi]);
 
-
-  const sectionTitle =
-    selectedType === "KONSPEKT"
-      ? t("Konspektlar", "Конспекты", "Notes")
-      : selectedType === "BOOK"
-        ? t("Kitoblar", "Книги", "Books")
-        : t("Barcha materiallar", "Все материалы", "All materials");
+  const filtered = !!(search || selectedCategoryId || freeOnly || hasDiscountFilter);
+  const chip = (on: boolean) => `${s.chip} ${on ? s.chipOn : ""}`;
 
   return (
     <Container>
-      <Helmet>
-        <title>Pro Football — Kitoblar va Konspektlar</title>
-        <meta
-          name="description"
-          content="Futbol kitoblari, konspektlari va oʻquv materiallari toʻplami."
-        />
-        <link rel="canonical" href={`${SITE_URL}/books`} />
-      </Helmet>
-
       {contextHolder}
-
       <div className={s.wrapper}>
         <header className={s.pageHeader}>
-          <h1 className={s.pageTitle}>
-            {t("Kutubxona", "Библиотека", "Library")}
-          </h1>
+          <div>
+            <h1 className={s.pageTitle}>{t("Kutubxona", "Библиотека", "Library")}</h1>
+            <p className={s.lead}>
+              {t(
+                "Murabbiylar uchun kitoblar. Tanlang va shu yerning oʻzida oʻqing.",
+                "Книги для тренеров. Выбирайте и читайте прямо здесь.",
+                "Books for coaches. Pick one and read it right here."
+              )}
+            </p>
+          </div>
           <div className={s.searchBox}>
             <Search
-              placeholder={t("Izlash…", "Поиск…", "Search…")}
+              placeholder={t("Kitob qidirish", "Поиск книги", "Search books")}
               value={search}
-              onChange={(e: any) =>
-                dispatch(bookCategoriesActions.setSearch(e.target.value))
-              }
+              onChange={(e: any) => dispatch(bookCategoriesActions.setSearch(e.target.value))}
               allowClear
             />
           </div>
         </header>
 
-        {/* ───── Top filter strip ───── */}
-        <div className={s.topBar}>
-          <Segmented
-            value={selectedType}
-            onChange={(v) =>
-              dispatch(
-                bookCategoriesActions.setType(v as BookCategoryType | "ALL")
-              )
-            }
-            options={[
-              {
-                value: "ALL",
-                label: (
-                  <span className={s.segLabel}>
-                    <AppstoreOutlined />
-                    {t("Barchasi", "Все", "All")}
-                  </span>
-                ),
-              },
-              {
-                value: "BOOK",
-                label: (
-                  <span className={s.segLabel}>
-                    <BookOutlined />
-                    {t("Kitoblar", "Книги", "Books")}
-                  </span>
-                ),
-              },
-              {
-                value: "KONSPEKT",
-                label: (
-                  <span className={s.segLabel}>
-                    <FileTextOutlined />
-                    {t("Konspektlar", "Конспекты", "Notes")}
-                  </span>
-                ),
-              },
-            ]}
-            size="large"
-          />
+        {categories.length > 0 && (
+          <div className={s.chips}>
+            {[null, ...categories].map((c) => {
+              const id = c?.id ?? null;
+              return (
+                <button
+                  key={id ?? "all"}
+                  type="button"
+                  aria-pressed={id === selectedCategoryId}
+                  className={chip(id === selectedCategoryId)}
+                  onClick={() => dispatch(bookCategoriesActions.setSelectedCategoryId(id))}
+                >
+                  {c ? (lang === "ru" ? c.titleRu : c.titleUz) : t("Barchasi", "Все", "All")}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-        <div className={s.filterRow}>
-          <div className={s.filterCluster}>
-            <span className={s.clusterLabel}>
-              <SortAscendingOutlined />
-              {t("Saralash", "Сортировка", "Sort")}
-            </span>
+        {hasPaid && (
+          <div className={s.chips}>
             <Select
-              size="middle"
               value={sort}
-              onChange={(v) =>
-                dispatch(bookCategoriesActions.setSort(v as BookSort))
-              }
+              className={s.sort}
+              onChange={(v) => dispatch(bookCategoriesActions.setSort(v as BookSort))}
               options={[
-                {
-                  value: "newest",
-                  label: t("Yangilari oldin", "Новые сначала", "Newest first"),
-                },
-                {
-                  value: "oldest",
-                  label: t("Eskilari oldin", "Старые сначала", "Oldest first"),
-                },
-                {
-                  value: "priceAsc",
-                  label: t(
-                    "Arzondan qimmatga",
-                    "Сначала дешёвые",
-                    "Price: low to high"
-                  ),
-                },
-                {
-                  value: "priceDesc",
-                  label: t(
-                    "Qimmatdan arzonga",
-                    "Сначала дорогие",
-                    "Price: high to low"
-                  ),
-                },
+                { value: "newest", label: t("Yangilari oldin", "Сначала новые", "Newest first") },
+                { value: "oldest", label: t("Eskilari oldin", "Сначала старые", "Oldest first") },
+                { value: "priceAsc", label: t("Arzondan qimmatga", "Сначала дешёвые", "Price: low to high") },
+                { value: "priceDesc", label: t("Qimmatdan arzonga", "Сначала дорогие", "Price: high to low") },
               ]}
-              className={s.sortSelect}
-              variant="borderless"
+            />
+            <button
+              type="button"
+              aria-pressed={hasDiscountFilter}
+              className={chip(hasDiscountFilter)}
+              onClick={() => dispatch(bookCategoriesActions.setHasDiscount(!hasDiscountFilter))}
+            >
+              {t("Chegirmali", "Со скидкой", "On sale")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={freeOnly}
+              className={chip(freeOnly)}
+              onClick={() => dispatch(bookCategoriesActions.setFreeOnly(!freeOnly))}
+            >
+              {t("Bepul", "Бесплатные", "Free")}
+            </button>
+          </div>
+        )}
+
+        {booksLoading && books.length === 0 ? (
+          <div className={s.loader}>
+            <Spin size="large" />
+          </div>
+        ) : books.length === 0 ? (
+          <Empty
+            className={s.empty}
+            description={
+              filtered
+                ? t("Bu so‘rov bo‘yicha hech narsa topilmadi", "По этому запросу ничего не найдено", "Nothing matches this search")
+                : t("Kitoblar tez orada qo‘shiladi", "Книги скоро появятся", "Books are coming soon")
+            }
+          />
+        ) : (
+          <div className={s.grid}>
+            {books.map((book) => (
+              <BookCard
+                key={book.id}
+                book={book}
+                lang={lang}
+                mine={myBooks.find((ub) => ub.bookId === book.id)}
+                busy={opening}
+                onReadFree={readFree}
+              />
+            ))}
+          </div>
+        )}
+
+        {booksPagination.totalPages > 1 && (
+          <div className={s.paginationWrap}>
+            <ModernPagination
+              page={booksPagination.page}
+              pageSize={booksPagination.limit}
+              total={booksPagination.total}
+              onChange={(p) => dispatch(booksActions.setPage(p))}
+              onPageSizeChange={(size) => dispatch(booksActions.setLimit(size))}
+              pageSizeOptions={[8, 12, 24, 48]}
             />
           </div>
-
-          <span className={s.filterDivider} />
-
-          <div className={s.filterCluster}>
-            <span className={s.clusterLabel}>
-              {t("Filtrlar", "Фильтры", "Filters")}
-            </span>
-
-            <button
-              type="button"
-              className={`${s.filterChip} ${hasDiscountFilter ? s.filterChipDiscount : ""}`}
-              onClick={() =>
-                dispatch(
-                  bookCategoriesActions.setHasDiscount(!hasDiscountFilter)
-                )
-              }
-            >
-              <span className={s.chipIcon}>
-                <ThunderboltFilled />
-              </span>
-              <span className={s.chipText}>
-                {t("Chegirmali", "Со скидкой", "On sale")}
-              </span>
-              {hasDiscountFilter && <span className={s.chipDot} />}
-            </button>
-
-            <button
-              type="button"
-              className={`${s.filterChip} ${freeOnly ? s.filterChipFree : ""}`}
-              onClick={() =>
-                dispatch(bookCategoriesActions.setFreeOnly(!freeOnly))
-              }
-            >
-              <span className={s.chipIcon}>
-                <TagOutlined />
-              </span>
-              <span className={s.chipText}>
-                {t("Bepul", "Бесплатные", "Free")}
-              </span>
-              {freeOnly && <span className={s.chipDot} />}
-            </button>
-          </div>
-
-          {(hasDiscountFilter || freeOnly || sort !== "newest") && (
-            <button
-              type="button"
-              className={s.resetBtn}
-              onClick={() => {
-                dispatch(bookCategoriesActions.setSort("newest"));
-                dispatch(bookCategoriesActions.setHasDiscount(false));
-                dispatch(bookCategoriesActions.setFreeOnly(false));
-              }}
-            >
-              {t("Tozalash", "Сбросить", "Reset")}
-            </button>
-          )}
-          </div>
-        </div>
-
-        {/* ───── 2-column layout: sidebar + grid ───── */}
-        <div className={s.layout}>
-          {/* Categories sidebar */}
-          <aside className={s.sidebar}>
-            <div className={s.sidebarTitle}>
-              {t("Kategoriyalar", "Категории", "Categories")}
-            </div>
-            <ul className={s.catList}>
-              <li>
-                <button
-                  type="button"
-                  className={`${s.catItem} ${selectedCategoryId === null ? s.catActive : ""}`}
-                  onClick={() =>
-                    dispatch(
-                      bookCategoriesActions.setSelectedCategoryId(null)
-                    )
-                  }
-                >
-                  {t("Barchasi", "Все", "All")}
-                </button>
-              </li>
-              {catLoading && categories.length === 0 ? (
-                <li>
-                  <div className={s.catSkeleton} />
-                  <div className={s.catSkeleton} />
-                  <div className={s.catSkeleton} />
-                </li>
-              ) : (
-                categories.map((c) => {
-                  const active = c.id === selectedCategoryId;
-                  return (
-                    <li key={c.id}>
-                      <button
-                        type="button"
-                        className={`${s.catItem} ${active ? s.catActive : ""}`}
-                        onClick={() =>
-                          dispatch(
-                            bookCategoriesActions.setSelectedCategoryId(c.id)
-                          )
-                        }
-                      >
-                        {pick(c.titleUz, c.titleRu)}
-                      </button>
-                    </li>
-                  );
-                })
-              )}
-            </ul>
-          </aside>
-
-          {/* Books grid */}
-          <section className={s.main}>
-            <h2 className={s.mainTitle}>{sectionTitle}</h2>
-
-            {booksLoading && books.length === 0 ? (
-              <div className={s.loader}>
-                <Spin size="large" />
-              </div>
-            ) : books.length === 0 ? (
-              <Empty
-                className={s.empty}
-                description={
-                  search || selectedCategoryId || freeOnly || hasDiscountFilter
-                    ? t("Bu so‘rov bo‘yicha hech narsa topilmadi", "По этому запросу ничего не найдено", "Nothing matches this search")
-                    : t("Kitoblar tez orada qo‘shiladi", "Книги скоро появятся", "Books are coming soon")
-                }
-              />
-            ) : (
-              <div className={s.grid}>
-                {books.map((book) => {
-                  const price = computeDisplayPrice(book);
-                  const discounted = hasDiscount(book);
-                  const titleText = pick(book.titleUz, book.titleRu);
-                  return (
-                    <article key={book.id} className={s.card}>
-                      <Link to={`/books/${book.id}`} className={s.cover}>
-                        <SafeBookCover
-                          src={book.coverImageUrl}
-                          alt={titleText}
-                          className={s.coverFallback}
-                        />
-                        {discounted && (
-                          <span className={s.discountBadge}>
-                            {isPercentDiscountType(book.discountType)
-                              ? `-${book.discountPercent}%`
-                              : t("Chegirma", "Скидка", "Sale")}
-                          </span>
-                        )}
-                        {book.bookCategory?.categoryType === "KONSPEKT" && (
-                          <span className={s.kindBadge}>
-                            {t("Konspekt", "Конспект", "Notes")}
-                          </span>
-                        )}
-                      </Link>
-
-                      <div className={s.cardBody}>
-                        <div className={s.cardHead}>
-                          <Link
-                            to={`/books/${book.id}`}
-                            className={s.cardTitle}
-                          >
-                            {titleText}
-                          </Link>
-                          <button
-                            type="button"
-                            className={s.heartBtn}
-                            aria-label="Favorite"
-                          >
-                            <HeartOutlined />
-                          </button>
-                        </div>
-
-                        <div className={s.priceRow}>
-                          {discounted && (
-                            <span className={s.priceOld}>
-                              {formatPrice(book.basePrice, lang)}
-                            </span>
-                          )}
-                          <span className={s.priceNow}>
-                            {formatPrice(price, lang)}
-                          </span>
-                        </div>
-
-                        <button type="button" className={s.buyBtn}>
-                          <ShoppingCartOutlined />
-                          {t("Sotib olish", "Купить", "Buy")}
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-
-            {booksPagination.total > 0 && (
-              <div className={s.paginationWrap}>
-                <ModernPagination
-                  page={booksPagination.page}
-                  pageSize={booksPagination.limit}
-                  total={booksPagination.total}
-                  onChange={(p) =>
-                    dispatch(booksSliceActions.setPage(p))
-                  }
-                  onPageSizeChange={(size) =>
-                    dispatch(booksSliceActions.setLimit(size))
-                  }
-                  pageSizeOptions={[8, 12, 24, 48]}
-                />
-              </div>
-            )}
-          </section>
-        </div>
+        )}
       </div>
     </Container>
   );

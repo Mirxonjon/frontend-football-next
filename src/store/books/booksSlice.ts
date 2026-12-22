@@ -34,6 +34,16 @@ export type Book = {
   descriptionUz: string;
   descriptionRu: string;
   tacticHintImg: string | null;
+  author?: string | null;
+  seriesUz?: string | null;
+  seriesRu?: string | null;
+  insideUz?: string | null;
+  insideRu?: string | null;
+  totalPages?: number | null;
+  fileLang?: "uz" | "ru" | "en" | null;
+  /** the same book in a second language */
+  altFileLang?: "uz" | "ru" | "en" | null;
+  altTotalPages?: number | null;
   createdAt: string;
   updatedAt: string;
   bookCategory?: BookCategory;
@@ -164,6 +174,8 @@ export type UserBook = {
   transactionId: number | null;
   acquiredAt: string;
   isActive: boolean;
+  lastPageRead?: number;
+  altLastPage?: number;
   book: Book;
   createdAt: string;
   updatedAt: string;
