@@ -14,8 +14,11 @@ export default function PFRoot() {
     initKV()
       .catch(() => { /* kv falls back to localStorage on its own */ })
       .then(() => import('./telegram').then((m) => m.initTelegram()))
-      .then(() => import('./boot'))
-      .then(({ start }) => { const A = start(); if (alive) setApp(() => A) })
+      // a coach's link opened by a parent shows the parent's page: no coach app, no account
+      .then(async () => ((await import('./telegram')).parentCode() !== null
+        ? (await import('./components/ParentPage')).default
+        : (await import('./boot')).start()))
+      .then((A) => { if (alive) setApp(() => A) })
     // phones may kill a hidden page: write queued saves to the device now
     const onHide = () => { if (document.visibilityState === 'hidden') void kvFlush() }
     document.addEventListener('visibilitychange', onHide)

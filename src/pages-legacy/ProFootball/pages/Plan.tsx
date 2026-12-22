@@ -5,6 +5,7 @@ import { update, useData, usePrefs, setPrefs, takeIntent } from '../store'
 import { DrillPitch } from '../components/AnimatedPitch'
 import { Modal, ConfirmButton } from '../components/Modal'
 import { SessionForm } from './SessionForm'
+import { PlanBuilder } from '../components/PlanBuilder'
 import { DrillDetail } from '../components/DrillDetail'
 import { AccessChip, PaywallModal } from '../premium/Locked'
 import { hasPremium, isLocked, useAccess } from '../premium/access'
@@ -38,6 +39,7 @@ export function Plan() {
   const [detail, setDetail] = useState<Drill | null>(null)
   const [running, setRunning] = useState(false)
   const [tplOpen, setTplOpen] = useState(() => takeIntent('templates'))
+  const [building, setBuilding] = useState(() => takeIntent('builder'))
   const [tpl, setTpl] = useState<Template | null>(null)
   const access = useAccess()
   const paid = !hasPremium(access)
@@ -68,6 +70,7 @@ export function Plan() {
     <div className="head">
       <div><h1>{t('plan')}</h1><p className="sub">{t('planSub')}</p></div>
       <div className="row">
+        <button className="btn ghost" onClick={() => setBuilding(true)}><Ic n="bulb" />{t('blTitle')}</button>
         <button className="btn ghost" onClick={() => setTplOpen(true)}><Ic n="plan" />{t('fromTemplate')}</button>
         <button className="btn" onClick={() => setForm('new')}>+ {t('newS')}</button>
       </div>
@@ -98,6 +101,7 @@ export function Plan() {
           <div className="row"><button className="btn ghost" onClick={() => setTplOpen(false)}>{t('close')}</button></div>
         </Modal>
       )}
+      {building && <PlanBuilder onClose={() => setBuilding(false)} />}
       {tpl && <SessionForm template={tpl} onClose={() => setTpl(null)} />}
     </>
   )
@@ -107,7 +111,8 @@ export function Plan() {
       {head}
       <div className="panel">
         <EmptyState icon="plan" title={t('esPlanT')} text={t('noPlanYet')}>
-          <button className="btn" onClick={() => setTplOpen(true)}><Ic n="plan" />{t('fromTemplate')}</button>
+          <button className="btn" onClick={() => setBuilding(true)}><Ic n="bulb" />{t('blTitle')}</button>
+          <button className="btn ghost" onClick={() => setTplOpen(true)}><Ic n="plan" />{t('fromTemplate')}</button>
           <button className="btn ghost" onClick={() => setForm('new')}>+ {t('newS')}</button>
           {/* the sample replaces everything (and syncs), so it is offered only to a coach with no data yet, and asks first */}
           {isBlank(data) && <ConfirmButton label={t('loadSample')} confirmLabel={t('loadSampleYes')} onConfirm={() => update((d) => (isBlank(d) ? sampleData() : d))} />}

@@ -53,7 +53,7 @@ export const useData = () => useSyncExternalStore(subscribe, getData)
 
 /* ---------- per-device preferences ---------- */
 export type Tab = 'home' | 'plan' | 'drills' | 'team' | 'cal' | 'know' | 'me'
-export interface Prefs { lang: Lang; tab: Tab; selected: string | null; theme?: 'light' | 'dark'; teamGroup?: string; teamView?: 'att' | 'log' | 'dev'; seasonStart?: 1 | 9; meView?: 'anim' | 'mine' | 'fav' | 'sess' | 'team'; cab?: boolean }
+export interface Prefs { lang: Lang; tab: Tab; selected: string | null; theme?: 'light' | 'dark'; teamGroup?: string; teamView?: 'att' | 'log' | 'dev' | 'games' | 'fees'; match?: string | null; seasonStart?: 1 | 9; meView?: 'anim' | 'mine' | 'fav' | 'sess' | 'team'; cab?: boolean }
 let prefs: Prefs = { lang: 'uz', tab: 'home', selected: null, ...(read<Prefs>(PREFS_KEY) ?? {}) }
 const prefListeners = new Set<() => void>()
 export const getPrefs = () => prefs
@@ -68,7 +68,7 @@ export const usePrefs = () =>
   useSyncExternalStore((l) => { prefListeners.add(l); return () => prefListeners.delete(l) }, () => prefs)
 
 /** One-shot request from the home screen, read once by the page it opens (e.g. open the ready-plan list). */
-type Intent = 'templates' | 'board' | 'account'
+type Intent = 'templates' | 'builder' | 'board' | 'account'
 let intent: Intent | null = null
 export const setIntent = (i: Intent | null) => { intent = i }
 /** Take the request if it is the one this page handles (another page's request stays for it). */

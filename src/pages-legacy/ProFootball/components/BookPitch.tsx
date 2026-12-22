@@ -370,7 +370,7 @@ function trim(pts: Pt[], by: number): Pt[] {
 }
 
 /** a name short enough to sit under a player: the surname, or the first word, cut at 12 letters */
-const shortName = (n: string) => { const w = n.trim().split(/\s+/); const s = w.length > 1 ? w[w.length - 1] : w[0]; return s.length > 12 ? s.slice(0, 11) + '…' : s }
+export const shortName = (n: string) => { const w = n.trim().split(/\s+/); const s = w.length > 1 ? w[w.length - 1] : w[0]; return s.length > 12 ? s.slice(0, 11) + '…' : s }
 
 export function playerDot(t: Team, at: Pt, l: string | undefined, k: string, size = 1, name?: string) {
   const c = TEAM[t]

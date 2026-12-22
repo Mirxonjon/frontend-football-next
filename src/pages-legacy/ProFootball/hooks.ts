@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { usePrefs, useData } from './store'
 import { dict, tr, type Key } from './i18n'
 import { useContent } from './content'
@@ -27,3 +28,16 @@ export function sessionMinutes(s: Session, drills: Drill[]) {
 }
 
 export const PHASE_COLOR: Record<Phase, string> = { warm: 'var(--cone)', main: 'var(--pitch)', cool: 'var(--blue)' }
+
+/** Keeps the phone's screen on while `on` (pitch-side screens). */
+export function useWakeLock(on = true) {
+  useEffect(() => {
+    if (!on) return
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }
+    let lock: { release: () => Promise<void> } | null = null, alive = true
+    const get = () => nav.wakeLock?.request('screen').then((l) => { if (alive) lock = l; else l.release().catch(() => {}) }).catch(() => {}) // a lock that resolves after unmount is released at once
+    const onVis = () => { if (document.visibilityState === 'visible') get() } // the browser drops the lock whenever the page is hidden
+    get(); document.addEventListener('visibilitychange', onVis)
+    return () => { alive = false; document.removeEventListener('visibilitychange', onVis); lock?.release().catch(() => {}) }
+  }, [on])
+}

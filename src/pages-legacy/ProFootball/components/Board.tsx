@@ -9,6 +9,7 @@ import { hasPremium, useAccess } from '../premium/access'
 import { PaywallModal } from '../premium/Locked'
 import type { Key } from '../i18n'
 import { useData } from '../store'
+import { FORMATIONS } from '../match'
 
 /**
  * Tactics board: the coach places players, balls and equipment, then adds steps.
@@ -24,8 +25,6 @@ type Pop = null | 'players' | 'kit' | 'text' | 'field' | 'menu' | 'tools' | 'tea
 const DOCK_POPS = new Set<Pop>(['players', 'kit', 'text', 'field'])
 /** colours a side's team can take */
 const SIDE_TEAMS: [Team, Key][] = [['b', 'bBlue'], ['r', 'bRed'], ['y', 'bYellow'], ['w', 'bWhite'], ['o', 'bOrange'], ['g', 'bGrey']]
-/** team shapes by number of players a side (keeper not counted in the shape) */
-const FORMATIONS: [number, string[]][] = [[11, ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '3-4-3', '5-3-2']], [9, ['3-3-2', '3-2-3', '2-4-2']], [7, ['2-3-1', '3-2-1', '2-1-2-1']], [5, ['1-2-1', '2-2']]]
 type Hit = { kind: 'p'; id: string } | { kind: 'b'; i: number } | { kind: 'i'; i: number }
 
 /** the smallest shirt number (1, 2, …) no player of `team` wears yet */

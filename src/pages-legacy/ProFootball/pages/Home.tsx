@@ -10,6 +10,8 @@ import { dict } from '../i18n'
 import { firstName, useProfile } from '../profile'
 import { CoachAvatar } from '../components/ProfileForm'
 import { Ic } from '../components/Icon'
+import { isLive, openMatch } from '../components/MatchView'
+import { byDate, scoreOf } from '../match'
 
 const DAYS_UZ = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba']
 const DAYS_RU = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']
@@ -46,6 +48,9 @@ export function Home() {
   const sorted = [...data.sessions].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
   const next = sorted.find((s) => s.date >= today)
   const start = monday(now)
+  const matches = [...(data.matches ?? [])].sort(byDate)
+  // the match being played, else the nearest one within a week
+  const game = matches.find(isLive) ?? matches.find((m) => !m.done && m.date >= today && m.date <= iso(addDays(now, 7)))
   const week = Array.from({ length: 7 }, (_, i) => iso(addDays(start, i)))
   const dayOfYear = Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 864e5)
   const tip = KNOWLEDGE.length ? KNOWLEDGE[dayOfYear % KNOWLEDGE.length] : undefined
@@ -108,8 +113,16 @@ export function Home() {
       <div className="hm-grid">
         <div className="hm-col">
           {card}
-          <div className="hm-quick">
+          {game && (
+            <button className="hm-match" onClick={() => openMatch(game)}>
+              <Ic n="ball" />
+              <span><b>{game.group} – {game.rival}</b><small>{isLive(game) ? `${t('mtLive')} · ${scoreOf(game).join(':')}` : `${t('mtMatch')} · ${game.date === today ? t('today') : `${days[weekdayIndex(parse(game.date))]}, ${parse(game.date).getDate()} ${months[parse(game.date).getMonth()]}`}${game.time ? `, ${game.time}` : ''}`}</small></span>
+              <span aria-hidden="true">›</span>
+            </button>
+          )}
+          <div className="hm-quick hm-3">
             <button onClick={() => { setIntent('templates'); setPrefs({ tab: 'plan' }) }}>{I.plan}<span>{t('fromTemplate')}</span></button>
+            <button onClick={() => { setIntent('builder'); setPrefs({ tab: 'plan' }) }}><Ic n="bulb" /><span>{t('blTitle')}</span></button>
             <button onClick={() => setPrefs({ tab: 'team', teamView: 'att', ...(next ? { teamGroup: next.group } : {}) })}>{I.att}<span>{t('attendance')}</span></button>
           </div>
         </div>
@@ -118,11 +131,12 @@ export function Home() {
           <div className="hm-week">
             {week.map((dIso, i) => {
               const list = sorted.filter((s) => s.date === dIso)
+              const g = matches.filter((m) => m.date === dIso)
               const d = parse(dIso)
               return (
-                <button key={dIso} className={dIso === today ? 'on' : ''} aria-label={`${days[i]} ${d.getDate()}${list.length ? ' · ' + list.map((s) => s.goal).join(', ') : ''}`}
-                  onClick={() => (list[0] ? openPlan(list[0].id) : setNewOn(dIso))}>
-                  <span>{days[i]}</span><b>{d.getDate()}</b>{list.length > 0 ? <i /> : <em>+</em>}
+                <button key={dIso} className={dIso === today ? 'on' : ''} aria-label={`${days[i]} ${d.getDate()}${[...list.map((s) => s.goal), ...g.map((m) => `${t('mtMatch')}: ${m.rival}`)].map((x) => ' · ' + x).join('')}`}
+                  onClick={() => (list[0] ? openPlan(list[0].id) : g[0] ? openMatch(g[0]) : setNewOn(dIso))}>
+                  <span>{days[i]}</span><b>{d.getDate()}</b>{list.length + g.length > 0 ? <i /> : <em>+</em>}
                 </button>
               )
             })}

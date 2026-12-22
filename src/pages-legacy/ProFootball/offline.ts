@@ -1,10 +1,11 @@
 /*
- * Offline mode: the service worker (vite-plugin-pwa) keeps the whole app on the device; the coach's
+ * Offline mode: the service worker (public/sw.js) keeps the app's pages and files on the device; the coach's
  * data, the admin's content and the drill details are kept in IndexedDB (kv.ts) and synced when the
  * internet is back. This module only tells the UI whether we are online and whether the app is
  * already stored for offline use.
  */
 import { useSyncExternalStore } from 'react'
+import { TAB_PATH } from './routes'
 
 const READY_KEY = 'pf-offline-ready'
 let online = typeof navigator === 'undefined' ? true : navigator.onLine
@@ -23,10 +24,13 @@ export function markOfflineReady() {
 export function initOffline() {
   window.addEventListener('online', () => { online = true; refresh() })
   window.addEventListener('offline', () => { online = false; refresh() })
-  // a service worker that already controls the page means the app is stored
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.ready.then(() => { if (navigator.serviceWorker.controller) markOfflineReady() }).catch(() => { /* no SW */ })
-    navigator.serviceWorker.addEventListener?.('controllerchange', () => markOfflineReady())
+  if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => { /* the app works without it, only not offline after a reload */ })
+    navigator.serviceWorker.ready.then((reg) => {
+      const files = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin + '/_next/static/'))
+      reg.active?.postMessage({ keep: [...new Set([location.pathname, ...Object.values(TAB_PATH), ...files])] })
+      markOfflineReady()
+    }).catch(() => { /* no SW */ })
   }
 }
 

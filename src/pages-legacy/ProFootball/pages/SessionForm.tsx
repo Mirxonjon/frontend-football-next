@@ -6,15 +6,15 @@ import { iso, uid } from '../dates'
 import type { Session, Template } from '../types'
 import { allGroups, groupForAges } from '../groups'
 
-export function SessionForm({ session, defaultDate, template, goal: goal0, onClose }: { session?: Session; defaultDate?: string; template?: Template; goal?: string; onClose: () => void }) {
+export function SessionForm({ session, defaultDate, template, goal: goal0, group: group0, notes: notes0, onClose }: { session?: Session; defaultDate?: string; template?: Template; goal?: string; group?: string; notes?: string; onClose: () => void }) {
   const { t, L } = useT()
   const data = useData()
   const [goal, setGoal] = useState(session?.goal ?? goal0 ?? (template ? L(template.title) : ''))
   const [date, setDate] = useState(session?.date ?? defaultDate ?? iso(new Date()))
   const [time, setTime] = useState(session?.time ?? '16:00')
-  const [group, setGroup] = useState(session?.group ?? groupForAges(template?.ages) ?? data.groups[0] ?? 'U12')
+  const [group, setGroup] = useState(session?.group ?? group0 ?? groupForAges(template?.ages) ?? data.groups[0] ?? 'U12')
   const [newGroup, setNewGroup] = useState('')
-  const [notes, setNotes] = useState(session?.notes ?? '')
+  const [notes, setNotes] = useState(session?.notes ?? notes0 ?? '')
   const [tasks, setTasks] = useState(session?.tasks ?? '')
   const [place, setPlace] = useState(session?.place ?? '')
   const [equip, setEquip] = useState(session?.equip ?? '')
@@ -38,7 +38,7 @@ export function SessionForm({ session, defaultDate, template, goal: goal0, onClo
   }
 
   return (
-    <Modal title={session ? t('edit') : template ? `${t('fromTemplate')}: ${L(template.title)}` : t('newS')} onClose={onClose}>
+    <Modal title={session ? t('edit') : template ? `${t(template.id === 'built' ? 'blTitle' : 'fromTemplate')}: ${L(template.title)}` : t('newS')} onClose={onClose}>
       <form className="form" onSubmit={submit}>
         <label className="full">{t('goal')}<input id="fs-goal" value={goal} onChange={(e) => setGoal(e.target.value)} required autoFocus /></label>
         <label>{t('date')}<input id="fs-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>

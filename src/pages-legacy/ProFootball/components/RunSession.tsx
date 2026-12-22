@@ -1,7 +1,7 @@
 import { useBackClose } from '../back'
 import { useEffect, useRef, useState } from 'react'
 import { DrillViews } from './AnimatedPitch'
-import { useT, useDrills, PHASE_COLOR } from '../hooks'
+import { useT, useDrills, useWakeLock, PHASE_COLOR } from '../hooks'
 import { PHASES, type Phase, type Session } from '../types'
 
 /** Whole seconds left until `endAt` (ms), never negative. */
@@ -20,14 +20,7 @@ export function RunSession({ session, onClose }: { session: Session; onClose: ()
   const [finished, setFinished] = useState(false)
   const endAt = useRef(0)
 
-  useEffect(() => {
-    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }
-    let lock: { release: () => Promise<void> } | null = null, alive = true
-    const get = () => nav.wakeLock?.request('screen').then((l) => { if (alive) lock = l; else l.release().catch(() => {}) }).catch(() => {}) // a lock that resolves after unmount is released at once
-    const onVis = () => { if (document.visibilityState === 'visible') get() } // the browser drops the lock whenever the page is hidden
-    get(); document.addEventListener('visibilitychange', onVis)
-    return () => { alive = false; document.removeEventListener('visibilitychange', onVis); lock?.release().catch(() => {}) }
-  }, [])
+  useWakeLock()
 
   // count down against a wall-clock deadline so throttled or late ticks don't drift
   useEffect(() => {
