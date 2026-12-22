@@ -764,7 +764,7 @@ const UserPage = () => {
                   "Subscribe to unlock full access"
                 )}
               </div>
-              <Link to="/subscriptions" className={s.subSubscribeBtn}>
+              <Link to="/plans" className={s.subSubscribeBtn}>
                 {t("Tarif tanlash", "Выбрать тариф", "Choose a plan")}
               </Link>
             </div>

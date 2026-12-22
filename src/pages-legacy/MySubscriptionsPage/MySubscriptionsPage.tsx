@@ -177,8 +177,16 @@ const MySubscriptionsPage = () => {
         ) : totalCount === 0 ? (
           <Empty
             style={{ padding: "64px 0" }}
-            description={t("Obunalar yoʻq", "Подписок нет", "No subscriptions")}
-          />
+            description={t(
+              "Sizda hali obuna yoʻq",
+              "У вас пока нет подписки",
+              "You have no subscription yet"
+            )}
+          >
+            <Link to="/plans" className={s.plansBtn}>
+              {t("Tariflarni koʻrish", "Посмотреть тарифы", "See the plans")}
+            </Link>
+          </Empty>
         ) : (
           <>
             {active.length > 0 && (

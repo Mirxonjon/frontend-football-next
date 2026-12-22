@@ -18,7 +18,7 @@ const PaywallOverlay = ({
   title = "Bu kontentni ochish uchun obuna oling",
   description = "Pro obuna bilan barcha masterklasslar va darslarga toʻliq kirish.",
   ctaLabel = "Obunalar boʻlimiga oʻtish",
-  ctaHref = "/subscriptions",
+  ctaHref = "/plans",
   hasFreePreview,
   variant = "block",
   className,

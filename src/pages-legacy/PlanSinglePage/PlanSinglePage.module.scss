@@ -144,7 +144,7 @@ $brand-deep: #15803d;
   color: #4b5563;
   line-height: 1.5;
 
-  .anticon {
+  :global(.anticon) {
     color: $brand;
     font-size: 16px;
     flex-shrink: 0;
@@ -160,7 +160,7 @@ $brand-deep: #15803d;
   font-weight: 700;
   color: $brand-deep;
 
-  .anticon {
+  > :global(.anticon) {
     color: #d97706;
   }
 }

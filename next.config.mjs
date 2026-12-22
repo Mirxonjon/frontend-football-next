@@ -117,6 +117,10 @@ const nextConfig = {
       },
     ];
   },
+  // the plans page used to be linked as /subscriptions
+  async redirects() {
+    return [{ source: "/subscriptions", destination: "/plans", permanent: true }];
+  },
   productionBrowserSourceMaps: false,
   compress: true,
 };
