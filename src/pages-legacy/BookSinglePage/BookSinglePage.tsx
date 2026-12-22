@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, useParams, Link } from "@/lib/router-compat";
+import { useParams, Link } from "@/lib/router-compat";
 import { Spin, message } from "antd";
 import {
   ArrowLeftOutlined,
@@ -11,7 +11,6 @@ import {
   HeartOutlined,
   HeartFilled,
   ShoppingCartOutlined,
-  StarFilled,
   ReadOutlined,
   LockOutlined,
   ThunderboltFilled,
@@ -22,12 +21,10 @@ import {
 
 import Container from "../../components/ui/Container/Container";
 import NotFound from "../../components/ui/404/404";
-import { Helmet } from "@/lib/helmet-compat";
 import {
   fetchBookById,
   fetchBooks,
   fetchMyBooks,
-  purchaseBook,
   computeDisplayPrice,
   hasDiscount,
   formatPrice,
@@ -35,7 +32,8 @@ import {
   type Book,
 } from "../../store/books/booksSlice";
 import PurchaseModal from "../../components/ui/PurchaseModal/PurchaseModal";
-import { tokens } from "@/api/tokens";
+import { useReadFree } from "../BooksPage/useReadFree";
+import { editionsOf, insideItems } from "../BooksPage/bookFacts";
 import { BOOKS_ENABLED } from "@/lib/features";
 import s from "./BookSinglePage.module.scss";
 
@@ -47,8 +45,10 @@ const formatDate = (iso: string, lang: string): string => {
   if (!iso) return "—";
   try {
     const d = new Date(iso);
+    // browsers have no Uzbek month names ("2026 M12 22")
+    if (lang === "uz") return d.toLocaleDateString("ru-RU");
     return d.toLocaleDateString(
-      lang === "ru" ? "ru-RU" : lang === "en" ? "en-US" : "uz-UZ",
+      lang === "ru" ? "ru-RU" : "en-US",
       {
         day: "2-digit",
         month: "long",
@@ -107,8 +107,7 @@ const BookSinglePage = () => {
   const lang = useSelector((state: any) => state.lang.lang);
 
   const [purchaseOpen, setPurchaseOpen] = useState(false);
-  const [opening, setOpening] = useState(false);
-  const navigate = useNavigate();
+  const { readFree, opening } = useReadFree((text) => messageApi.error(text));
 
   const pick = <T,>(uz: T, ru: T): T => (lang === "ru" ? ru : uz);
   const t = (uz: string, ru: string, en: string): string =>
@@ -187,37 +186,17 @@ const BookSinglePage = () => {
 
   const title = pick(book.titleUz, book.titleRu);
   const description = pick(book.descriptionUz, book.descriptionRu);
+  const series = pick(book.seriesUz, book.seriesRu);
+  const editions = editionsOf(book, lang);
+  const facts = editions.map((e) => e.facts).filter(Boolean).join("; ");
+  const inside = insideItems(book, lang);
   const isKonspekt = book.bookCategory?.categoryType === "KONSPEKT";
   const price = computeDisplayPrice(book);
   const discounted = hasDiscount(book);
   const mainImage = gallery[activeImageIdx] ?? null;
 
-  // Free books open at once: the first tap also puts the book on the coach's shelf.
-  const readFree = async () => {
-    if (!tokens.access) {
-      navigate(`/login?next=${encodeURIComponent(`/books/${book.id}`)}`);
-      return;
-    }
-    setOpening(true);
-    try {
-      await dispatch(purchaseBook({ bookId: book.id })).unwrap();
-    } catch (err: any) {
-      if (err?.code !== 409) {
-        messageApi.error(err?.message || "Xatolik");
-        setOpening(false);
-        return;
-      }
-    }
-    navigate(`/me/books/${book.id}/read`);
-  };
-
   return (
     <Container>
-      <Helmet>
-        <title>{`${title} — Pro Football`}</title>
-        <meta name="description" content={description} />
-      </Helmet>
-
       {contextHolder}
 
       <div className={s.wrapper}>
@@ -297,12 +276,13 @@ const BookSinglePage = () => {
           <div className={s.info}>
             <h1 className={s.title}>{title}</h1>
 
-            <div className={s.rating}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <StarFilled key={n} className={s.starOn} />
-              ))}
-              <span className={s.ratingText}>5.0</span>
-            </div>
+            {(series || book.author || facts) && (
+              <div className={s.byline}>
+                {series && <strong>{series}</strong>}
+                {book.author && <span>{book.author}</span>}
+                {facts && <span>{facts}</span>}
+              </div>
+            )}
 
             <div className={`${s.priceBlock} ${discounted ? s.priceBlockDiscount : ""}`}>
               {discounted && (
@@ -342,10 +322,12 @@ const BookSinglePage = () => {
             <div className={s.actions}>
               {ownedBookIds[book.id] ? (
                 <>
-                  <Link to={`/me/books/${book.id}/read`} className={s.buyBtn}>
-                    <ReadOutlined />
-                    {t("Oʻqish", "Читать", "Read")}
-                  </Link>
+                  {editions.map((e) => (
+                    <Link key={e.query} to={`/me/books/${book.id}/read${e.query}`} className={s.buyBtn}>
+                      <ReadOutlined />
+                      {e.read}
+                    </Link>
+                  ))}
                   <Link
                     to={`/me/books/${book.id}/ai-chat`}
                     className={`${s.buyBtn} ${s.aiChatBtn}`}
@@ -358,24 +340,23 @@ const BookSinglePage = () => {
                     )}
                   </Link>
                 </>
+              ) : price <= 0 ? (
+                editions.map((e) => (
+                  <button
+                    key={e.query}
+                    type="button"
+                    className={s.buyBtn}
+                    disabled={opening}
+                    onClick={() => readFree(book.id, e.query)}
+                  >
+                    <ReadOutlined />
+                    {e.read}
+                  </button>
+                ))
               ) : (
-                <button
-                  type="button"
-                  className={s.buyBtn}
-                  disabled={opening}
-                  onClick={() => (price <= 0 ? readFree() : setPurchaseOpen(true))}
-                >
-                  {price <= 0 ? (
-                    <>
-                      <ReadOutlined />
-                      {t("Oʻqish", "Читать", "Read")}
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingCartOutlined />
-                      {t("Sotib olish", "Купить", "Buy")}
-                    </>
-                  )}
+                <button type="button" className={s.buyBtn} onClick={() => setPurchaseOpen(true)}>
+                  <ShoppingCartOutlined />
+                  {t("Sotib olish", "Купить", "Buy")}
                 </button>
               )}
             </div>
@@ -394,10 +375,6 @@ const BookSinglePage = () => {
             )}
 
             <dl className={s.meta}>
-              <div className={s.metaRow}>
-                <dt>ID</dt>
-                <dd>#{book.id}</dd>
-              </div>
               {book.bookCategory && (
                 <div className={s.metaRow}>
                   <dt>{t("Kategoriya", "Категория", "Category")}</dt>
@@ -417,10 +394,12 @@ const BookSinglePage = () => {
                     : t("Kitob", "Книга", "Book")}
                 </dd>
               </div>
-              <div className={s.metaRow}>
-                <dt>{t("Asosiy narx", "Базовая цена", "Base price")}</dt>
-                <dd>{formatPrice(book.basePrice, lang)}</dd>
-              </div>
+              {book.basePrice > 0 && (
+                <div className={s.metaRow}>
+                  <dt>{t("Asosiy narx", "Базовая цена", "Base price")}</dt>
+                  <dd>{formatPrice(book.basePrice, lang)}</dd>
+                </div>
+              )}
               {book.discountType !== "NONE" && (
                 <div className={s.metaRow}>
                   <dt>{t("Chegirma", "Скидка", "Discount")}</dt>
@@ -451,7 +430,7 @@ const BookSinglePage = () => {
             {description && (
               <section className={s.descCard}>
                 <h3 className={s.descCardTitle}>
-                  {t("Mahsulot tavsifi", "Описание товара", "Description")}
+                  {t("Kitob haqida", "О книге", "About the book")}
                 </h3>
                 {description
                   .split(/\n{2,}/)
@@ -461,6 +440,19 @@ const BookSinglePage = () => {
                       {para}
                     </p>
                   ))}
+              </section>
+            )}
+
+            {inside.length > 0 && (
+              <section className={s.descCard}>
+                <h3 className={s.descCardTitle}>
+                  {t("Ichida nima bor", "Что внутри книги", "What is inside")}
+                </h3>
+                <ul className={s.inside}>
+                  {inside.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
               </section>
             )}
 

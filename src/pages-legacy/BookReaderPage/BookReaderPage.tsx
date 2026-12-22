@@ -10,6 +10,7 @@ import {
   ZoomInOutlined,
   ZoomOutOutlined,
 } from "@ant-design/icons";
+import { useSearchParams } from "next/navigation";
 import { Link, useNavigate, useParams } from "@/lib/router-compat";
 import FT_API from "@/api/api";
 import { tokens } from "@/api/tokens";
@@ -19,9 +20,11 @@ type OpenBook = { titleUz: string; titleRu: string; totalPages: number; lastPage
 
 const ZOOMS = [1, 1.5, 2, 3];
 
-/** Shows a book page by page. Pages come as pictures with the reader's account on them; there is no file to save. */
+/** Shows a book page by page. Pages come as pictures (paid books with the reader's account on them); there is no file to save. */
 const BookReaderPage = () => {
   const id = useParams<{ id: string }>()?.id;
+  // which language edition to read; the book's main one without it
+  const edition = useSearchParams()?.get("lang") ?? undefined;
   const navigate = useNavigate();
   const lang = useSelector((state: any) => state.lang.lang);
   const t = (uz: string, ru: string, en: string): string =>
@@ -42,12 +45,12 @@ const BookReaderPage = () => {
 
   useEffect(() => {
     if (!tokens.access) {
-      navigate(`/login?next=${encodeURIComponent(`/me/books/${id}/read`)}`, { replace: true });
+      navigate(`/login?next=${encodeURIComponent(`/me/books/${id}/read${edition ? `?lang=${edition}` : ""}`)}`, { replace: true });
       return;
     }
     let alive = true;
     setFailed(false);
-    FT_API.get(`/me/books/${id}/read`)
+    FT_API.get(`/me/books/${id}/read`, { params: { lang: edition } })
       .then((res) => {
         if (!alive) return;
         const data: OpenBook = res.data.data;
@@ -64,20 +67,20 @@ const BookReaderPage = () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, attempt]);
+  }, [id, edition, attempt]);
 
   const load = useCallback(
     (n: number) => {
       const map = cache.current;
       if (!map.has(n)) {
-        const blob = FT_API.get(`/me/books/${id}/pages/${n}`, { responseType: "blob" }).then((r) => r.data as Blob);
+        const blob = FT_API.get(`/me/books/${id}/pages/${n}`, { params: { lang: edition }, responseType: "blob" }).then((r) => r.data as Blob);
         blob.catch(() => map.delete(n));
         map.set(n, blob);
         if (map.size > 8) map.delete(map.keys().next().value as number);
       }
       return map.get(n) as Promise<Blob>;
     },
-    [id]
+    [id, edition]
   );
 
   useEffect(() => {
@@ -107,13 +110,13 @@ const BookReaderPage = () => {
     })();
     // remember the place once the coach stays on the page
     const save = window.setTimeout(() => {
-      FT_API.patch(`/me/books/${id}/progress`, { lastPageRead: page }).catch(() => undefined);
+      FT_API.patch(`/me/books/${id}/progress`, { lastPageRead: page, lang: edition }).catch(() => undefined);
     }, 1000);
     return () => {
       alive = false;
       window.clearTimeout(save);
     };
-  }, [page, total, id, load, attempt]);
+  }, [page, total, id, edition, load, attempt]);
 
   const go = useCallback(
     (n: number) => setPage((p) => (total && Number.isFinite(n) ? Math.min(Math.max(Math.round(n), 1), total) : p)),

@@ -255,30 +255,40 @@ $brand-deep: #15803d;
   font-weight: 700;
   line-height: 1.25;
   color: #181818;
-  text-transform: capitalize;
 
   @media (max-width: 600px) {
     font-size: 22px;
   }
 }
 
-.rating {
-  display: inline-flex;
-  align-items: center;
+.byline {
+  display: flex;
+  flex-direction: column;
   gap: 4px;
-  color: #f59e0b;
-  font-size: 14px;
+  color: #52665b;
+  font-size: 15px;
+
+  strong {
+    color: #15803d;
+    font-weight: 600;
+  }
 }
 
-.starOn {
-  font-size: 16px;
-}
+.inside {
+  margin: 0;
+  padding-left: 20px;
+  color: #2b4236;
+  font-size: 15px;
+  line-height: 1.5;
+  list-style: disc;
 
-.ratingText {
-  margin-left: 8px;
-  color: #6b7280;
-  font-weight: 600;
-  font-size: 13px;
+  li {
+    margin: 6px 0;
+  }
+
+  li::marker {
+    color: #15803d;
+  }
 }
 
 .priceBlock {
