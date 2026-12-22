@@ -6,6 +6,7 @@
 import { tr } from './i18n'
 import { getPrefs } from './store'
 
+type Say = 'pdfMaking' | 'mtImgMaking' | 'tgSending'
 /** Drawing scale of the blocks: 1.5 keeps text sharp on A4 and the file small enough to send quickly. */
 const S = 1.5
 
@@ -15,8 +16,8 @@ function status() {
   el.className = 'pdf-status'
   el.setAttribute('role', 'status')
   document.body.appendChild(el)
-  const t = (k: 'pdfMaking' | 'tgSending') => tr(getPrefs().lang, k)
-  return { say: (k: 'pdfMaking' | 'tgSending') => { el.textContent = '⏳ ' + t(k) }, done: () => el.remove() }
+  const t = (k: Say) => tr(getPrefs().lang, k)
+  return { say: (k: Say) => { el.textContent = '⏳ ' + t(k) }, done: () => el.remove() }
 }
 const paint = () => new Promise((ok) => setTimeout(ok, 16)) // a frame for the browser to paint; not rAF, which stops in hidden tabs
 
@@ -26,7 +27,7 @@ export async function sheetToPdf(sheet: HTMLElement, fileName: string, _caption?
   try { await makeAndSave(sheet, fileName, st.say) } finally { st.done() }
 }
 
-async function makeAndSave(sheet: HTMLElement, fileName: string, say: (k: 'pdfMaking' | 'tgSending') => void): Promise<void> {
+async function makeAndSave(sheet: HTMLElement, fileName: string, say: (k: Say) => void): Promise<void> {
   const [{ jsPDF }, { default: html2canvas }] = await Promise.all([import('jspdf'), import('html2canvas')])
   // let the drawings lay out
   await new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 120)))
@@ -83,9 +84,13 @@ async function makeAndSave(sheet: HTMLElement, fileName: string, say: (k: 'pdfMa
       from = to
     }
   }
-  const blob = pdf.output('blob')
-  const file = new File([blob], fileName, { type: 'application/pdf' })
-  // inside Telegram downloads do not work: the PDF goes to the chat with the bot
+  const file = new File([pdf.output('blob')], fileName, { type: 'application/pdf' })
+  await handOver(file, say)
+}
+
+/** Gives the finished file to the coach: Telegram chat, the phone's share sheet, or a download. */
+async function handOver(file: File, say: (k: Say) => void): Promise<void> {
+  // inside Telegram downloads do not work: the file goes to the chat with the bot
   const tg = await import('./telegram')
   if (tg.inTelegram()) say('tgSending')
   if (await tg.sendToChat(file)) return
@@ -93,13 +98,26 @@ async function makeAndSave(sheet: HTMLElement, fileName: string, say: (k: 'pdfMa
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
   if (mobile && nav.canShare?.({ files: [file] })) {
-    try { await nav.share({ files: [file], title: fileName }); return } catch (e) { if ((e as Error).name === 'AbortError') return }
+    try { await nav.share({ files: [file], title: file.name }); return } catch (e) { if ((e as Error).name === 'AbortError') return }
   }
-  const url = URL.createObjectURL(blob)
+  const url = URL.createObjectURL(file)
   const a = document.createElement('a')
-  a.href = url; a.download = fileName
+  a.href = url; a.download = file.name
   document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 30000)
+}
+
+/** The sheet as one picture (PNG), for a chat or a story. */
+export async function sheetToImage(sheet: HTMLElement, fileName: string): Promise<void> {
+  const st = status()
+  st.say('mtImgMaking')
+  try {
+    const { default: html2canvas } = await import('html2canvas')
+    await paint()
+    const canvas = await html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true, ignoreElements: (n) => !document.head.contains(n) && !n.contains(sheet) && !sheet.contains(n) })
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/png'))
+    if (blob) await handOver(new File([blob], fileName, { type: 'image/png' }), st.say)
+  } finally { st.done() }
 }
 
 /** A file name from a title: letters, digits and dashes only. */

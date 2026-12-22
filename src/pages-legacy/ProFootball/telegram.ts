@@ -12,9 +12,11 @@ import { saveLang } from '@/store/slice/lang'
 import { tr } from './i18n'
 import { getPrefs } from './store'
 
+const API = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4021/v1/').replace(/\/+$/, '')
+
 interface TgWebApp {
   initData: string
-  initDataUnsafe: { user?: { id: number; first_name?: string; last_name?: string; username?: string; language_code?: string; allows_write_to_pm?: boolean } }
+  initDataUnsafe: { start_param?: string; user?: { id: number; first_name?: string; last_name?: string; username?: string; language_code?: string; allows_write_to_pm?: boolean } }
   ready(): void
   expand(): void
   setHeaderColor?(c: string): void
@@ -65,6 +67,24 @@ export async function initTelegram(): Promise<void> {
 export const tgName = () => {
   const u = app?.initDataUnsafe.user
   return u ? [u.first_name, u.last_name].filter(Boolean).join(' ') || (u.username ? '@' + u.username : '') : ''
+}
+
+/* ---------- parents ---------- */
+/** Opened by a parent (t.me/<bot>?startapp=p_<code> or =parent): the invitation code, '' without one; null = a coach. */
+export function parentCode(): string | null {
+  const s = app?.initDataUnsafe.start_param
+  return s === 'parent' ? '' : s?.startsWith('p_') ? s.slice(2) : null
+}
+/** A call from the parent's page. Not through FT_API: a parent has no account, and a coach's token must not go along. */
+export async function parentCall<T>(what: 'page' | 'accept' | 'leave', body: object): Promise<T> {
+  const r = await fetch(`${API}/parent/${what}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: app!.initData, ...body }) })
+  if (!r.ok) throw new Error(String(r.status))
+  return (await r.json()).data
+}
+/** Without this permission the bot may not write to someone who has not pressed Start. */
+export async function askToWrite(): Promise<void> {
+  const w = app
+  if (w?.initDataUnsafe.user && !w.initDataUnsafe.user.allows_write_to_pm && w.requestWriteAccess && w.isVersionAtLeast('6.9')) await new Promise<void>((ok) => w.requestWriteAccess!(() => ok()))
 }
 
 /* ---------- sign-in ---------- */
@@ -119,9 +139,7 @@ export async function sendToChat(file: File): Promise<boolean> {
   const pdf = file.type === 'application/pdf', t = (k: Parameters<typeof tr>[1]) => tr(getPrefs().lang, k)
   const msg = { sent: t(pdf ? 'tgPdfSent' : 'tgFileSent'), blocked: t(pdf ? 'tgPdfBlocked' : 'tgFileBlocked'), failed: t(pdf ? 'tgPdfFail' : 'tgFileFail') }
   // opened without pressing Start: ask Telegram for permission to write first
-  if (w.initDataUnsafe.user && !w.initDataUnsafe.user.allows_write_to_pm && w.requestWriteAccess && w.isVersionAtLeast('6.9')) {
-    await new Promise<void>((ok) => w.requestWriteAccess!(() => ok()))
-  }
+  await askToWrite()
   if (!tokens.access) { w.showAlert(msg.failed); return true }
   const form = new FormData()
   form.append('file', file, file.name)

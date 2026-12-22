@@ -8,14 +8,17 @@ import { iso, parse } from '../dates'
 import { attStats, attStatus } from '../attendance'
 import { MARK_AREAS, MARK_LABEL, TESTS, areaAvg, bandOf, cooperGrade, evalsOf, fmt, lastMarked, playerAge, testSeries, trend, type MarkArea, type TestDef } from '../devtests'
 import { NORM_SOURCES, ACADEMY_JUMP_P50, ZONE_LABEL, ageOn, hasNorms, normFor, pctText, percentileOf, valueAt, zoneOf, type Sex } from '../norms'
-import { betterPct, firstLast, marksFirstLast, overall, perSeason, seasonLabel, seasonMonths, seasonOf, seasonRange, seasonsOf, type SeasonStart } from '../progress'
+import { inRange, betterPct, firstLast, marksFirstLast, overall, perSeason, seasonLabel, seasonMonths, seasonOf, seasonRange, seasonsOf, type SeasonStart } from '../progress'
 import { AreaBars, Awards, EvalForm, Goals, Profile, ReportPdf, Stat } from './PlayerCard'
 import { hasPremium, useAccess } from '../premium/access'
+import { ParentLinks } from './ParentSend'
 import { PaywallModal } from '../premium/Locked'
 import { dict } from '../i18n'
-import type { Eval, Player, Text } from '../types'
+import { byDate, playThrough, playerStats, scoreOf } from '../match'
+import { Cards } from './MatchView'
+import type { Eval, Match, Player, Text } from '../types'
 
-type Tab = 'sum' | 'year' | 'tests' | 'marks' | 'att' | 'info'
+type Tab = 'sum' | 'year' | 'tests' | 'marks' | 'att' | 'games' | 'info'
 
 /** Words used only on this page. */
 const W = {
@@ -26,6 +29,7 @@ const W = {
     tests: { uz: 'Testlar', ru: 'Тесты' },
     marks: { uz: 'Baholar', ru: 'Оценки' },
     att: { uz: 'Davomat', ru: 'Посещаемость' },
+    games: { uz: "O'yinlar", ru: 'Матчи' },
     info: { uz: "Ma'lumot", ru: 'Данные' },
   } as Record<Tab, Text>,
   season: { uz: 'Mavsum', ru: 'Сезон' },
@@ -91,7 +95,8 @@ export function PlayerProfile({ player: p, onBack, onEdit }: { player: Player; o
   const start: SeasonStart = prefs.seasonStart ?? 1
   const today = iso(new Date())
   const list = evalsOf(data.evals, p.id)
-  const seasons = seasonsOf(p, list, data.sessions, start, today)
+  const games = (data.matches ?? []).filter((m) => m.done && p.id in playThrough(m).mins).sort(byDate).reverse()
+  const seasons = seasonsOf(p, list, data.sessions, start, today, games.map((m) => m.date))
   const [season, setSeason] = useState(seasonOf(today, start))
   const cur = seasons.includes(season) ? season : seasons[0]
   const range = seasonRange(cur, start)
@@ -175,12 +180,20 @@ export function PlayerProfile({ player: p, onBack, onEdit }: { player: Player; o
       {tab === 'tests' && <TestsTab ctx={ctx} />}
       {tab === 'marks' && <MarksTab ctx={ctx} />}
       {tab === 'att' && <div className="panel pp-panel">{seasonPicker}<AttTab ctx={ctx} seasons={seasons} /></div>}
-      {tab === 'info' && <div className="panel pp-panel pc"><Profile p={p} list={list} /><Goals p={p} /><Awards p={p} /><History list={list} onOpen={setForm} /></div>}
+      {tab === 'games' && (
+        <div className="panel pp-panel">
+          {hasPremium(access) ? <>{seasonPicker}<GamesTab p={p} list={games.filter((m) => inRange(m.date, range))} /></> : <>
+            <p className="muted" style={{ margin: 0 }}><Ic n="lock" /> {t('mtSeasonLock')}</p>
+            <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => setPay(true)}>{t('premiumMore')}</button>
+          </>}
+        </div>
+      )}
+      {tab === 'info' && <div className="panel pp-panel pc"><Profile p={p} list={list} /><ParentLinks player={p} /><Goals p={p} /><Awards p={p} /><History list={list} onOpen={setForm} /></div>}
 
       <p className="muted small-note pp-src">{L(W.sources)}: {lang === 'ru' ? 'тест Купера — FIFA, часть 8.1' : "Kuper testi — FIFA, 8.1-qism"} · {Object.values(NORM_SOURCES).map((s) => <a key={s.id} href={s.url} target="_blank" rel="noreferrer">{L(s.short)}</a>).reduce<React.ReactNode[]>((a, x, i) => (i ? [...a, ' · ', x] : [x]), [])}</p>
 
       {form && <EvalForm player={p} ev={form === 'new' ? undefined : form} onClose={() => setForm(null)} />}
-      {pay && <PaywallModal why="generic" title={t('parentReport')} onClose={() => setPay(false)} />}
+      {pay && <PaywallModal why="generic" title={t(tab === 'games' ? 'mtSeason' : 'parentReport')} onClose={() => setPay(false)} />}
       {pdf && <ReportPdf player={p} onDone={() => setPdf(false)} />}
     </div>
   )
@@ -206,6 +219,32 @@ function ZoneTag({ x, v, date, ctx }: { x: TestDef; v: number; date: string; ctx
   const r = verdict(x, v, date, ctx)
   if (!r) return null
   return <span className={'zt z' + r.zone} title={`${L(r.n.src.short)} · ${r.age} ${lang === 'ru' ? 'лет' : 'yosh'}`}>{L(ZONE_LABEL[r.zone])} · {pctText(r.n.row, r.pct, lang)}</span>
+}
+
+/* ---------- matches of the season ---------- */
+function GamesTab({ p, list }: { p: Player; list: Match[] }) {
+  const { t, lang } = useT()
+  const s = playerStats(list, p.id)
+  if (!list.length) return <p className="muted">{t('mtNoDone')}</p>
+  return (
+    <>
+      <div className="pc-stats">
+        <Stat big={String(s.games)} label={t('mtGames')} /><Stat big={String(s.min)} label={t('mtMins')} /><Stat big={String(s.goals)} label={t('mtGoals')} /><Stat big={String(s.assists)} label={t('mtAssists')} />
+        <Stat big={s.mark?.toFixed(1) ?? '—'} label={`${t('mtMark')} (1–5)`} />
+      </div>
+      <div className="tw">
+        <table className="pp-table">
+          <thead><tr><th>{t('mtMatch')}</th><th className="num">{t('mtScore')}</th><th className="num">{t('mtMins')}</th><th className="num">{t('mtGoals')}</th><th className="num">{t('mtAssists')}</th><th className="num">{t('mtCards')}</th><th className="num">{t('mtMark')}</th></tr></thead>
+          <tbody>
+            {list.map((m) => {
+              const r = playerStats([m], p.id)
+              return <tr key={m.id}><td>{m.rival}<small className="muted"> {dShort(m.date, lang)}</small></td><td className="num">{scoreOf(m).join(':')}</td><td className="num">{r.min}</td><td className="num">{r.goals || '—'}</td><td className="num">{r.assists || '—'}</td><td className="num"><Cards y={r.yellow} r={r.red} /></td><td className="num">{r.mark ?? '—'}</td></tr>
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
 }
 
 /* ---------- overview ---------- */

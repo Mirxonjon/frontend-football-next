@@ -53,6 +53,7 @@ export function PaywallBody({ why }: { why: 'drill' | 'plan' | 'generic' }) {
         <li>{t('pw1')} ({drills.length})</li>
         <li>{t('pw2')}</li>
         <li>{t('pw3')}</li>
+        <li>{t('pw5')}</li>
         <li>{t('pw4')}</li>
       </ul>
       {!email ? (

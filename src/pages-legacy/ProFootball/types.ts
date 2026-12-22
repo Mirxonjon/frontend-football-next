@@ -94,6 +94,59 @@ export interface Session {
   equip?: string
 }
 
+export interface MatchEvent {
+  id: string
+  t: 'goal' | 'against' | 'sub' | 'yellow' | 'red'
+  /** minute of the match */
+  m: number
+  /** scorer, player coming on, or the one shown the card */
+  p?: string
+  /** assist, or player going off */
+  a?: string
+}
+
+/** One match of a group (match.ts has the rules). */
+export interface Match {
+  id: string
+  date: string // YYYY-MM-DD
+  time?: string // HH:MM
+  group: string
+  rival: string
+  place?: string
+  home: boolean
+  kind: 'friendly' | 'league' | 'cup'
+  /** players a side */
+  size: 7 | 8 | 9 | 10 | 11
+  periods: number
+  /** minutes in a period */
+  len: number
+  formation: string
+  /** starting players by place of the formation (0 = keeper) */
+  lineup: (string | null)[]
+  /** players of the group who are not at this match */
+  out?: string[]
+  events: MatchEvent[]
+  /** stopwatch: period (from 0), seconds played in it, and since when it has been running (ms) */
+  clock?: { p: number; sec: number; at?: number }
+  done?: boolean
+  /** minutes the match lasted, when not the full time */
+  end?: number
+  /** score typed in by hand */
+  us?: number
+  them?: number
+  /** minutes corrected by hand, by player */
+  mins?: Record<string, number>
+  /** 1–5 marks, for the coach only */
+  marks?: Record<string, number>
+  notes?: string
+}
+
+export type PayHow = 'cash' | 'card' | 'click' | 'payme'
+/** A line of the fee ledger (ledger.ts has the rules): a monthly fee from some month on, or a payment received. */
+export type LedgerItem =
+  | { id: string; t: 'fee'; /** YYYY-MM */ from: string; group?: string; player?: string; /** so'm; a player's fee without it = as the group */ sum?: number }
+  | { id: string; t: 'pay'; month: string; player: string; group?: string; sum: number; date?: string; how?: PayHow }
+
 export type CoachRole = 'head' | 'assist' | 'gk' | 'fit' | 'youth' | 'other'
 
 /** The coach's own profile (one record, id 'me'); synced like everything else, the photo is a small data URL. */
@@ -128,6 +181,8 @@ export interface AppData {
   seasons?: SeasonPlan[]
   /** player assessments (tests, marks, comments) for the development card */
   evals?: Eval[]
+  matches?: Match[]
+  ledger?: LedgerItem[]
   /** the coach's own profile: an array with one item so it syncs item by item like the rest */
   profile?: CoachProfile[]
 }

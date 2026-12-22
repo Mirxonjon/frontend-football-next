@@ -23,10 +23,11 @@ export function seasonRange(y: number, start: SeasonStart): [from: string, to: s
 export const seasonLabel = (y: number, start: SeasonStart) => (start === 1 ? String(y) : `${y}/${String(y + 1).slice(2)}`)
 
 /** Seasons with any data for this player, newest first; the current season is always there. */
-export function seasonsOf(p: Player, list: Eval[], sessions: Session[], start: SeasonStart, today: string): number[] {
+export function seasonsOf(p: Player, list: Eval[], sessions: Session[], start: SeasonStart, today: string, matchDays: string[] = []): number[] {
   const s = new Set<number>([seasonOf(today, start)])
   for (const e of list) s.add(seasonOf(e.date, start))
   for (const x of sessions) if (p.id in x.att) s.add(seasonOf(x.date, start))
+  for (const d of matchDays) s.add(seasonOf(d, start))
   return [...s].sort((a, b) => b - a)
 }
 

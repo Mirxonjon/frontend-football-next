@@ -5,6 +5,10 @@ import { Modal } from '../components/Modal'
 import { EmptyState, Ic } from '../components/Icon'
 import { PlayerProfile } from '../components/PlayerProfile'
 import { PlayerForm } from '../components/PlayerForm'
+import { MatchView } from '../components/MatchView'
+import { Matches } from './Matches'
+import { Fees } from './Fees'
+import { ParentButton } from '../components/ParentSend'
 import { Avatar } from '../components/Avatar'
 import { TestDay } from '../components/TestDay'
 import { iso, parse, uid, addDays } from '../dates'
@@ -14,7 +18,7 @@ import { TESTS, areaAvg, evalsOf, fmt, lastMarked, testSeries, trend, MARK_AREAS
 import { dict } from '../i18n'
 import type { Player, Session } from '../types'
 
-type View = 'att' | 'log' | 'dev'
+type View = 'att' | 'log' | 'dev' | 'games' | 'fees'
 const WHY: AttStatus[] = ['no', 'ill', 'inj', 'exc']
 
 /** Team: the coach's groups, players, attendance per session, the attendance log and the players' development. */
@@ -34,6 +38,8 @@ export function Team() {
 
   const form = (adding || editing) && <PlayerForm key={editing?.id ?? 'new'} player={editing ?? undefined} group={group} onClose={() => { setAdding(false); setEditing(null) }} />
   if (cardPlayer) return <><PlayerProfile key={cardPlayer.id} player={cardPlayer} onBack={() => setCard(null)} onEdit={() => setEditing(cardPlayer)} />{form}</>
+  const match = view === 'games' && prefs.match ? data.matches?.find((m) => m.id === prefs.match) : undefined
+  if (match) return <MatchView key={match.id} match={match} onBack={() => setPrefs({ match: null })} />
 
   return (
     <>
@@ -50,8 +56,8 @@ export function Team() {
         <button className="grp-add" onClick={() => setNewGroup(true)}>+ {t('newGroup')}</button>
       </div>
       <div className="libtabs" role="group">
-        {(['att', 'log', 'dev'] as const).map((v) => (
-          <button key={v} aria-pressed={view === v} onClick={() => setPrefs({ teamView: v })}>{t(v === 'att' ? 'attendance' : v === 'log' ? 'attLog' : 'devTab')}</button>
+        {(['att', 'log', 'games', 'fees', 'dev'] as const).map((v) => (
+          <button key={v} aria-pressed={view === v} onClick={() => setPrefs({ teamView: v })}>{t(v === 'att' ? 'attendance' : v === 'log' ? 'attLog' : v === 'games' ? 'mtTab' : v === 'fees' ? 'feTab' : 'devTab')}</button>
         ))}
       </div>
       {players.length === 0 ? (
@@ -61,6 +67,8 @@ export function Team() {
           </EmptyState>
         </div>
       ) : view === 'att' ? <Attendance group={group} players={players} open={setCard} />
+        : view === 'games' ? <Matches key={group} group={group} players={players} open={setCard} />
+        : view === 'fees' ? <Fees key={group} group={group} players={players} />
         : view === 'log' ? <AttLog group={group} players={players} open={setCard} />
         : <Development group={group} players={players} open={setCard} />}
       {newGroup && <GroupForm groups={own} onClose={() => setNewGroup(false)} />}
@@ -139,6 +147,10 @@ function Attendance({ group, players, open }: { group: string; players: Player[]
             )
           })}
         </ul>
+        {s && players.some((p) => attStatus(s, p.id)) && <div className="row" style={{ justifyContent: 'flex-start' }}>
+          {/* the reason of an absence (ill, injured) never goes to Telegram */}
+          <ParentButton label={t('prAtt')} players={players} news={() => ({ type: 'att', ref: s.id, date: s.date, ...(s.time ? { time: s.time } : {}), items: players.flatMap((p) => { const st = attStatus(s, p.id); return st ? [{ player: p.id, state: st === 'yes' || st === 'late' ? st : 'no' as const }] : [] }) })} />
+        </div>}
     </div>
   )
 }
