@@ -157,7 +157,8 @@ const slice = createSlice({
       .addCase(setAutoPay.fulfilled, (state, action) => {
         state.mutating = false;
         const idx = state.active.findIndex((s) => s.id === action.payload.id);
-        if (idx >= 0) state.active[idx] = action.payload;
+        // the answer has no plan in it: keep ours, or the price would turn into 0
+        if (idx >= 0) state.active[idx] = { ...state.active[idx], ...action.payload };
       })
       .addCase(setAutoPay.rejected, (state) => {
         state.mutating = false;

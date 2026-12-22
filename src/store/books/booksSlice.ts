@@ -64,8 +64,14 @@ type BooksState = {
   current: Book | null;
   currentLoading: boolean;
   currentError: string;
+  /** the server says there is no such book (and not: it could not be loaded) */
+  currentMissing: boolean;
   myBooks: any[];
   myBooksLoading: boolean;
+  myBooksError: string;
+  /** the last request: an older one that comes later is ignored */
+  lastList: string;
+  lastCurrent: string;
   ownedBookIds: Record<number, true>;
 };
 
@@ -132,6 +138,10 @@ const normalize = (
     },
   };
 };
+
+/** A few books for another page (home, "recommended"); the library's own list and page number stay untouched. */
+export const loadBooks = async (params: Record<string, unknown>): Promise<Book[]> =>
+  normalize((await FT_API.get("/books", { params: { page: 1, ...params } })).data, 1, 12).items;
 
 export const fetchBooks = createAsyncThunk<
   FetchResult,
@@ -237,7 +247,7 @@ export const fetchMyBooks = createAsyncThunk<
 export const fetchBookById = createAsyncThunk<
   Book,
   number | string,
-  { rejectValue: string }
+  { rejectValue: string; rejectedMeta: { missing: boolean } }
 >("books/fetchById", async (id, { rejectWithValue }) => {
   try {
     const res = await FT_API.get<{ status_code: number; data: Book }>(
@@ -246,7 +256,8 @@ export const fetchBookById = createAsyncThunk<
     return res.data.data;
   } catch (err: any) {
     return rejectWithValue(
-      err?.response?.data?.message || err?.message || "Failed to load book"
+      err?.response?.data?.message || err?.message || "Failed to load book",
+      { missing: [400, 404].includes(err?.response?.status) }
     );
   }
 });
@@ -259,8 +270,12 @@ const initialState: BooksState = {
   current: null,
   currentLoading: false,
   currentError: "",
+  currentMissing: false,
   myBooks: [],
   myBooksLoading: false,
+  myBooksError: "",
+  lastList: "",
+  lastCurrent: "",
   ownedBookIds: {},
 };
 
@@ -281,11 +296,13 @@ const slice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchBooks.pending, (state) => {
+      .addCase(fetchBooks.pending, (state, action) => {
+        state.lastList = action.meta.requestId;
         state.loading = true;
         state.error = "";
       })
       .addCase(fetchBooks.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.lastList) return;
         state.loading = false;
         state.items = action.payload.items;
         if (action.payload.pagination) {
@@ -293,23 +310,31 @@ const slice = createSlice({
         }
       })
       .addCase(fetchBooks.rejected, (state, action) => {
+        if (action.meta.requestId !== state.lastList) return;
         state.loading = false;
         state.error = action.payload || "Error";
       })
-      .addCase(fetchBookById.pending, (state) => {
+      .addCase(fetchBookById.pending, (state, action) => {
+        state.lastCurrent = action.meta.requestId;
+        state.currentMissing = false;
+        if (state.current && String(state.current.id) !== String(action.meta.arg)) state.current = null;
         state.currentLoading = true;
         state.currentError = "";
       })
       .addCase(fetchBookById.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.lastCurrent) return;
         state.currentLoading = false;
         state.current = action.payload;
       })
       .addCase(fetchBookById.rejected, (state, action) => {
+        if (action.meta.requestId !== state.lastCurrent) return;
+        state.currentMissing = !!action.meta.rejectedWithValue && action.meta.missing;
         state.currentLoading = false;
         state.currentError = action.payload || "Error";
       })
       .addCase(fetchMyBooks.pending, (state) => {
         state.myBooksLoading = true;
+        state.myBooksError = "";
       })
       .addCase(fetchMyBooks.fulfilled, (state, action) => {
         state.myBooksLoading = false;
@@ -320,8 +345,9 @@ const slice = createSlice({
         });
         state.ownedBookIds = map;
       })
-      .addCase(fetchMyBooks.rejected, (state) => {
+      .addCase(fetchMyBooks.rejected, (state, action) => {
         state.myBooksLoading = false;
+        state.myBooksError = action.payload || "Error";
       })
       .addCase(purchaseBook.fulfilled, (state, action) => {
         const ub = action.payload.userBook;

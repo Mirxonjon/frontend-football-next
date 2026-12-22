@@ -3,7 +3,7 @@
 import FormWrapper from "../../components/ui/FormWrapper/FormWrapper";
 import MyButton from "../../components/ui/MyButton/MyButton";
 import s from "./LoginPage.module.scss";
-import img from "./../../assets/img/bg2.png";
+import img from "./../../assets/img/bg2.webp";
 import { Link } from "@/lib/router-compat";
 import { Input, message } from "antd";
 import { useState } from "react";
@@ -16,7 +16,7 @@ import { useLocalizedText } from "../../hook/useLocalizedText";
 import { Helmet } from "@/lib/helmet-compat";
 import GoogleAuthButton from "@/components/ui/GoogleAuthButton/GoogleAuthButton";
 import g from "@/components/ui/GoogleAuthButton/GoogleAuthButton.module.scss";
-import { nextPath } from "@/lib/nextPath";
+import { nextPath, useNextQuery } from "@/lib/nextPath";
 import { SITE_URL } from "@/lib/siteJsonLd";
 
 type LoginResponse = {
@@ -40,6 +40,7 @@ type LoginResponse = {
 const LoginPage = () => {
   const dispatch = useDispatch<any>();
   const [messageApi, contextHolder] = message.useMessage();
+  const query = useNextQuery();
   const [userData, setUserData] = useState({
     email: "",
     password: "",
@@ -161,7 +162,7 @@ const LoginPage = () => {
           </div>
           <div className={s.register}>
             {content[changaLang("isnew")]}
-            <Link to="/register"> {content[changaLang("register")]}</Link>
+            <Link to={"/register" + query}> {content[changaLang("register")]}</Link>
           </div>
         </form>
       </FormWrapper>

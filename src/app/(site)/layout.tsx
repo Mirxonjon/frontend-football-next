@@ -15,11 +15,11 @@ import { SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
 // Not preloaded: a page downloads only the weights it uses.
 const inter = localFont({
   src: [
-    { path: "../../assets/fonts/Inter-Regular.ttf", weight: "400" },
-    { path: "../../assets/fonts/Inter-Medium.ttf", weight: "500" },
-    { path: "../../assets/fonts/Inter-SemiBold.ttf", weight: "600" },
-    { path: "../../assets/fonts/Inter-Bold.ttf", weight: "700" },
-    { path: "../../assets/fonts/Inter-ExtraBold.ttf", weight: "800" },
+    { path: "../../assets/fonts/Inter-Regular.woff2", weight: "400" },
+    { path: "../../assets/fonts/Inter-Medium.woff2", weight: "500" },
+    { path: "../../assets/fonts/Inter-SemiBold.woff2", weight: "600" },
+    { path: "../../assets/fonts/Inter-Bold.woff2", weight: "700" },
+    { path: "../../assets/fonts/Inter-ExtraBold.woff2", weight: "800" },
   ],
   variable: "--font-inter",
   display: "swap",

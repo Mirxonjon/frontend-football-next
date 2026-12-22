@@ -11,6 +11,7 @@ import {
 } from "@ant-design/icons";
 import { Popconfirm, message } from "antd";
 import Container from "../../components/ui/Container/Container";
+import LoadFailed from "../../components/ui/LoadFailed/LoadFailed";
 import AddCardModal from "../../components/ui/AddCardModal/AddCardModal";
 import s from "./UserPage.module.scss";
 import { useLocalizedText } from "../../hook/useLocalizedText";
@@ -173,6 +174,7 @@ const UserPage = () => {
 
   const dispatch = useDispatch<any>();
   const [cardMessageApi, cardMessageHolder] = message.useMessage();
+  const cardsError = useSelector((state: any) => (state.cards?.error ?? "") as string);
   const cards = useSelector(
     (state: any) => (state.cards?.list ?? []) as Card[]
   );
@@ -180,6 +182,7 @@ const UserPage = () => {
     (state: any) => (state.cards?.loading ?? false) as boolean
   );
 
+  const myBooksError = useSelector((state: any) => (state.books?.myBooksError ?? "") as string);
   const myBooks = useSelector(
     (state: any) => (state.books?.myBooks ?? []) as UserBook[]
   );
@@ -187,6 +190,7 @@ const UserPage = () => {
     (state: any) => (state.books?.myBooksLoading ?? false) as boolean
   );
 
+  const subscriptionsError = useSelector((state: any) => (state.subscriptions?.error ?? "") as string);
   const subscriptions = useSelector(
     (state: any) => (state.subscriptions?.active ?? []) as Subscription[]
   );
@@ -197,6 +201,7 @@ const UserPage = () => {
     (state: any) => (state.subscriptions?.mutating ?? false) as boolean
   );
 
+  const transactionsError = useSelector((state: any) => (state.wallet?.error ?? "") as string);
   const transactions = useSelector(
     (state: any) => (state.wallet?.list ?? []) as WalletTransaction[]
   );
@@ -239,6 +244,7 @@ const UserPage = () => {
       cardMessageApi.success(
         t("Karta oʻchirildi", "Карта удалена", "Card deleted")
       );
+      dispatch(fetchMySubscriptions()); // auto-pay with this card is off now
     } catch (err: any) {
       cardMessageApi.error(err || "Xatolik");
     }
@@ -467,6 +473,8 @@ const UserPage = () => {
                 <div className={s.cardsEmpty}>
                   {t("Yuklanmoqda...", "Загрузка...", "Loading…")}
                 </div>
+              ) : cardsError && cards.length === 0 ? (
+            <LoadFailed compact text={cardsError} onRetry={() => dispatch(fetchCards())} />
               ) : cards.length === 0 ? (
             <div className={s.cardsEmpty}>
               <CreditCardOutlined className={s.cardsEmptyIcon} />
@@ -596,6 +604,8 @@ const UserPage = () => {
             <div className={s.cardsEmpty}>
               {t("Yuklanmoqda...", "Загрузка...", "Loading…")}
             </div>
+          ) : myBooksError && myBooks.length === 0 ? (
+            <LoadFailed compact text={myBooksError} onRetry={() => dispatch(fetchMyBooks())} />
           ) : myBooks.length === 0 ? (
             <div className={s.cardsEmpty}>
               <BookOutlined className={s.cardsEmptyIcon} />
@@ -747,6 +757,8 @@ const UserPage = () => {
             <div className={s.cardsEmpty}>
               {t("Yuklanmoqda...", "Загрузка...", "Loading…")}
             </div>
+          ) : subscriptionsError && subscriptions.length === 0 ? (
+            <LoadFailed compact text={subscriptionsError} onRetry={() => dispatch(fetchMySubscriptions())} />
           ) : subscriptions.length === 0 ? (
             <div className={s.cardsEmpty}>
               <CrownFilled className={s.cardsEmptyIcon} />
@@ -900,6 +912,8 @@ const UserPage = () => {
             <div className={s.cardsEmpty}>
               {t("Yuklanmoqda...", "Загрузка...", "Loading…")}
             </div>
+          ) : transactionsError && transactions.length === 0 ? (
+            <LoadFailed compact text={transactionsError} onRetry={() => dispatch(fetchWalletTransactions({ page: 1, limit: 10 }))} />
           ) : transactions.length === 0 ? (
             <div className={s.cardsEmpty}>
               <HistoryOutlined className={s.cardsEmptyIcon} />

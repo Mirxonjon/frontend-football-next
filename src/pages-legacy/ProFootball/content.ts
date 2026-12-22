@@ -79,8 +79,8 @@ function drillOf(d: any): Raw['drills'][number] {
     ...(d.players ? { players: d.players } : {}),
     ...(Array.isArray(d.points) && d.points.length ? { points: d.points } : {}),
     ...(d.bookKey ?? anim?.source ? { source: d.bookKey ?? anim.source } : {}),
-    ...(d.videoUrl ? { video: d.videoUrl } : {}),
-    ...(anim?.format === 'pf' ? (anim.scene ? { scene: anim.scene } : {}) : legacy(anim)),
+    ...(d.videoUrl && d.mediaType !== 'ANIMATION' ? { video: d.videoUrl } : {}),
+    ...(anim?.format === 'pf' ? (anim.scene ? { scene: anim.scene } : {}) : d.mediaType === 'VIDEO' ? {} : legacy(anim)),
     ...(Array.isArray(d.benefit) ? { benefit: d.benefit } : {}),
     locked: !!d.isLocked,
   }

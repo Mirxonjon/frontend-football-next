@@ -255,7 +255,7 @@ const TrainingPage = () => {
         : t("Dars izlash…", "Поиск уроков…", "Search lessons…");
 
   const isAuthError =
-    lessonsError && /401|unauth|subscri/i.test(lessonsError);
+    lessonsError && /401|unauth|token|subscri/i.test(lessonsError);
 
   const activeFilterCount =
     (selectedAgeId !== null ? 1 : 0) +
@@ -637,7 +637,7 @@ const TrainingPage = () => {
             <div className={s.loader}>
               <Spin size="large" />
             </div>
-          ) : drillsError && /401|unauth|subscri/i.test(drillsError) ? (
+          ) : drillsError && /401|unauth|token|subscri/i.test(drillsError) ? (
             <div className={s.authBox}>
               <LockOutlined className={s.lockIcon} />
               <div>

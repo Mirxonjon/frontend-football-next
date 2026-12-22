@@ -12,6 +12,7 @@ import {
 } from "@ant-design/icons";
 
 import Container from "../../components/ui/Container/Container";
+import LoadFailed from "../../components/ui/LoadFailed/LoadFailed";
 import ModernPagination from "../../components/ui/ModernPagination/ModernPagination";
 import { Helmet } from "@/lib/helmet-compat";
 import { Link } from "@/lib/router-compat";
@@ -33,6 +34,10 @@ const MyBooksPage = () => {
   );
   const loading = useSelector(
     (state: any) => (state.books?.myBooksLoading ?? false) as boolean
+  );
+
+  const error = useSelector(
+    (state: any) => (state.books?.myBooksError ?? "") as string
   );
 
   const [page, setPage] = useState(1);
@@ -72,6 +77,8 @@ const MyBooksPage = () => {
           <div className={s.loader}>
             <Spin size="large" />
           </div>
+        ) : error && myBooks.length === 0 ? (
+          <LoadFailed text={error} onRetry={() => dispatch(fetchMyBooks())} />
         ) : myBooks.length === 0 ? (
           <Empty
             style={{ padding: "64px 0" }}

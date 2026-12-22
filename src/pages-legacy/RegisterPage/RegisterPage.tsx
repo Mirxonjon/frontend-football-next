@@ -3,7 +3,7 @@
 import FormWrapper from "../../components/ui/FormWrapper/FormWrapper";
 import MyButton from "../../components/ui/MyButton/MyButton";
 import s from "./RegisterPage.module.scss";
-import img from "./../../assets/img/bg1.png";
+import img from "./../../assets/img/bg1.webp";
 import { Link, useNavigate } from "@/lib/router-compat";
 import { useState } from "react";
 import { Input, message } from "antd";
@@ -16,7 +16,7 @@ import { useLocalizedText } from "../../hook/useLocalizedText";
 import { Helmet } from "@/lib/helmet-compat";
 import GoogleAuthButton from "@/components/ui/GoogleAuthButton/GoogleAuthButton";
 import g from "@/components/ui/GoogleAuthButton/GoogleAuthButton.module.scss";
-import { nextPath } from "@/lib/nextPath";
+import { nextPath, useNextQuery } from "@/lib/nextPath";
 import { SITE_URL } from "@/lib/siteJsonLd";
 
 type RegisterResponse = {
@@ -41,6 +41,7 @@ const RegisterPage = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch<any>();
   const [messageApi, contextHolder] = message.useMessage();
+  const query = useNextQuery();
 
   const changaLang = useLocalizedText();
   const [userData, setUserData] = useState({
@@ -203,7 +204,7 @@ const RegisterPage = () => {
           </div>
           <div className={s.register}>
             {content[changaLang("isodd")]}
-            <Link to="/login"> {content[changaLang("login")]}</Link>
+            <Link to={"/login" + query}> {content[changaLang("login")]}</Link>
           </div>
         </form>
       </FormWrapper>

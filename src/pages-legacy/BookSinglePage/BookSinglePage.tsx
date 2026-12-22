@@ -20,10 +20,11 @@ import {
 } from "@ant-design/icons";
 
 import Container from "../../components/ui/Container/Container";
+import LoadFailed from "../../components/ui/LoadFailed/LoadFailed";
 import NotFound from "../../components/ui/404/404";
 import {
   fetchBookById,
-  fetchBooks,
+  loadBooks,
   fetchMyBooks,
   computeDisplayPrice,
   hasDiscount,
@@ -92,14 +93,16 @@ const BookSinglePage = () => {
   const [favorited, setFavorited] = useState(false);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
 
-  const book = useSelector((state: any) => state.books.current as Book | null);
-  const loading = useSelector(
-    (state: any) => state.books.currentLoading as boolean
-  );
+  // the book opened before may still be in the store
+  const book = useSelector((state: any) => {
+    const b = state.books.current as Book | null;
+    return b && String(b.id) === String(id) ? b : null;
+  });
+  const missing = useSelector((state: any) => state.books.currentMissing as boolean);
   const error = useSelector(
     (state: any) => state.books.currentError as string
   );
-  const allBooks = useSelector((state: any) => state.books.items as Book[]);
+  const [allBooks, setAllBooks] = useState<Book[]>([]);
   const ownedBookIds = useSelector(
     (state: any) =>
       (state.books?.ownedBookIds ?? {}) as Record<number, true>
@@ -126,12 +129,9 @@ const BookSinglePage = () => {
 
   // Fetch siblings for "Tavsiya etamiz" — same category, by type
   useEffect(() => {
-    if (book?.bookCategory?.categoryType) {
-      dispatch(
-        fetchBooks({ categoryType: book.bookCategory.categoryType })
-      );
-    }
-  }, [dispatch, book?.bookCategory?.categoryType]);
+    const categoryType = book?.bookCategory?.categoryType;
+    if (categoryType) loadBooks({ categoryType, limit: 12 }).then(setAllBooks).catch(() => undefined);
+  }, [book?.bookCategory?.categoryType]);
 
   useEffect(() => {
     if (error) messageApi.error(error);
@@ -160,12 +160,22 @@ const BookSinglePage = () => {
     return pool.slice(0, 6);
   }, [allBooks, book]);
 
-  if (loading && !book) {
+  // also before the first request, so a search engine does not read "not found"
+  if (!book && !error) {
     return (
       <Container>
         <div className={s.loader}>
           <Spin size="large" />
         </div>
+      </Container>
+    );
+  }
+
+  if (!book && !missing) {
+    return (
+      <Container>
+        {contextHolder}
+        <LoadFailed text={error} onRetry={() => id && dispatch(fetchBookById(id))} />
       </Container>
     );
   }

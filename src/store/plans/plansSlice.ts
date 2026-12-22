@@ -33,6 +33,7 @@ type PlansState = {
   current: SubscriptionPlan | null;
   currentLoading: boolean;
   currentError: string;
+  currentMissing: boolean;
 };
 
 const initialState: PlansState = {
@@ -42,6 +43,7 @@ const initialState: PlansState = {
   current: null,
   currentLoading: false,
   currentError: "",
+  currentMissing: false,
 };
 
 const normalizePlan = (raw: any): SubscriptionPlan => ({
@@ -81,7 +83,7 @@ export const fetchPlans = createAsyncThunk<
 export const fetchPlanById = createAsyncThunk<
   SubscriptionPlan,
   number,
-  { rejectValue: string }
+  { rejectValue: string; rejectedMeta: { missing: boolean } }
 >("plans/getById", async (id, { rejectWithValue }) => {
   try {
     const res = await FT_API.get<{
@@ -94,7 +96,8 @@ export const fetchPlanById = createAsyncThunk<
       err?.response?.data?.error?.message ||
         err?.response?.data?.message ||
         err?.message ||
-        "Failed to load plan"
+        "Failed to load plan",
+      { missing: [400, 404].includes(err?.response?.status) }
     );
   }
 });
@@ -125,6 +128,7 @@ const plansSlice = createSlice({
     b.addCase(fetchPlanById.pending, (s) => {
       s.currentLoading = true;
       s.currentError = "";
+      s.currentMissing = false;
     });
     b.addCase(fetchPlanById.fulfilled, (s, a) => {
       s.currentLoading = false;
@@ -133,6 +137,7 @@ const plansSlice = createSlice({
     b.addCase(fetchPlanById.rejected, (s, a) => {
       s.currentLoading = false;
       s.currentError = a.payload || "Failed to load plan";
+      s.currentMissing = !!a.meta.rejectedWithValue && a.meta.missing;
     });
   },
 });

@@ -100,10 +100,8 @@ export const bookChatApi = {
    *  the assistant message in place.
    *
    *  Uses raw fetch (not axios) because axios buffers the whole body
-   *  before exposing it. Token refresh on 401 mid-stream is NOT handled
-   *  here — by this point the page has already exercised axios for
-   *  metadata/history calls, so the token is fresh; if it expires mid-
-   *  stream the caller surfaces an `error` event and the user retries.
+   *  before exposing it. A 401 before the
+   *  stream starts renews the session and asks once more.
    *
    *  Returns a Promise that resolves when `done` (or `error`) fires.
    *  The caller passes an AbortSignal to support a stop button. */
@@ -113,22 +111,25 @@ export const bookChatApi = {
     cb: StreamCallbacks,
     signal?: AbortSignal
   ): Promise<void> => {
-    const token = tokens.access;
+    const ask = () =>
+      fetch(`${STREAM_STRIPPED_BASE}/me/books/${bookId}/ai-chat/messages/stream`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+          ...(tokens.access ? { Authorization: `Bearer ${tokens.access}` } : {}),
+        },
+        body: JSON.stringify({ message }),
+        signal,
+      });
     let res: Response;
     try {
-      res = await fetch(
-        `${STREAM_STRIPPED_BASE}/me/books/${bookId}/ai-chat/messages/stream`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "text/event-stream",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({ message }),
-          signal,
-        }
-      );
+      res = await ask();
+      if (res.status === 401) {
+        // Any call through axios renews the session (or leads to the login page); then ask once more.
+        await FT_API.get("/users/me").catch(() => undefined);
+        res = await ask();
+      }
     } catch (err: any) {
       if (err?.name === "AbortError") return;
       cb.onError?.({

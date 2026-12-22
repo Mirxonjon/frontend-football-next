@@ -42,7 +42,7 @@ import {
   type TrainingCategory,
 } from "../../store/trening/treningCategoriesSlice";
 import {
-  fetchBooks,
+  loadBooks,
   computeDisplayPrice,
   hasDiscount,
   formatPrice,
@@ -222,10 +222,7 @@ const HomePageV2 = () => {
     () => trainingsAll.slice(0, 6),
     [trainingsAll]
   );
-  const booksAll = useSelector(
-    (state: any) => (state.books?.items ?? []) as Book[]
-  );
-  const books = useMemo(() => booksAll.slice(0, 4), [booksAll]);
+  const [books, setBooks] = useState<Book[]>([]);
   const plansAll = useSelector(
     (state: any) => (state.plans?.list ?? []) as SubscriptionPlan[]
   );
@@ -264,13 +261,9 @@ const HomePageV2 = () => {
         } as any)
       );
     if (BOOKS_ENABLED)
-      dispatch(
-        fetchBooks({
-          limit: 4,
-          sortBy: "createdAt",
-          sortOrder: "desc",
-        } as any)
-      );
+      loadBooks({ limit: 4, sortBy: "createdAt", sortOrder: "desc" })
+        .then(setBooks)
+        .catch(() => undefined); // the section is simply not shown
     dispatch(fetchPlans());
     if (MASTERCLASS_ENABLED)
       dispatch(

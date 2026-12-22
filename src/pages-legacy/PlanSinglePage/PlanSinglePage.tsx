@@ -12,6 +12,7 @@ import {
 } from "@ant-design/icons";
 
 import Container from "../../components/ui/Container/Container";
+import LoadFailed from "../../components/ui/LoadFailed/LoadFailed";
 import NotFound from "../../components/ui/404/404";
 import SubscribeModal from "../../components/ui/SubscribeModal/SubscribeModal";
 import { Helmet } from "@/lib/helmet-compat";
@@ -41,8 +42,8 @@ const PlanSinglePage = () => {
   const plan = useSelector(
     (state: any) => state.plans?.current as SubscriptionPlan | null
   );
-  const loading = useSelector(
-    (state: any) => (state.plans?.currentLoading ?? false) as boolean
+  const missing = useSelector(
+    (state: any) => (state.plans?.currentMissing ?? false) as boolean
   );
   const error = useSelector(
     (state: any) => (state.plans?.currentError ?? "") as string
@@ -64,12 +65,24 @@ const PlanSinglePage = () => {
     if (error) messageApi.error(error);
   }, [error, messageApi]);
 
-  if (loading && !plan) {
+  const valid = Number.isFinite(id);
+
+  // also before the first request, so a search engine does not read "not found"
+  if (!plan && !error && valid) {
     return (
       <Container>
         <div className={s.loader}>
           <Spin size="large" />
         </div>
+      </Container>
+    );
+  }
+
+  if (!plan && !missing && valid) {
+    return (
+      <Container>
+        {contextHolder}
+        <LoadFailed text={error} onRetry={() => dispatch(fetchPlanById(id))} />
       </Container>
     );
   }

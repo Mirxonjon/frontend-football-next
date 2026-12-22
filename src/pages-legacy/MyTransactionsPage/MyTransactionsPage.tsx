@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import moment from "moment";
 import { Empty, Spin, message } from "antd";
@@ -13,6 +13,7 @@ import {
 } from "@ant-design/icons";
 
 import Container from "../../components/ui/Container/Container";
+import LoadFailed from "../../components/ui/LoadFailed/LoadFailed";
 import ModernPagination from "../../components/ui/ModernPagination/ModernPagination";
 import { Helmet } from "@/lib/helmet-compat";
 import { Link } from "@/lib/router-compat";
@@ -34,6 +35,7 @@ const MyTransactionsPage = () => {
   const list = useSelector(
     (state: any) => (state.wallet?.list ?? []) as WalletTransaction[]
   );
+  const error = useSelector((state: any) => (state.wallet?.error ?? "") as string);
   const loading = useSelector(
     (state: any) => (state.wallet?.loading ?? false) as boolean
   );
@@ -47,7 +49,7 @@ const MyTransactionsPage = () => {
       }) as WalletPagination
   );
 
-  useEffect(() => {
+  const load = useCallback(() => {
     dispatch(
       fetchWalletTransactions({
         page: pagination.page,
@@ -55,6 +57,7 @@ const MyTransactionsPage = () => {
       })
     );
   }, [dispatch, pagination.page, pagination.limit]);
+  useEffect(load, [load]);
 
   return (
     <Container>
@@ -81,6 +84,8 @@ const MyTransactionsPage = () => {
           <div className={s.loader}>
             <Spin size="large" />
           </div>
+        ) : error && list.length === 0 ? (
+          <LoadFailed text={error} onRetry={load} />
         ) : list.length === 0 ? (
           <Empty
             style={{ padding: "64px 0" }}

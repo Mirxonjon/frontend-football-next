@@ -12,6 +12,7 @@ import {
 } from "@ant-design/icons";
 
 import Container from "../../components/ui/Container/Container";
+import LoadFailed from "../../components/ui/LoadFailed/LoadFailed";
 import SubscribeModal from "../../components/ui/SubscribeModal/SubscribeModal";
 import { Helmet } from "@/lib/helmet-compat";
 import { Link } from "@/lib/router-compat";
@@ -121,6 +122,8 @@ const PlansPage = () => {
           <div className={s.loader}>
             <Spin size="large" />
           </div>
+        ) : error && plans.length === 0 ? (
+          <LoadFailed text={error} onRetry={() => dispatch(fetchPlans())} />
         ) : plans.length === 0 ? (
           <Empty
             className={s.empty}

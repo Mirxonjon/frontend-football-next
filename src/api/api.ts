@@ -4,6 +4,8 @@ import axios, {
   type AxiosRequestConfig,
 } from "axios";
 import { tokens } from "./tokens";
+import { loginPath } from "@/lib/nextPath";
+import { asLang } from "@/store/slice/lang";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4021/v1/";
@@ -48,7 +50,7 @@ const redirectToLogin = () => {
   if (typeof window === "undefined") return;
   // Avoid bouncing the user away from the login page itself.
   if (window.location.pathname.startsWith("/login")) return;
-  window.location.href = "/login";
+  window.location.href = loginPath();
 };
 
 /** The server itself refused the session. No internet, a timeout or a 5xx says nothing about it: the coach stays signed in. */
@@ -156,5 +158,38 @@ FT_API.interceptors.response.use(
     }
   }
 );
+
+// ─── Errors: a text a coach can read ────────────────────────────────────
+// The server answers `{ error: { code, message } }`, while pages read `data.message` or `err.message`.
+const readable = (status?: number): string => {
+  let lang = "uz";
+  try {
+    lang = asLang(localStorage.getItem("lang")) ?? "uz";
+  } catch {
+    /* storage unavailable */
+  }
+  const text = status
+    ? { uz: "Serverda xatolik. Birozdan keyin qayta urinib koʻring.", ru: "Ошибка на сервере. Попробуйте немного позже.", en: "Server error. Please try again a little later." }
+    : { uz: "Server bilan aloqa yoʻq. Internetni tekshirib, qayta urinib koʻring.", ru: "Нет связи с сервером. Проверьте интернет и попробуйте снова.", en: "No connection to the server. Check your internet and try again." };
+  return text[lang as "uz" | "ru" | "en"];
+};
+
+FT_API.interceptors.response.use(undefined, (error: AxiosError<any>) => {
+  if (!axios.isAxiosError(error) || axios.isCancel(error) || typeof window === "undefined") return Promise.reject(error);
+  const status = error.response?.status;
+  const data = error.response?.data;
+  const own = data?.error?.message ?? data?.message;
+  const raw = Array.isArray(own) ? own.join(", ") : own;
+  const message =
+    !status || (status >= 500 && (!raw || /^internal server error$/i.test(raw))) ? readable(status) : raw;
+  if (message) {
+    error.message = message;
+    if (data && typeof data === "object" && !(data instanceof Blob) && !(data instanceof ArrayBuffer)) {
+      data.message = message;
+      if (data.error && typeof data.error === "object") data.error.message = message;
+    }
+  }
+  return Promise.reject(error);
+});
 
 export default FT_API;

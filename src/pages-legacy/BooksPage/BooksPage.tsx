@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Empty, Select, Spin, message } from "antd";
 
 import Container from "../../components/ui/Container/Container";
+import LoadFailed from "../../components/ui/LoadFailed/LoadFailed";
 import Search from "../../components/ui/Search/Search";
 import ModernPagination from "../../components/ui/ModernPagination/ModernPagination";
 import {
@@ -71,16 +72,25 @@ const BooksPage = () => {
     if (tokens.access) dispatch(fetchMyBooks());
   }, [dispatch]);
 
+  // the server is asked when the typing stops, not on every letter
+  const [query, setQuery] = useState(search);
+  useEffect(() => {
+    const id = setTimeout(() => setQuery(search.trim()), 300);
+    return () => clearTimeout(id);
+  }, [search]);
+
   // Reset to page 1 when filters change
   useEffect(() => {
     dispatch(booksActions.resetPage());
-  }, [dispatch, selectedCategoryId, search, sort, hasDiscountFilter, freeOnly]);
+  }, [dispatch, selectedCategoryId, query, sort, hasDiscountFilter, freeOnly]);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     dispatch(
       fetchBooks({
+        page: booksPagination.page,
+        limit: booksPagination.limit,
         categoryId: selectedCategoryId ?? undefined,
-        search: search || undefined,
+        search: query || undefined,
         ...SORT_TO_PARAMS[sort],
         hasDiscount: hasDiscountFilter || undefined,
         isFree: freeOnly || undefined,
@@ -89,13 +99,14 @@ const BooksPage = () => {
   }, [
     dispatch,
     selectedCategoryId,
-    search,
+    query,
     sort,
     hasDiscountFilter,
     freeOnly,
     booksPagination.page,
     booksPagination.limit,
   ]);
+  useEffect(load, [load]);
 
   useEffect(() => {
     if (booksError) messageApi.error(booksError);
@@ -184,6 +195,8 @@ const BooksPage = () => {
           <div className={s.loader}>
             <Spin size="large" />
           </div>
+        ) : booksError && books.length === 0 ? (
+          <LoadFailed text={booksError} onRetry={load} />
         ) : books.length === 0 ? (
           <Empty
             className={s.empty}

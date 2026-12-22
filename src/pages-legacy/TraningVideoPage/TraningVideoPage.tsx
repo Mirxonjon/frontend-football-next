@@ -1,5 +1,6 @@
 "use client";
 
+import { loginPath } from "@/lib/nextPath";
 import { Helmet } from "@/lib/helmet-compat";
 import Container from "../../components/ui/Container/Container";
 import s from "./TraningVideoPage.module.scss";
@@ -141,7 +142,7 @@ const TraningVideoPage = () => {
 
   const title = pick(current.titleUz, current.titleRu);
   const description = pick(current.descriptionUz, current.descriptionRu);
-  const isAuthError = lessonsError && /401|unauth|subscri/i.test(lessonsError);
+  const isAuthError = lessonsError && /401|unauth|token|subscri/i.test(lessonsError);
 
   return (
     <Container>
@@ -172,7 +173,7 @@ const TraningVideoPage = () => {
                     "Sign in to watch the lessons"
                   )}
                 </h3>
-                <Link to="/login" className={s.authBtn}>
+                <Link to={loginPath()} className={s.authBtn}>
                   {t("Kirish", "Войти", "Sign in")}
                 </Link>
               </div>

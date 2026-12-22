@@ -128,9 +128,9 @@ const DrillsList = ({ drills }: Props) => {
           </div>
         ) : (
           <>
-            {cache[previewId!]?.animation ? (
+            {cache[previewId!]?.animation && preview.mediaType !== "VIDEO" ? (
               <DrillAnimation animation={cache[previewId!]!.animation} />
-            ) : cache[previewId!]?.videoUrl ? (
+            ) : cache[previewId!]?.videoUrl && preview.mediaType !== "ANIMATION" ? (
               // eslint-disable-next-line jsx-a11y/media-has-caption
               <video className={s.pvVideo} src={cache[previewId!]!.videoUrl!} controls autoPlay />
             ) : (

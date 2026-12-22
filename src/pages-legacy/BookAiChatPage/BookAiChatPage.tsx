@@ -128,7 +128,7 @@ const BookAiChatPage = () => {
   const highlightTimerRef = useRef<number | null>(null);
   // Guards against parallel page loads (mount, scroll, citation jump
   // can all fire at once).
-  const chunksInFlightRef = useRef<boolean>(false);
+  const chunksInFlightRef = useRef<Promise<boolean> | null>(null);
   // Abort controller for the in-flight SSE stream. Lets a Stop button
   // cut a reply mid-flight without leaving the assistant bubble stuck.
   const streamAbortRef = useRef<AbortController | null>(null);
@@ -443,51 +443,43 @@ const BookAiChatPage = () => {
     }
   };
 
-  // Load the next page of chunks from the backend. Guarded so a fast
-  // scroll + citation jump can't fire two requests for the same range.
-  const loadMoreChunks = useMemo(
-    () => async (): Promise<BookChunk[] | null> => {
-      if (chunksInFlightRef.current) return null;
-      if (!chunksHasMore && chunks.length > 0) return null;
-      chunksInFlightRef.current = true;
+  // What is loaded right now: a citation jump loads several pages within one render.
+  const loadedRef = useRef<{ chunks: BookChunk[]; hasMore: boolean }>({ chunks: [], hasMore: false });
+  loadedRef.current = { chunks, hasMore: chunksHasMore };
+
+  // The next page of chunks; a scroll and a citation jump at the same moment share one request.
+  // Resolves to false when nothing more came.
+  const loadMoreChunks = (limit = CHUNKS_PAGE): Promise<boolean> => {
+    const { chunks: have, hasMore } = loadedRef.current;
+    if (chunksInFlightRef.current) return chunksInFlightRef.current;
+    if (!hasMore && have.length > 0) return Promise.resolve(false);
+    const job = (async () => {
       setChunksLoading(true);
       setChunksError("");
       try {
-        const offset = chunks.length;
-        const res = await bookChatApi.getChunks(bookId, offset, CHUNKS_PAGE);
-        // Merge by chunkIndex so an out-of-order response (citation jump
-        // racing scroll) doesn't produce duplicates.
-        setChunks((prev) => {
-          const seen = new Set(prev.map((c) => c.chunkIndex));
-          const merged = [...prev];
-          for (const c of res.chunks) {
-            if (!seen.has(c.chunkIndex)) merged.push(c);
-          }
-          merged.sort((a, b) => a.chunkIndex - b.chunkIndex);
-          return merged;
-        });
+        const res = await bookChatApi.getChunks(bookId, have.length, limit);
+        const seen = new Set(have.map((c) => c.chunkIndex));
+        const merged = [...have, ...res.chunks.filter((c) => !seen.has(c.chunkIndex))].sort(
+          (a, b) => a.chunkIndex - b.chunkIndex
+        );
+        loadedRef.current = { chunks: merged, hasMore: res.hasMore };
+        setChunks(merged);
         setTotalChunks(res.totalChunks);
         setChunksHasMore(res.hasMore);
-        return res.chunks;
+        return merged.length > have.length;
       } catch (err: any) {
         setChunksError(
-          err?.response?.data?.message ||
-            err?.message ||
-            t(
-              "Kitobni yuklashda xato",
-              "Ошибка загрузки книги",
-              "Failed to load the book"
-            )
+          err?.message || t("Kitobni yuklashda xato", "Ошибка загрузки книги", "Failed to load the book")
         );
-        return null;
+        return false;
       } finally {
-        chunksInFlightRef.current = false;
+        chunksInFlightRef.current = null;
         setChunksLoading(false);
       }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [bookId, chunks.length, chunksHasMore]
-  );
+    })();
+    chunksInFlightRef.current = job;
+    return job;
+  };
 
   // Infinite scroll — observe a sentinel near the bottom of the reader
   // list. When it enters the viewport, fetch the next page. Independent
@@ -509,24 +501,13 @@ const BookAiChatPage = () => {
     );
     obs.observe(node);
     return () => obs.disconnect();
-  }, [chunksHasMore, loadMoreChunks]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chunksHasMore, chunks.length, bookId]);
 
-  // If a citation points to a chunk we haven't loaded yet, walk forward
-  // by pages until we have it (or run out). Each page is one request —
-  // for a citation deep in a 1000-chunk book we may fire 9-10 calls.
-  // That's acceptable because (a) browser caches them per `private,
-  // max-age=3600` and (b) it only happens on first click of a far-out
-  // citation, not on every interaction.
+  // A citation may point far ahead: load on (500 a time, the server's limit) until it is there.
   const ensureChunkLoaded = async (chunkIndex: number): Promise<void> => {
-    let safety = 20; // hard cap so a buggy citation can't loop us
-    while (safety-- > 0) {
-      const loaded = chunks.find((c) => c.chunkIndex === chunkIndex);
-      if (loaded) return;
-      if (!chunksHasMore && chunks.length > 0) return;
-      const fresh = await loadMoreChunks();
-      if (!fresh || fresh.length === 0) return;
-      if (fresh.some((c) => c.chunkIndex === chunkIndex)) return;
-    }
+    while (!loadedRef.current.chunks.some((c) => c.chunkIndex === chunkIndex))
+      if (!(await loadMoreChunks(500))) return;
   };
 
   // Single click handler for any citation interaction:

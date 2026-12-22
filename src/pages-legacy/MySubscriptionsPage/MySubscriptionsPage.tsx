@@ -12,6 +12,7 @@ import {
 } from "@ant-design/icons";
 
 import Container from "../../components/ui/Container/Container";
+import LoadFailed from "../../components/ui/LoadFailed/LoadFailed";
 import { Helmet } from "@/lib/helmet-compat";
 import { Link } from "@/lib/router-compat";
 import {
@@ -38,6 +39,9 @@ const MySubscriptionsPage = () => {
   );
   const loading = useSelector(
     (state: any) => (state.subscriptions?.loading ?? false) as boolean
+  );
+  const error = useSelector(
+    (state: any) => (state.subscriptions?.error ?? "") as string
   );
   const mutating = useSelector(
     (state: any) => (state.subscriptions?.mutating ?? false) as boolean
@@ -174,6 +178,8 @@ const MySubscriptionsPage = () => {
           <div className={s.loader}>
             <Spin size="large" />
           </div>
+        ) : error && totalCount === 0 ? (
+          <LoadFailed text={error} onRetry={() => dispatch(fetchMySubscriptions())} />
         ) : totalCount === 0 ? (
           <Empty
             style={{ padding: "64px 0" }}

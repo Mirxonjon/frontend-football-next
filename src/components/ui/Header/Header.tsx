@@ -20,6 +20,7 @@ import { useLocalizedText } from "../../../hook/useLocalizedText";
 import { useT } from "../../../hook/useT";
 import FT_API from "../../../api/api";
 import { tokens } from "../../../api/tokens";
+import { loginPath } from "@/lib/nextPath";
 
 function Header() {
   const [isOpen, setIsOpen] = useState(true);
@@ -85,6 +86,10 @@ function Header() {
   useEffect(() => {
     setAccountOpen(false);
   }, [location.pathname]);
+
+  // known only in the browser: the address with its query
+  const [login, setLogin] = useState("/login");
+  useEffect(() => setLogin(loginPath()), [location.pathname, location.search]);
 
   const handleLogout = async () => {
     // Best-effort server-side logout: revoke the session so the refresh
@@ -159,7 +164,7 @@ function Header() {
         <div className="container_signIn">
           <LangChange />
           {!token ? (
-            <Link className="header_singin" to="/login">
+            <Link className="header_singin" to={login}>
               {t("Kirish", "Войти", "Sign In")}
             </Link>
           ) : (
@@ -349,7 +354,7 @@ function Header() {
                 <Link
                   onClick={handleToggleMenu}
                   className="header_layout_link header_layout_link_account"
-                  to="/login"
+                  to={login}
                 >
                   <IdcardOutlined />
                   <span>{t("Kirish", "Войти", "Sign in")}</span>
