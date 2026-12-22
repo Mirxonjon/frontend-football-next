@@ -1,0 +1,24 @@
+# Checks every push. Deploys nothing.
+name: check
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:4021/v1/
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20 # the same as in the Dockerfile
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build # checks the types too

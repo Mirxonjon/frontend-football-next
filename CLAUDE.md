@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run start` — run production build
 - `npm run lint` — `next lint` (eslint-config-next)
 
-No test runner is configured.
+No test runner is configured. GitHub Actions (`.github/workflows/check.yml`) runs lint and build on every push.
 
 ## Architecture
 
@@ -30,7 +30,7 @@ Legacy components still import `Link`, `NavLink`, `useNavigate`, `useParams`, `u
 
 `src/store/config-store.ts` wires a single `configureStore` with feature slices under `src/store/{books,competion,copy,individualTraining,masterclass,trening,slice}`. Slices are exported as `*Reducers` (note the trailing `s`) and combined by feature name. Use the typed hooks `useAppDispatch` / `useAppSelector` from `config-store`.
 
-The store is created once at module load and provided via `src/app/providers.tsx`, which also wraps `AntdRegistry` (SSR-safe Ant Design) and `HelmetProvider`. AOS is dynamically imported and initialized client-side in the same provider.
+The store is created once at module load and provided via `src/app/providers.tsx`, which also wraps `AntdRegistry` (SSR-safe Ant Design) and `HelmetProvider`.
 
 ### API client
 
