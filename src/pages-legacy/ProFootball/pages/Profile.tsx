@@ -19,13 +19,14 @@ import { SessionPrintButton } from '../components/SessionPrint'
 import { PaywallModal } from '../premium/Locked'
 import { SessionForm } from './SessionForm'
 import { iso, parse, uid, weekdayIndex } from '../dates'
+import { editText } from '../drillText'
 import { PHASES, type Drill, type Session } from '../types'
 
 type View = 'anim' | 'mine' | 'fav' | 'sess' | 'team'
 
 /** The coach's own page: profile card, account state, and their library (konspekts, drills, animations, saved drills, teams). */
 export function Profile() {
-  const { t, L, days, months } = useT()
+  const { t, L, lang, days, months } = useT()
   const p = useProfile()
   const data = useData()
   const drills = useDrills()
@@ -62,7 +63,7 @@ export function Profile() {
   const saveBoard = (scene: NonNullable<Drill['scene']>, name: string) => {
     const old = board?.drill
     if (old) {
-      update((x) => ({ ...x, customDrills: x.customDrills.map((y) => (y.id === old.id ? { ...y, scene, name: { uz: name, ru: name } } : y)) }))
+      update((x) => ({ ...x, customDrills: x.customDrills.map((y) => (y.id === old.id ? { ...y, scene, name: editText(y.name, name, lang) } : y)) }))
     } else {
       const both = { uz: name, ru: name }
       const d: Drill = { id: uid(), cat: 'tact', dia: 'smallgame', age: p.ages || 'U8–U17', min: 10, name: both, desc: { uz: '', ru: '' }, equip: { uz: '—', ru: '—' }, points: [], custom: true, scene }
@@ -236,7 +237,7 @@ export function Profile() {
       )}
 
       {editing && <ProfileForm onClose={() => setEditing(false)} />}
-      {board && <Board initial={board.drill?.scene ?? board.draft?.scene} name={board.drill ? L(board.drill.name) : board.draft?.name} page={board.page} onClose={() => (board.page ? leavePage() : setBoard(null))} onSave={saveBoard} />}
+      {board && <Board initial={board.drill?.scene ?? board.draft?.scene} name={board.drill ? L(board.drill.name) : board.draft?.name} page={board.page} unsaved={!!board.draft} onClose={() => (board.page ? leavePage() : setBoard(null))} onSave={saveBoard} />}
       {adding && <DrillForm onClose={() => setAdding(false)} />}
       {detail && <DrillDetail drill={detail} onClose={() => setDetail(null)} />}
       {newSess && <SessionForm defaultDate={iso(new Date())} onClose={() => setNewSess(false)} />}

@@ -8,6 +8,7 @@ import { ballAt, bookSteps, route, tracks, type BookScene } from '../book/scene'
 import { narrate } from '../book/narrate'
 import { BookFrame, BookStatic } from './BookPitch'
 import { useT } from '../hooks'
+import { Boundary } from './Boundary'
 import { useContent } from '../content'
 import { LockedPitch } from '../premium/Locked'
 
@@ -18,7 +19,8 @@ export function DrillPitch({ id, type, maxHeight }: { id?: string; type: Diagram
   const c = useContent()
   if (id && c.locked(id)) return <LockedPitch maxHeight={maxHeight} />
   const book = sceneOf(id)
-  return book ? <BookStatic scene={book} maxHeight={maxHeight} /> : <Pitch type={type} maxHeight={maxHeight} />
+  const plain = <Pitch type={type} maxHeight={maxHeight} />
+  return book ? <Boundary key={id} fallback={plain}><BookStatic scene={book} maxHeight={maxHeight} /></Boundary> : plain
 }
 
 // ---------- timeline of a book animation (seconds) ----------
@@ -190,8 +192,8 @@ export function AnimatedPitch({ id, type, autoPlay = true, maxHeight }: { id?: s
   const c = useContent()
   if (id && c.locked(id)) return <LockedPitch maxHeight={maxHeight} />
   const book = sceneOf(id)
-  if (book) return <BookPlayer key={id} scene={book} autoPlay={autoPlay} maxHeight={maxHeight} />
-  return <GenericPlayer type={type} autoPlay={autoPlay} maxHeight={maxHeight} />
+  const plain = <GenericPlayer type={type} autoPlay={autoPlay} maxHeight={maxHeight} />
+  return book ? <Boundary key={id} fallback={plain}><BookPlayer scene={book} autoPlay={autoPlay} maxHeight={maxHeight} /></Boundary> : plain
 }
 
 type View = 'anim' | 'dia' | 'both'

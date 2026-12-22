@@ -18,7 +18,9 @@ export function setStatus(s: Session, pid: string, st: AttStatus): Session {
   const attWhy: Record<string, AttWhy> = { ...(s.attWhy ?? {}) }
   if (st === 'yes' || st === 'no') delete attWhy[pid]
   else attWhy[pid] = st
-  return { ...s, att, attWhy }
+  const { attDel, ...rest } = s
+  const del = (attDel ?? []).filter((x) => x !== pid)
+  return { ...rest, att, attWhy, ...(del.length ? { attDel: del } : {}) }
 }
 
 export interface AttStats { total: number; came: number; late: number; excused: number; missed: number; pct: number }
@@ -44,5 +46,5 @@ export function attStats(sessions: Session[], pid: string, from?: string, to?: s
 export function clearStatus(s: Session, pid: string): Session {
   const att = { ...s.att }; delete att[pid]
   const attWhy = { ...(s.attWhy ?? {}) }; delete attWhy[pid]
-  return { ...s, att, attWhy }
+  return { ...s, att, attWhy, attDel: [...new Set([...(s.attDel ?? []), pid])] }
 }

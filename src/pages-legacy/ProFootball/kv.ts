@@ -18,7 +18,7 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export const KV_KEYS = ['pf-data-v1', 'pf-sync-v1', 'pf-content-v1', 'pf-access-v1', 'pf-details-v1'] as const
+export const KV_KEYS = ['pf-data-v1', 'pf-sync-v1', 'pf-content-v1', 'pf-access-v1', 'pf-details-v1', 'pf-kept-v1'] as const
 export type KvKey = (typeof KV_KEYS)[number]
 
 const DB_NAME = 'pro-football'
@@ -174,6 +174,13 @@ export async function kvFlush(): Promise<void> {
   if (scheduled) await new Promise<void>((r) => queueMicrotask(r))
   await flushing
   if (pending.size) await flush()
+}
+
+/** What the device holds right now: another tab may have saved since this one started. */
+export async function kvReadFresh(): Promise<Map<string, unknown>> {
+  await kvFlush()
+  if (db) return readAll(db)
+  return new Map(KV_KEYS.map((k) => [k, lsRead(k)]))
 }
 
 /** True when records are kept in IndexedDB (false: the localStorage fallback). */

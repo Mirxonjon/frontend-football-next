@@ -51,6 +51,43 @@ const redirectToLogin = () => {
   window.location.href = "/login";
 };
 
+/** The server itself refused the session. No internet, a timeout or a 5xx says nothing about it: the coach stays signed in. */
+const sessionOver = (e: unknown) =>
+  [400, 401, 403].includes((e as AxiosError)?.response?.status ?? 0);
+
+/** One refresh at a time across the open tabs: the server accepts each refresh token once. */
+const oneTabAtATime = <T,>(fn: () => Promise<T>): Promise<T> =>
+  typeof navigator !== "undefined" && navigator.locks
+    ? (navigator.locks.request("ft-refresh", fn) as Promise<T>)
+    : fn();
+
+async function refreshSession(refreshToken: string): Promise<string> {
+  // another tab has refreshed while this one waited: use its token
+  const other = () =>
+    tokens.refresh && tokens.refresh !== refreshToken ? tokens.access : null;
+  const ready = other();
+  if (ready) return ready;
+  try {
+    // Use a bare axios.post so the refresh call itself doesn't go through
+    // the interceptor stack and recurse on its own 401s.
+    const resp = await axios.post<{
+      status_code?: number;
+      data: { accessToken: string; refreshToken?: string; expiresIn?: number };
+    }>(`${STRIPPED_BASE}/auth/refresh`, { refreshToken });
+    const data = resp.data?.data;
+    if (!data?.accessToken) throw new Error("No accessToken in refresh response");
+    tokens.save({
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+    });
+    return data.accessToken;
+  } catch (e) {
+    const late = sessionOver(e) && other();
+    if (late) return late;
+    throw e;
+  }
+}
+
 type RetryConfig = AxiosRequestConfig & { _retry?: boolean };
 
 FT_API.interceptors.response.use(
@@ -64,8 +101,10 @@ FT_API.interceptors.response.use(
       typeof original.url === "string" &&
       original.url.includes("/auth/refresh");
     if (isRefreshCall) {
-      tokens.clear();
-      redirectToLogin();
+      if (sessionOver(error)) {
+        tokens.clear();
+        redirectToLogin();
+      }
       return Promise.reject(error);
     }
 
@@ -97,35 +136,20 @@ FT_API.interceptors.response.use(
 
     isRefreshing = true;
     try {
-      // Use a bare axios.post so the refresh call itself doesn't go through
-      // this same interceptor stack and recurse on its own 401s.
-      const resp = await axios.post<{
-        status_code?: number;
-        data: {
-          accessToken: string;
-          refreshToken?: string;
-          expiresIn?: number;
-        };
-      }>(`${STRIPPED_BASE}/auth/refresh`, { refreshToken });
+      const accessToken = await oneTabAtATime(() => refreshSession(refreshToken));
 
-      const data = resp.data?.data;
-      if (!data?.accessToken) throw new Error("No accessToken in refresh response");
-
-      tokens.save({
-        accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
-      });
-
-      flushWaiters(data.accessToken);
+      flushWaiters(accessToken);
 
       original.headers = original.headers ?? {};
       (original.headers as Record<string, string>).Authorization =
-        `Bearer ${data.accessToken}`;
+        `Bearer ${accessToken}`;
       return FT_API(original);
     } catch (refreshErr) {
       flushWaiters(null);
-      tokens.clear();
-      redirectToLogin();
+      if (sessionOver(refreshErr)) {
+        tokens.clear();
+        redirectToLogin();
+      }
       return Promise.reject(refreshErr);
     } finally {
       isRefreshing = false;

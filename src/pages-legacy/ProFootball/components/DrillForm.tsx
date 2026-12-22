@@ -7,6 +7,7 @@ import { Pitch } from './Pitch'
 import { BookStatic } from './BookPitch'
 import { Board } from './Board'
 import { uid } from '../dates'
+import { editDrill } from '../drillText'
 import { CATEGORIES, type Category, type Diagram, type Drill } from '../types'
 import type { BookScene } from '../book/scene'
 
@@ -14,7 +15,7 @@ const DIAGRAMS: Diagram[] = ['pass', 'dribble', 'rondo', 'smallgame', 'shoot', '
 
 /** Add or edit the coach's own drill; its drawing is made on the tactics board. */
 export function DrillForm({ drill, onClose, onSaved }: { drill?: Drill; onClose: () => void; onSaved?: (d: Drill) => void }) {
-  const { t, L } = useT()
+  const { t, L, lang } = useT()
   const [f, setF] = useState({
     name: drill ? L(drill.name) : '', desc: drill ? L(drill.desc) : '', cat: drill?.cat ?? ('tech' as Category), dia: drill?.dia ?? ('pass' as Diagram),
     min: drill?.min ?? 10, age: drill?.age ?? 'U10–U14', equip: drill && L(drill.equip) !== '—' ? L(drill.equip) : '', points: (drill?.points ?? []).map(L).join('\n'),
@@ -26,9 +27,10 @@ export function DrillForm({ drill, onClose, onSaved }: { drill?: Drill; onClose:
   const both = (s: string) => ({ uz: s, ru: s })
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
+    const text = { name: f.name.trim(), desc: f.desc.trim(), equip: f.equip.trim() || '—', points: f.points.split('\n').map((x) => x.trim()).filter(Boolean) }
     const d: Drill = {
-      id: drill?.id ?? uid(), cat: f.cat, dia: f.dia, age: f.age, min: f.min || 10, name: both(f.name.trim()), desc: both(f.desc.trim()), equip: both(f.equip.trim() || '—'),
-      points: f.points.split('\n').map((x) => x.trim()).filter(Boolean).map(both), custom: true, ...(scene ? { scene } : {}),
+      ...drill, id: drill?.id ?? uid(), cat: f.cat, dia: f.dia, age: f.age, min: f.min || 10, custom: true, ...(scene ? { scene } : {}),
+      ...(drill ? editDrill(drill, text, lang) : { name: both(text.name), desc: both(text.desc), equip: both(text.equip), points: text.points.map(both) }),
     }
     // refused without an account: keep the form open under the sign-in window
     if (!update((x) => ({ ...x, customDrills: drill ? x.customDrills.map((y) => (y.id === d.id ? d : y)) : [d, ...x.customDrills] }))) return

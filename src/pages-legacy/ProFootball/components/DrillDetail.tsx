@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Ic } from './Icon'
 import { Modal } from './Modal'
+import { Boundary } from './Boundary'
 import { DrillViews } from './AnimatedPitch'
 import { LineKey } from './BookPitch'
 import { Video } from './Video'
@@ -87,13 +88,13 @@ export function DrillDetail({ drill: drill0, onClose, top }: { drill: Drill; onC
       {drill.source && SOURCE_LINKS[drill.source] && (
         <a className="btn ghost src-link" href={SOURCE_LINKS[drill.source]} target="_blank" rel="noopener noreferrer"><Ic n="link" />{t('openFifa')}</a>
       )}
-      {sceneOf(drill.id) && <LineKey scene={sceneOf(drill.id)!} label={(k) => t(({ run: 'kRun', drib: 'kDrib', pass: 'kPass', shot: 'kShot', lob: 'kLob' } as const)[k])} />}
+      {sceneOf(drill.id) && <Boundary fallback={null}><LineKey scene={sceneOf(drill.id)!} label={(k) => t(({ run: 'kRun', drib: 'kDrib', pass: 'kPass', shot: 'kShot', lob: 'kLob' } as const)[k])} /></Boundary>}
       {L(drill.desc) && <p className="lead">{L(drill.desc)}</p>}
       {ben && (
         <div className="benefit">
           <h3 className="label"><Ic n="bulb" />{t('why')}</h3>
           <p>{lang === 'ru' ? ben[2] : ben[1]}</p>
-          <div className="skills"><span className="skills-l">{t('develops')}:</span>{ben[0].map((k) => <span key={k} className="skill">{SKILLS[k][lang === 'ru' ? 1 : 0]}</span>)}</div>
+          <div className="skills"><span className="skills-l">{t('develops')}:</span>{ben[0].filter((k) => SKILLS[k]).map((k) => <span key={k} className="skill">{SKILLS[k][lang === 'ru' ? 1 : 0]}</span>)}</div>
         </div>
       )}
       {drill.points && drill.points.length > 0 && (

@@ -158,10 +158,9 @@ function nextId(sc: BookScene, t: Team) {
   return t + n
 }
 
-export function Board({ initial, name: name0 = '', page, onSave, onClose }: { initial?: BookScene; name?: string; /** opened by its address, not over another screen */ page?: boolean; onSave: (scene: BookScene, name: string) => void; onClose: () => void }) {
+export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClose }: { initial?: BookScene; name?: string; /** opened by its address, not over another screen */ page?: boolean; /** `initial` itself is not saved anywhere yet */ unsaved?: boolean; onSave: (scene: BookScene, name: string) => void; onClose: () => void }) {
   const { t, lang } = useT()
   const access = useAccess()
-  useBackClose(onClose, page)
   /** video download (Premium): progress while recording, the file when ready */
   const [vid, setVid] = useState<null | { f: number; ac: AbortController } | { file: Blob; ext: string } | { err: true }>(null)
   const [wall, setWall] = useState(false)
@@ -173,6 +172,21 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
   const [s, setS] = useState(0)
   const [tool, setTool] = useState<Tool>('move')
   const [name, setName] = useState(name0)
+  /** something would be lost: the coach is asked before the board closes */
+  const changed = !!unsaved || hist.length > 0 || name.trim() !== name0.trim()
+  const [ask, setAsk] = useState(false)
+  const leaving = useRef(false)
+  const tryClose = () => { if (changed) { setAsk(true); return false } onClose() }
+  const leave = () => { leaving.current = true; onClose() }
+  useBackClose(tryClose, page)
+  const onEscape = useRef(tryClose)
+  onEscape.current = () => { if (ask) { setAsk(false); return } return tryClose() }
+  useEffect(() => {
+    if (!changed) return
+    const stop = (e: BeforeUnloadEvent) => { if (!leaving.current) e.preventDefault() }
+    window.addEventListener('beforeunload', stop)
+    return () => window.removeEventListener('beforeunload', stop)
+  }, [changed])
   const [preview, setPreview] = useState(false)
   const [all, setAll] = useState(false)
   const svgRef = useRef<SVGSVGElement>(null)
@@ -206,10 +220,10 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
 
   useEffect(() => {
     // capture first, so Escape closes only the board and not the form under it
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onEscape.current() } }
     window.addEventListener('keydown', k, true)
     return () => window.removeEventListener('keydown', k, true)
-  }, [onClose])
+  }, [])
 
   const balls = sc.balls ?? []
   const view = viewOf(sc)
@@ -703,7 +717,7 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
         {pop === 'menu' && (
           <div className="bd-panel bd-p-menu" role="dialog" aria-label={t('bMenu')} onPointerDown={(e) => e.stopPropagation()}>
             <div className="tb-pophead"><b>{t('bMenu')}</b><button type="button" className="tb-x" onClick={() => setPop(null)} aria-label={t('cancel')}>✕</button></div>
-            <button type="button" className="btn ghost small bd-back" onClick={onClose}>← {t('back')}</button>
+            <button type="button" className="btn ghost small bd-back" onClick={tryClose}>← {t('back')}</button>
             <label className="bd-cap" htmlFor="tb-name">{t('bName')}</label>
             <input id="tb-name" className="tb-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('bName')} onKeyDown={(e) => { if (e.key === 'Enter') save() }} />
             <button type="button" className="btn small" onClick={save}><Ic n="check" /> {t('bKeep')}</button>
@@ -718,6 +732,18 @@ export function Board({ initial, name: name0 = '', page, onSave, onClose }: { in
         {flash && <div className="bd-flash" role="status">{flash}</div>}
       </div>
 
+      {ask && (
+        <div className="overlay">
+          <div className="modal" role="alertdialog" aria-modal="true" aria-label={t('leaveT')}>
+            <div className="modal-h"><h2>{t('leaveT')}</h2></div>
+            <p>{t('leaveText')}</p>
+            <div className="row">
+              <button type="button" className="btn ghost danger" onClick={leave}>{t('leaveGo')}</button>
+              <button type="button" className="btn" autoFocus onClick={() => setAsk(false)}>{t('leaveStay')}</button>
+            </div>
+          </div>
+        </div>
+      )}
       {wall && <PaywallModal why="generic" title={t('vPremium')} onClose={() => setWall(false)} />}
       {vid && (
         <div className="tb-rec" role="dialog" aria-modal="true" aria-label={t('vVideo')}>

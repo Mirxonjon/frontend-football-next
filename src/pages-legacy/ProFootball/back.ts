@@ -7,7 +7,8 @@ import { useEffect, useRef } from 'react'
 import { TAB_PATH } from './routes'
 import type { Tab } from './store'
 
-type Layer = { id: number; close: () => void }
+/** close() answers false when the window stays open (it asks the coach first) */
+type Layer = { id: number; close: () => void | boolean }
 const stack: Layer[] = []
 let seq = 0
 let listening = false
@@ -22,7 +23,10 @@ function listen() {
   window.addEventListener('popstate', () => {
     if (selfBack > 0) { selfBack--; ownPop = true; setTimeout(() => { ownPop = false }, 0); return }
     const top = stack.pop()
-    top?.close()
+    if (top && top.close() === false) {
+      stack.push(top)
+      history.pushState({ ...(history.state ?? {}), pfLayer: top.id }, '')
+    }
   })
 }
 
@@ -30,7 +34,7 @@ function listen() {
  * Close this window with the Back button; call it in any full-screen or modal component.
  * `own` = the window is the page itself (opened by its address): Back then leaves the page as usual.
  */
-export function useBackClose(onClose: () => void, own = false) {
+export function useBackClose(onClose: () => void | boolean, own = false) {
   const ref = useRef(onClose)
   ref.current = onClose
   useEffect(() => {

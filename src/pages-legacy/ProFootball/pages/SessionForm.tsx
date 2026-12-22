@@ -48,7 +48,7 @@ export function SessionForm({ session, defaultDate, template, goal: goal0, group
             {allGroups(data.groups).map((g) => <option key={g}>{g}</option>)}
           </select>
         </label>
-        <label>{t('newGroup')}<input id="fs-newgroup" value={newGroup} onChange={(e) => setNewGroup(e.target.value)} placeholder="U14" /></label>
+        <label>{t('newGroup')}<input id="fs-newgroup" value={newGroup} onChange={(e) => setNewGroup(e.target.value)} placeholder="U14" maxLength={30} /></label>
         <label className="full">{t('notes')}<textarea id="fs-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
         <h3 className="full pf-h">{t('kSec')}</h3>
         <label className="full">{t('kTasks')}<textarea id="fs-tasks" rows={3} value={tasks} onChange={(e) => setTasks(e.target.value)} placeholder={t('kTasksPh')} /></label>

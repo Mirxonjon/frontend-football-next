@@ -114,8 +114,8 @@ export function Plan() {
           <button className="btn" onClick={() => setBuilding(true)}><Ic n="bulb" />{t('blTitle')}</button>
           <button className="btn ghost" onClick={() => setTplOpen(true)}><Ic n="plan" />{t('fromTemplate')}</button>
           <button className="btn ghost" onClick={() => setForm('new')}>+ {t('newS')}</button>
-          {/* the sample replaces everything (and syncs), so it is offered only to a coach with no data yet, and asks first */}
-          {isBlank(data) && <ConfirmButton label={t('loadSample')} confirmLabel={t('loadSampleYes')} onConfirm={() => update((d) => (isBlank(d) ? sampleData() : d))} />}
+          {/* the sample syncs, so it is offered only to a coach with no players or sessions yet, and asks first; the profile, favourites, matches and fees stay */}
+          {isBlank(data) && <ConfirmButton label={t('loadSample')} confirmLabel={t('loadSampleYes')} onConfirm={() => update((d) => (isBlank(d) ? { ...d, ...sampleData() } : d))} />}
         </EmptyState>
       </div>
       {form && <SessionForm onClose={() => setForm(null)} />}

@@ -16,7 +16,7 @@ import type { Benefit } from './skills'
 import type { SeasonProgram } from './season'
 import type { DevPrinciple, DevStage, DevText } from './development'
 import { TEMPLATE_AGES } from './templates'
-import { getAccess, setLocks, subscribeAccess } from './premium/access'
+import { getAccess, refreshAccess, setLocks, subscribeAccess } from './premium/access'
 import { sceneFromLegacy } from './legacyScene'
 
 /** an animation drawn in the admin's older editor: converted when read (stored data unchanged) */
@@ -99,6 +99,17 @@ function stageOf(r: any): DevStage {
 }
 const unwrap = <T,>(res: { data: { data: T } }) => res.data.data
 
+/** An item the admin panel saved incomplete is left out instead of breaking the page. */
+const each = <T,>(a: unknown, fn: (x: any) => T | null): T[] => (Array.isArray(a) ? a : []).flatMap((x) => {
+  try { const r = fn(x); return r === null ? [] : [r] } catch (e) { console.warn('Skipped a broken item', x?.id, e); return [] }
+})
+const arr = <T,>(v: T[] | undefined): T[] => (Array.isArray(v) ? v : [])
+const named = (x: any) => !!x && typeof x.id === 'string' && !!x.title
+const planOf = (p: any) => (named(p.data)
+  ? { ...p.data, phases: { warm: arr(p.data.phases?.warm), main: arr(p.data.phases?.main), cool: arr(p.data.phases?.cool) }, locked: p.isLocked } : null)
+const seasonOf = (p: any) => (named(p.data)
+  ? { ...p.data, units: arr<any>(p.data.units).filter((u) => u?.title).map((u) => (Number.isFinite(u.weeks) ? u : { ...u, weeks: 0 })), rules: arr(p.data.rules), locked: p.isLocked } : null)
+
 async function fetchAll(): Promise<Raw> {
   const [drills, bilim, plans, seasons] = await Promise.all([
     FT_API.get('drills', { params: { all: true, withAnimation: true } }).then(unwrap<any[]>),
@@ -108,19 +119,19 @@ async function fetchAll(): Promise<Raw> {
   ])
   return {
     v: 2,
-    drills: drills.map(drillOf),
-    cards: bilim.tips.map((r: any) => ({
+    drills: each(drills, drillOf),
+    cards: each(bilim.tips, (r) => ({
       id: keyOf(r, 'c'), topic: r.category, title: text(r.titleUz, r.titleRu), idea: text(r.bodyUz, r.bodyRu),
       tips: Array.isArray(r.cues) ? r.cues : [], source: r.sourceKey ?? '',
     })),
-    stages: bilim.stages.map(stageOf),
-    principles: bilim.principles.map((r: any) => ({
+    stages: each(bilim.stages, stageOf),
+    principles: each(bilim.principles, (r) => ({
       id: keyOf(r, 'pr'), title: [r.titleUz, r.titleRu], idea: [r.ideaUz, r.ideaRu], tips: tuples(r.tips),
       sources: Array.isArray(r.sources) ? r.sources : [],
     })),
     sources: Object.fromEntries(bilim.sources.map((s: any) => [s.key, { title: s.title, author: s.author }])),
-    plans: plans.map((p: any) => ({ ...p.data, locked: p.isLocked })),
-    seasons: seasons.map((p: any) => ({ ...p.data, locked: p.isLocked })),
+    plans: each(plans, planOf),
+    seasons: each(seasons, seasonOf),
   }
 }
 
@@ -166,7 +177,10 @@ let loading: Promise<void> | null = null
 export function refreshContent(): Promise<void> {
   if (loading) return loading
   if (failed) { failed = false; publish() } // trying again: back to "loading"
-  loading = fetchAll()
+  // These addresses also answer visitors, so with an expired token the server would send a paying coach the
+  // locked version. Access is asked first: that renews the token, or fails and the cached content stays.
+  loading = refreshAccess()
+    .then((ok) => { if (!ok) throw new Error('no answer'); return fetchAll() })
     .then((r) => {
       raw = r
       ready = true

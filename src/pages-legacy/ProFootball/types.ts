@@ -88,6 +88,8 @@ export interface Session {
   att: Record<string, boolean>
   /** late (with att = true) or the reason of an absence (att = false) */
   attWhy?: Record<string, AttWhy>
+  /** players whose mark was taken off here: tells the server to remove it (the server does not send it back) */
+  attDel?: string[]
   /** konspekt fields: the session's tasks (educational, developmental…), place and equipment */
   tasks?: string
   place?: string

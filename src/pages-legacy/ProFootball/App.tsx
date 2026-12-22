@@ -14,6 +14,7 @@ import { Profile } from './pages/Profile'
 import { SyncBadge, SyncPanel, OfflineBar, StorageBar } from './components/SyncPanel'
 import { CabinetHeader } from './components/CabinetHeader'
 import { SharedDrill } from './components/SharedDrill'
+import { Boundary, PageFailed } from './components/Boundary'
 import { TgWelcome } from './components/TgWelcome'
 import { syncUserLanguage } from '@/api/userLanguage'
 import { saveLang } from '@/store/slice/lang'
@@ -77,7 +78,7 @@ function CoachApp() {
       <CabinetHeader><LangButtons /><ThemeButton theme={theme} /></CabinetHeader>
       <main><StorageBar /><OfflineBar /><div className="wrap" key={tab}>
         {tab !== 'me' && <button className="cab-back" onClick={() => setPrefs({ tab: 'me' })}><span aria-hidden="true">← </span>{t('meTitle')}</button>}
-        <Page />
+        <Boundary fallback={<PageFailed />}><Page /></Boundary>
       </div></main>
       {extra}
     </div>
@@ -102,7 +103,7 @@ function CoachApp() {
           <LangButtons />
         </div>
       </aside>
-      <main><StorageBar /><OfflineBar /><div className="wrap" key={tab}><Page /></div></main>
+      <main><StorageBar /><OfflineBar /><div className="wrap" key={tab}><Boundary fallback={<PageFailed />}><Page /></Boundary></div></main>
       {extra}
     </div>
   )

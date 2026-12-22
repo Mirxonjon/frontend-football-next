@@ -10,7 +10,7 @@ export function useT() {
   return {
     lang,
     t: (k: Key) => tr(lang, k),
-    L: (x: Text) => x[lang] || x.uz,
+    L: (x: Text) => x?.[lang] || x?.uz || '',
     days: dict[lang].days,
     months: dict[lang].months,
   }

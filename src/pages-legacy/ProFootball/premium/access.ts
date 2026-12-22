@@ -44,14 +44,14 @@ export const isLocked = (kind: FreeKind, id: string, _a: Access = access) => loc
 /** content.ts reports the server's locks after every load. */
 export function setLocks(kind: FreeKind, ids: Set<string>) { locks[kind] = ids }
 
-let running: Promise<void> | null = null
-/** Ask the server again (start, coming back to the app, after checkout). */
-export function refreshAccess(): Promise<void> {
+let running: Promise<boolean> | null = null
+/** Ask the server again (start, coming back to the app, after checkout). True when it answered: the session is then fresh. */
+export function refreshAccess(): Promise<boolean> {
   if (running) return running
   if (!tokens.access) {
     access = { signedIn: false, premium: false, until: null, plan: null, owner: false, checked: true }
     emit()
-    return Promise.resolve()
+    return Promise.resolve(true)
   }
   running = Promise.all([FT_API.get('me/academy/status'), FT_API.get('subscriptions/me')])
     .then(([st, subs]) => {
@@ -65,8 +65,9 @@ export function refreshAccess(): Promise<void> {
         checked: true,
       }
       emit()
+      return true
     })
-    .catch(() => { /* offline: keep what we had */ })
+    .catch(() => false /* offline: keep what we had */)
     .finally(() => { running = null })
   return running
 }

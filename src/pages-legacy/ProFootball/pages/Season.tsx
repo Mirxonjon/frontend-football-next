@@ -15,7 +15,7 @@ import type { Template } from '../types'
 
 /** Season plan: the book's programme laid out on the calendar, month by month, week by week. */
 export function Season() {
-  const { seasons: SEASON_PROGRAMS, plans: TEMPLATES, sources: SOURCES } = useContent()
+  const { seasons: SEASON_PROGRAMS, ready } = useContent()
   const programOf = (id: string) => SEASON_PROGRAMS.find((p) => p.id === id)
   const { t, L } = useT()
   const data = useData()
@@ -36,9 +36,17 @@ export function Season() {
           <button aria-pressed={creating} onClick={() => setCreating(true)}>+ {t('newSeason')}</button>
         </div>
       )}
-      {creating || !plan || !prog
+      {creating || !plan
         ? <NewSeason onSaved={(id) => { setSel(id); setCreating(false) }} />
-        : <PlanView plan={plan} prog={prog} key={plan.id} />}
+        : prog
+          ? <PlanView plan={plan} prog={prog} key={plan.id} />
+          : ready && (
+            <div className="panel" role="alert">
+              <h2>{plan.group}</h2>
+              <p className="sub">{t('seasonGone')}</p>
+              <ConfirmButton key={plan.id} label={t('delPlan')} confirmLabel={t('yes')} onConfirm={() => update((d) => ({ ...d, seasons: (d.seasons ?? []).filter((x) => x.id !== plan.id) }))} />
+            </div>
+          )}
     </>
   )
 }
@@ -97,10 +105,10 @@ function NewSeason({ onSaved }: { onSaved: (id: string) => void }) {
         <div className="form">
           <label>{t('seasonStart')}<input id="ss-start" type="date" value={start} onChange={(e) => setStart(e.target.value)} required /></label>
           <label>{t('group')}
-            <input id="ss-group" list="ss-groups" value={group} onChange={(e) => setGroup(e.target.value)} />
+            <input id="ss-group" list="ss-groups" value={group} onChange={(e) => setGroup(e.target.value)} maxLength={30} />
             <datalist id="ss-groups">{allGroups(data.groups).map((g) => <option key={g} value={g} />)}</datalist>
           </label>
-          {prog.blockWeeks && (
+          {prog.blockWeeks && prog.units[0] && (
             <label>{t('blockLen')}
               <select id="ss-bw" value={bw ?? prog.units[0].weeks} onChange={(e) => setBw(+e.target.value)}>
                 {prog.blockWeeks.map((n) => <option key={n} value={n}>{n}</option>)}

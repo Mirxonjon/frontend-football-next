@@ -51,11 +51,14 @@ const text = (v: unknown, max: number): Text => {
   return { uz, ru: str(o.ru, max) || uz }
 }
 
+const pt = (v: unknown) => Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1])
+const step = (v: unknown) => pt(v) || (Array.isArray(v) && v.length > 0 && v.every(pt))
 const validScene = (v: unknown): v is NonNullable<Drill['scene']> => {
-  const sc = v as { steps?: unknown; field?: unknown; players?: unknown } | null
+  const sc = v as { steps?: unknown; field?: unknown; players?: unknown; balls?: unknown } | null
   return !!sc && typeof sc === 'object' && Number.isInteger(sc.steps) && (sc.steps as number) >= 1 && (sc.steps as number) <= 60
-    && Array.isArray(sc.field) && Array.isArray(sc.players)
-    && sc.players.every((p) => p && typeof p === 'object' && typeof (p as { id?: unknown }).id === 'string' && Array.isArray((p as { p?: unknown }).p))
+    && Array.isArray(sc.field) && sc.field.every((it) => Array.isArray(it) && typeof it[0] === 'string') && Array.isArray(sc.players)
+    && sc.players.every((p) => p && typeof p === 'object' && typeof (p as { id?: unknown }).id === 'string' && step((p as { p?: unknown[] }).p?.[0]) && (p as { p: unknown[] }).p.every(step))
+    && (sc.balls === undefined || (Array.isArray(sc.balls) && sc.balls.every((t) => Array.isArray(t) && t.every((b) => b === 0 || typeof b === 'string' || pt(b)))))
 }
 
 /** A drill from a link is untrusted input: keep only well-formed fields, with safe defaults. */
@@ -87,8 +90,8 @@ export async function readShared(hash = location.hash, path = location.pathname)
   if (p) return { kind: 'db', id: Number(p[1]) }
   const m = /^#(d|s)=(.+)$/.exec(hash)
   if (!m) return null
-  if (m[1] === 'd') return { kind: 'book', id: decodeURIComponent(m[2]) }
   try {
+    if (m[1] === 'd') return { kind: 'book', id: decodeURIComponent(m[2]) }
     const zipped = m[2][0] === '1'
     let bytes: Uint8Array = unb64url(m[2].slice(1))
     if (zipped) bytes = await pipe(bytes, new DecompressionStream('deflate-raw'))
