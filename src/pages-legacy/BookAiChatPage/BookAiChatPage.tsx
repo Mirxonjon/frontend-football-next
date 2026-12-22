@@ -348,6 +348,14 @@ const BookAiChatPage = () => {
         messageApi.error(
           t("Topilmadi", "Не найдено", "Not found")
         );
+      } else if (errCode === "http_429") {
+        messageApi.error(
+          t(
+            "Bir soatda 30 ta savol berish mumkin. Birozdan keyin urinib koʻring.",
+            "Можно задать 30 вопросов в час. Попробуйте немного позже.",
+            "You can ask 30 questions an hour. Try again a little later."
+          )
+        );
       } else if (errCode === "upstream") {
         messageApi.error(
           t(

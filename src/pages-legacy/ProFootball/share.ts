@@ -32,7 +32,9 @@ export async function drillLink(d: Drill): Promise<string> {
   const base = location.href.split('#')[0]
   const dbId = (d as ContentDrill).dbId
   if (!d.custom) return dbId ? `${location.origin}/drills/${dbId}` : `${base}#d=${encodeURIComponent(d.id)}`
-  const { id, name, desc, equip, cat, dia, age, min, players, points, scene } = d
+  const { id, name, desc, equip, cat, dia, age, min, players, points } = d
+  // Anyone may open the link: the children's names stay with the coach, the numbers go.
+  const scene = d.scene && { ...d.scene, players: d.scene.players.map(({ n: _, ...p }) => p) }
   const json = new TextEncoder().encode(JSON.stringify({ id, name, desc, equip, cat, dia, age, min, players, points, scene }))
   if (canZip()) {
     try { return `${base}#s=1${b64url(await pipe(json, new CompressionStream('deflate-raw')))}` } catch { /* fall back to plain */ }

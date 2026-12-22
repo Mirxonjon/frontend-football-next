@@ -77,12 +77,16 @@ const LoginPage = () => {
       messageApi.open({
         type: "error",
         content:
+          (err?.response?.status === 429 && content[changaLang("tooMany")]) ||
           err?.response?.data?.message || err?.message || "Login failed",
       });
     }
   }
 
   const content: Record<string, string> = {
+    tooMany: "Juda koʻp urinish. 15 daqiqadan keyin qayta urinib koʻring.",
+    tooMany_ru: "Слишком много попыток. Попробуйте через 15 минут.",
+    tooMany_en: "Too many attempts. Try again in 15 minutes.",
     title: "Xush kelibsiz!",
     title_ru: "Добро пожаловать!",
     title_en: "Welcome back!",

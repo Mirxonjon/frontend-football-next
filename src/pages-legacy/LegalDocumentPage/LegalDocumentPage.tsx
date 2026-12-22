@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Spin } from "antd";
+import DOMPurify from "dompurify";
 import { ArrowLeftOutlined, CalendarOutlined } from "@ant-design/icons";
 
 import Container from "../../components/ui/Container/Container";
@@ -165,7 +166,8 @@ const LegalDocumentPage = () => {
 
   const html = useMemo(() => {
     if (!doc) return "";
-    return markdownToHtml(legalContent(doc, lang));
+    // The document is loaded in the browser, so this never runs on the server (DOMPurify needs a DOM).
+    return DOMPurify.sanitize(markdownToHtml(legalContent(doc, lang)), { USE_PROFILES: { html: true }, ADD_ATTR: ["target"], FORBID_TAGS: ["form"] });
   }, [doc, lang]);
 
   if (!type) {
