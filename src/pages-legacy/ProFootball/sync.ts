@@ -15,7 +15,7 @@
 import { useSyncExternalStore } from 'react'
 import FT_API from '@/api/api'
 import { tokens } from '@/api/tokens'
-import { kvGet, kvReadFresh, kvSet } from './kv'
+import { getStorageProblem, kvFlush, kvGet, kvReadFresh, kvSet } from './kv'
 import { clearLocal, getData, replaceFromRemote, setLocalChangeHandler, setWriteGuard } from './store'
 import { emptyData } from './sample'
 import type { AppData } from './types'
@@ -96,6 +96,40 @@ async function takeFromDevice() {
     rememberTold()
   } catch { /* the copy in memory is used */ }
 }
+/* ---------- edits the device storage has not finished writing ----------
+   IndexedDB drops a write when the page closes at that very moment. localStorage writes at once, so each
+   edit waits there until the real save is done; what is left behind is taken over on the next start. */
+const JOURNAL = 'pf-journal-'
+const journalKey = JOURNAL + Math.random().toString(36).slice(2)
+let unsaved: PatchEntry[] = []
+function noteEdit(patch: PatchEntry[]) {
+  const mine = [...unsaved.filter((e) => !patch.some((p) => p.k === e.k)), ...patch]
+  unsaved = mine
+  try { localStorage.setItem(journalKey, JSON.stringify({ user: userId, patch: mine })) } catch { /* full: IndexedDB still has it */ }
+}
+function editSaved() {
+  const mine = unsaved
+  void kvFlush().then(() => {
+    if (unsaved !== mine || getStorageProblem()) return
+    unsaved = []
+    localStorage.removeItem(journalKey)
+  }).catch(() => { /* the note stays for the next start */ })
+}
+function takeNotes(id: string) {
+  const found: string[] = []
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(JOURNAL)) continue
+      const note = JSON.parse(localStorage.getItem(key) ?? 'null') as { user: string; patch: PatchEntry[] } | null
+      if (note?.user !== id) continue
+      const next = applyPatch(getData(), meta, note.patch)
+      if (next) replaceFromRemote(next)
+      found.push(key)
+    }
+  } catch { /* storage unavailable or a broken note */ }
+  if (found.length) { kvSet(META_KEY, meta); void kvFlush().then(() => { if (!getStorageProblem()) found.forEach((k) => localStorage.removeItem(k)) }) }
+}
+
 /** One tab at a time talks to the server. */
 const exclusive = (fn: () => Promise<void>): Promise<void> =>
   navigator.locks ? (navigator.locks.request('pf-sync', fn) as unknown as Promise<void>) : fn()
@@ -229,7 +263,12 @@ function takeBack(id: string) {
 export function initSync() {
   // Track every local edit, even before signing in, so nothing is missed later.
   setLocalChangeHandler((prev, next) => {
-    if (recordChanges(prev, next, meta)) { saveMeta(); pushSoon() }
+    const before = copyOf(meta)
+    if (!recordChanges(prev, next, meta)) return
+    noteEdit(diffState(prev, before, next, meta))
+    saveMeta()
+    editSaved()
+    pushSoon()
   })
   showCounts()
   // Without a Coach Hub account the coach can look around (Bugun, Mashqlar, Bilim) but not create:
@@ -252,6 +291,7 @@ export function initSync() {
   }
   if (meta.user !== acc.id) takeBack(acc.id)
   meta.user = acc.id
+  takeNotes(acc.id)
   // ask the server once more about the records it refused before (its rules may have changed)
   for (const k of Object.keys(meta.bad ?? {})) meta.dirty[k] = true
   meta.bad = {}
