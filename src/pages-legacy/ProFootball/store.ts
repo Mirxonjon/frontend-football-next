@@ -27,14 +27,15 @@ export const getData = () => data
 let canWrite: () => boolean = () => true
 export const setWriteGuard = (fn: () => boolean) => { canWrite = fn }
 
-/** Apply a local edit: stamps updatedAt, saves, and asks sync to push. Refused (no-op) when the guard says no. */
-export function update(fn: (d: AppData) => AppData) {
-  if (!canWrite()) return
+/** Apply a local edit: stamps updatedAt, saves, and asks sync to push. Refused (no-op, returns false) when the guard says no. */
+export function update(fn: (d: AppData) => AppData): boolean {
+  if (!canWrite()) return false
   const prev = data
   data = { ...fn(data), updatedAt: Date.now() }
   kvSet(DATA_KEY, data)
   notify()
   onLocalChange?.(prev, data)
+  return true
 }
 
 /** Replace with data that came from the server (no push back). */

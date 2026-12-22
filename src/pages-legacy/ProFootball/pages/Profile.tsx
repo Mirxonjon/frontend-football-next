@@ -3,6 +3,7 @@ import { Ic, EmptyState } from '../components/Icon'
 import { useT, useDrills, sessionMinutes } from '../hooks'
 import { update, useData, usePrefs, setPrefs, takeIntent } from '../store'
 import { leavePage } from '../back'
+import { keepDraft, takeDraft } from '../boardDraft'
 import { TAB_PATH } from '../routes'
 import { useProfile } from '../profile'
 import { signInUrl, useSync } from '../sync'
@@ -36,7 +37,12 @@ export function Profile() {
   const setView = (v: View) => setPrefs({ meView: v })
 
   const [editing, setEditing] = useState(false)
-  const [board, setBoard] = useState<{ drill?: Drill; page?: boolean } | null>(() => (takeIntent('board') ? { page: true } : null)) // page: opened by its address, /tactic-board
+  const [board, setBoard] = useState<{ drill?: Drill; page?: boolean; draft?: ReturnType<typeof takeDraft> } | null>(() => {
+    if (takeIntent('board')) return { page: true, draft: takeDraft() } // page: opened by its address, /tactic-board
+    const draft = email ? takeDraft() : null // drawn before signing in: back on the board, ready to save
+    return draft && { draft }
+  })
+  const newBoard = () => setBoard({ draft: takeDraft() })
   const [adding, setAdding] = useState(false)
   const [detail, setDetail] = useState<Drill | null>(null)
   const [newSess, setNewSess] = useState(false)
@@ -60,7 +66,8 @@ export function Profile() {
     } else {
       const both = { uz: name, ru: name }
       const d: Drill = { id: uid(), cat: 'tact', dia: 'smallgame', age: p.ages || 'U8–U17', min: 10, name: both, desc: { uz: '', ru: '' }, equip: { uz: '—', ru: '—' }, points: [], custom: true, scene }
-      update((x) => ({ ...x, customDrills: [d, ...x.customDrills] }))
+      // not signed in: the sign-in window opens and the drawing waits for the coach to come back
+      if (!update((x) => ({ ...x, customDrills: [d, ...x.customDrills] }))) keepDraft({ scene, name })
     }
     if (board?.page) history.replaceState(history.state, '', TAB_PATH.me)
     setBoard(null); setView('anim')
@@ -165,9 +172,9 @@ export function Profile() {
 
       {view === 'anim' && (
         <section className="me-sec">
-          <div className="hm-sec"><h2>{t('meAnims')}</h2><button className="btn small" onClick={() => setBoard({})}><Ic n="edit" />{t('meNewAnim')}</button></div>
+          <div className="hm-sec"><h2>{t('meAnims')}</h2><button className="btn small" onClick={newBoard}><Ic n="edit" />{t('meNewAnim')}</button></div>
           {anims.length === 0
-            ? <EmptyState icon="move" title={t('esAnimT')} text={t('esAnim')}><button className="btn" onClick={() => setBoard({})}><Ic n="edit" />{t('board')}</button></EmptyState>
+            ? <EmptyState icon="move" title={t('esAnimT')} text={t('esAnim')}><button className="btn" onClick={newBoard}><Ic n="edit" />{t('board')}</button></EmptyState>
             : <div className="cards">{anims.map((d) => drillCard(d, <>
                 <button className="btn ghost small" onClick={() => setDetail(d)}>▶ {t('meView')}</button>
                 <button className="btn ghost small" title={t('meEditBoard')} onClick={() => setBoard({ drill: d })}><Ic n="edit" />{t('edit')}</button>
@@ -182,7 +189,7 @@ export function Profile() {
           {mine.length === 0
             ? <EmptyState icon="edit" title={t('esMineT')} text={t('esMine')}>
                 <button className="btn" onClick={() => setAdding(true)}>+ {t('own')}</button>
-                <button className="btn ghost" onClick={() => setBoard({})}><Ic n="edit" />{t('board')}</button>
+                <button className="btn ghost" onClick={newBoard}><Ic n="edit" />{t('board')}</button>
               </EmptyState>
             : <div className="cards">{mine.map((d) => drillCard(d, <>
                 <button className="btn ghost small" onClick={() => setDetail(d)}>{t('meView')}</button>
@@ -229,7 +236,7 @@ export function Profile() {
       )}
 
       {editing && <ProfileForm onClose={() => setEditing(false)} />}
-      {board && <Board initial={board.drill?.scene} name={board.drill ? L(board.drill.name) : ''} page={board.page} onClose={() => (board.page ? leavePage() : setBoard(null))} onSave={saveBoard} />}
+      {board && <Board initial={board.drill?.scene ?? board.draft?.scene} name={board.drill ? L(board.drill.name) : board.draft?.name} page={board.page} onClose={() => (board.page ? leavePage() : setBoard(null))} onSave={saveBoard} />}
       {adding && <DrillForm onClose={() => setAdding(false)} />}
       {detail && <DrillDetail drill={detail} onClose={() => setDetail(null)} />}
       {newSess && <SessionForm defaultDate={iso(new Date())} onClose={() => setNewSess(false)} />}

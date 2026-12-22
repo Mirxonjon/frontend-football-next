@@ -33,14 +33,14 @@ export function Calendar() {
       {mode === 'season' ? <Season /> : <div className="week">
         {days.map((name, i) => {
           const d = addDays(start, i), k = iso(d)
-          const ev = data.sessions.filter((s) => s.date === k).sort((a, b) => a.time.localeCompare(b.time))
+          const ev = data.sessions.filter((s) => s.date === k).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
           const games = (data.matches ?? []).filter((m) => m.date === k).sort(byDate)
           return (
             <div key={k} className={'day' + (k === today ? ' today' : '')}>
               <h4><span>{name}</span><span className="muted">{d.getDate()} {months[d.getMonth()]}</span></h4>
               {ev.map((s) => (
                 <button key={s.id} className="ev" onClick={() => setPrefs({ selected: s.id, tab: 'plan' })}>
-                  <b>{s.time} · {s.group}</b>{s.goal} · {sessionMinutes(s, drills)} {t('min')}
+                  <b>{s.time && `${s.time} · `}{s.group}</b>{s.goal} · {sessionMinutes(s, drills)} {t('min')}
                 </button>
               ))}
               {games.map((m) => (
