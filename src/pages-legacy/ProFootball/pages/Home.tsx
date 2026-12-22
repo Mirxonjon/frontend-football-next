@@ -12,6 +12,9 @@ import { CoachAvatar } from '../components/ProfileForm'
 import { Ic } from '../components/Icon'
 import { isLive, openMatch } from '../components/MatchView'
 import { byDate, scoreOf } from '../match'
+import { Board } from '../components/Board'
+import { useSync } from '../sync'
+import { saveNewBoard, takeDraft, type Draft } from '../boardDraft'
 
 const DAYS_UZ = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba']
 const DAYS_RU = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']
@@ -40,8 +43,13 @@ export function Home() {
   const me = useProfile()
   const drills = useDrills()
   const byId = new Map(drills.map((d) => [d.id, d]))
+  const { email } = useSync()
   const [running, setRunning] = useState(false)
   const [newOn, setNewOn] = useState<string | null>(null)
+  const [board, setBoard] = useState<{ draft: Draft | null } | null>(() => {
+    const draft = email ? takeDraft() : null // drawn before signing in: back on the board, ready to save
+    return draft && { draft }
+  })
 
   const now = new Date()
   const today = iso(now)
@@ -120,8 +128,9 @@ export function Home() {
               <span aria-hidden="true">›</span>
             </button>
           )}
-          <div className="hm-quick hm-3">
+          <div className="hm-quick">
             <button onClick={() => { setIntent('templates'); setPrefs({ tab: 'plan' }) }}>{I.plan}<span>{t('fromTemplate')}</span></button>
+            <button onClick={() => setBoard({ draft: takeDraft() })}><Ic n="board" /><span>{t('board')}</span></button>
             <button onClick={() => { setIntent('builder'); setPrefs({ tab: 'plan' }) }}><Ic n="bulb" /><span>{t('blTitle')}</span></button>
             <button onClick={() => setPrefs({ tab: 'team', teamView: 'att', ...(next ? { teamGroup: next.group } : {}) })}>{I.att}<span>{t('attendance')}</span></button>
           </div>
@@ -152,6 +161,7 @@ export function Home() {
         </div>
       </div>
       {running && next && <RunSession session={next} onClose={() => setRunning(false)} />}
+      {board && <Board initial={board.draft?.scene} name={board.draft?.name} onClose={() => setBoard(null)} onSave={(scene, name) => { saveNewBoard(scene, name, me.ages); setBoard(null); setPrefs({ tab: 'me', meView: 'anim' }) }} />}
       {newOn && <SessionForm defaultDate={newOn} onClose={() => setNewOn(null)} />}
     </>
   )
