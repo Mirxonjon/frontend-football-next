@@ -26,48 +26,8 @@ $muted: #6b7280;
   }
 }
 
-@keyframes orbDrift {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(40px, -30px) scale(1.08);
-  }
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-}
-
-@keyframes pulseGlow {
-  0%,
-  100% {
-    box-shadow: 0 8px 22px rgba(22, 163, 74, 0.3);
-  }
-  50% {
-    box-shadow:
-      0 8px 22px rgba(22, 163, 74, 0.45),
-      0 0 0 6px rgba(22, 163, 74, 0.08);
-  }
-}
-
-@keyframes shimmerSweep {
-  0% {
-    transform: translateX(-120%) skewX(-18deg);
-  }
-  100% {
-    transform: translateX(220%) skewX(-18deg);
-  }
-}
-
-@keyframes gradientShift {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
+/* No endless decoration here: moving blurs, glows and gradients repaint every frame
+   and starve the hero video on PCs without a strong graphics card. */
 
 /* Hero text & media intro */
 .fadeUp {
@@ -149,7 +109,6 @@ $muted: #6b7280;
   opacity: 0.55;
   pointer-events: none;
   z-index: -1;
-  animation: orbDrift 14s ease-in-out infinite;
 }
 .heroOrbA {
   top: -60px;
@@ -172,8 +131,6 @@ $muted: #6b7280;
     rgba(251, 191, 36, 0.28) 0%,
     transparent 70%
   );
-  animation-duration: 18s;
-  animation-delay: -6s;
 }
 
 .heroContent {
@@ -223,11 +180,9 @@ $muted: #6b7280;
     #fbbf24 65%,
     $brand 100%
   );
-  background-size: 200% 100%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  animation: gradientShift 6s ease-in-out infinite;
 }
 
 .heroSubtitle {
@@ -263,36 +218,11 @@ $muted: #6b7280;
   text-decoration: none;
   box-shadow: 0 8px 22px rgba(22, 163, 74, 0.3);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
-  overflow: hidden;
-  animation: pulseGlow 3.4s ease-in-out infinite;
-
-  &::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 50%;
-    height: 100%;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.35) 50%,
-      transparent 100%
-    );
-    transform: translateX(-120%) skewX(-18deg);
-    animation: shimmerSweep 4.5s ease-in-out infinite;
-    pointer-events: none;
-  }
 
   &:hover {
     color: #fff;
     transform: translateY(-1px);
     box-shadow: 0 12px 26px rgba(22, 163, 74, 0.42);
-  }
-
-  > * {
-    position: relative;
-    z-index: 1;
   }
 }
 
@@ -374,19 +304,7 @@ $muted: #6b7280;
   // Stay-while-loading placeholder — pitch field gradient. Avoids the
   // black box flash that <video> shows before the first frame loads.
   background: linear-gradient(135deg, #0f3d2e 0%, #14342a 50%, #0a261c 100%);
-  background-size: 200% 200%;
-  animation: heroVideoPulse 6s ease-in-out infinite;
   object-fit: cover;
-}
-
-@keyframes heroVideoPulse {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
 }
 
 /* ─────────── 2. TRUST STRIP ─────────── */
@@ -1503,8 +1421,6 @@ $muted: #6b7280;
     $brand-deep 70%,
     #064e3b 100%
   );
-  background-size: 220% 220%;
-  animation: gradientShift 12s ease-in-out infinite;
   border-radius: 24px;
   text-align: center;
   color: #fff;
