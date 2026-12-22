@@ -1,0 +1,119 @@
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38% minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  min-height: 290px;
+  padding: 28px;
+  overflow: hidden;
+  background: #0f4a2c;
+  color: #fff;
+
+  @media (max-width: 520px) {
+    gap: 20px;
+    min-height: 230px;
+    padding: 22px 18px;
+  }
+}
+
+.pitch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.18;
+  stroke-width: 2;
+}
+
+.book {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  perspective: 900px;
+
+  // the edge of the pages behind the cover
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 4px -1px 4px 6px;
+    border-radius: 0 5px 5px 0;
+    background: repeating-linear-gradient(90deg, #fff 0 2px, #d9ded9 2px 3px);
+  }
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 3px 7px 7px 3px;
+  background: #15803d;
+  box-shadow: 18px 22px 34px rgba(0, 0, 0, 0.38);
+  transform: rotateY(-14deg);
+  transform-origin: left;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  // the spine fold
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 6px;
+    background: rgba(0, 0, 0, 0.2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+a:hover > .stage .face,
+a:focus-visible > .stage .face {
+  transform: rotateY(-34deg);
+}
+
+.noCover {
+  display: block;
+  padding: 18px 14px 14px 20px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  position: relative;
+  min-width: 0;
+}
+
+.series {
+  margin: 0 0 8px;
+  color: #ffd45c;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.title {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(21px, 2.3vw, 29px);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.author {
+  margin: 8px 0 0;
+  color: #d3e4da;
+  font-size: 15px;
+}

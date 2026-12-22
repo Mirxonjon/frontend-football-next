@@ -19,6 +19,7 @@ import {
   fetchMyBooks,
   type UserBook,
 } from "../../store/books/booksSlice";
+import { editionsOf } from "../BooksPage/bookFacts";
 import s from "./MyBooksPage.module.scss";
 
 const MyBooksPage = () => {
@@ -75,9 +76,9 @@ const MyBooksPage = () => {
           <Empty
             style={{ padding: "64px 0" }}
             description={t(
-              "Kitoblar sotib olinmagan",
-              "Книги не куплены",
-              "No purchased books"
+              "Hali kitob yoʻq",
+              "Пока нет книг",
+              "No books yet"
             )}
           />
         ) : (
@@ -114,7 +115,7 @@ const MyBooksPage = () => {
                     <div className={s.meta}>
                       {acquired && (
                         <span>
-                          {t("Sotib olingan: ", "Куплено: ", "Purchased: ")}
+                          {t("Qoʻshilgan: ", "Добавлено: ", "Added: ")}
                           <strong>{acquired}</strong>
                         </span>
                       )}
@@ -132,10 +133,13 @@ const MyBooksPage = () => {
                         <MessageOutlined />
                         {t("AI murabbiy", "AI тренер", "AI coach")}
                       </Link>
-                      <Link to={`/me/books/${ub.bookId}/read`} className={s.read}>
-                        <ReadOutlined />
-                        {t("Oʻqish", "Читать", "Read")}
-                      </Link>
+                      {ub.book &&
+                        editionsOf(ub.book, lang, ub).map((e) => (
+                          <Link key={e.query} to={`/me/books/${ub.bookId}/read${e.query}`} className={s.read}>
+                            <ReadOutlined />
+                            {e.read}
+                          </Link>
+                        ))}
                     </div>
                   </div>
                 </div>
