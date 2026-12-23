@@ -77,7 +77,7 @@ export interface DevSummary { state: 'none' | 'once' | 'up' | 'same' | 'down'; s
  * Growing = more of the areas and tests got better than worse, last result against the one before it.
  * Small wobbles (under a quarter of a mark, under 1 % of a test) count as no change.
  */
-export function devSummary(list: Eval[]): DevSummary {
+export function devSummary(list: Eval[], all = TESTS): DevSummary {
   const marked = list.filter((e) => e.marks && Object.keys(e.marks).length)
   const last = marked[marked.length - 1], prev = marked[marked.length - 2]
   const signs: number[] = []
@@ -86,7 +86,7 @@ export function devSummary(list: Eval[]): DevSummary {
     if (c != null && p != null) signs.push(Math.abs(c - p) < 0.25 ? 0 : Math.sign(c - p))
   }
   let tested = false
-  for (const x of TESTS) {
+  for (const x of all) {
     if (!x.better) continue
     const s = testSeries(list, x.id)
     if (s.length) tested = true

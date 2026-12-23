@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
 import { Modal } from './Modal'
 import { Ic } from './Icon'
+import { OwnTestForm } from './OwnTestForm'
 import { dShort } from './PlayerProfile'
 import { useT } from '../hooks'
 import { update, useData } from '../store'
 import { iso } from '../dates'
-import { TEST, TESTS, bandOf, diffText, evalId, evalsOf, fmt, groupAge, isDue, lastHeld, playerAge, testSeries, testsFor, type TestArea } from '../devtests'
-import type { Eval, Player, Text } from '../types'
+import { allTests, bandOf, diffText, evalId, evalsOf, fmt, groupAge, isDue, lastHeld, playerAge, testSeries, testsFor, type TestArea } from '../devtests'
+import type { Eval, OwnTest, Player, Text } from '../types'
 
 const AREAS: { id: TestArea; name: Text }[] = [
   { id: 'phys', name: { uz: 'Jismoniy', ru: 'Физические' } },
@@ -24,6 +25,8 @@ const W: Record<string, Text> = {
   back: { uz: 'Testlarni tanlash', ru: 'Выбор тестов' },
   unsaved: { uz: 'Kiritilgan natijalar hali saqlanmadi.', ru: 'Введённые результаты ещё не сохранены.' },
   drop: { uz: 'Saqlamasdan yopish', ru: 'Закрыть без сохранения' },
+  own: { uz: "O'z testimni qo'shish", ru: 'Добавить свой тест' },
+  ownEdit: { uz: "O'z testimni o'zgartirish", ru: 'Изменить свой тест' },
   stay: { uz: 'Davom etish', ru: 'Продолжить' },
 }
 
@@ -37,23 +40,27 @@ export function TestDay({ players, group, onClose, onSaved }: { players: Player[
   const ages = players.map((p) => playerAge(p)).filter((a): a is number => a != null).sort((a, b) => a - b)
   const age = groupAge(group) ?? (ages.length ? ages[Math.floor(ages.length / 2)] : null)
   const band = bandOf(age)
-  const ok = testsFor(age)
+  const ok = testsFor(age, data.ownTests)
   const [date, setDate] = useState(today)
   const [picked, setPicked] = useState<string[]>([])
   const [step, setStep] = useState(-1) // -1 = picking the tests
   const [vals, setVals] = useState<Record<string, string>>({}) // what the coach typed, per date + test + player
   const [leaving, setLeaving] = useState(false)
+  const [own, setOwn] = useState<OwnTest | 'new' | null>(null) // the coach's own test being added or changed
   const formRef = useRef<HTMLFormElement>(null)
 
-  const run = TESTS.filter((x) => picked.includes(x.id))
+  const run = allTests(data.ownTests).filter((x) => picked.includes(x.id))
   const def = run[step]
   const key = (test: string, pid: string) => `${date}|${test}|${pid}`
   const saved = (test: string, pid: string) => lists[pid].find((e) => e.date === date)?.tests?.[test]
   const value = (test: string, pid: string) => vals[key(test, pid)] ?? (saved(test, pid) != null ? String(saved(test, pid)) : '')
-  const fits = (p: Player) => testsFor(playerAge(p) ?? age).some((x) => x.id === def.id)
+  const fits = (p: Player) => testsFor(playerAge(p) ?? age, data.ownTests).some((x) => x.id === def.id)
   const num = (raw: string) => (raw.trim() === '' ? null : Number(raw.replace(',', '.')))
   const go = (i: number) => { if (formRef.current!.reportValidity()) { setStep(i); formRef.current!.closest('.modal')?.scrollTo({ top: 0 }) } }
-  const close = () => (Object.keys(vals).length ? setLeaving(true) : onClose())
+  // false = the window stays open (see back.ts)
+  const close = () => { if (!Object.keys(vals).length) return onClose(); setLeaving(true); return false }
+  const closeOwn = () => { setOwn(null); return false }
+  const ownDone = (x: OwnTest) => { setPicked((l) => [...l.filter((k) => k !== x.id), ...(x.hidden || (own !== 'new' && !l.includes(x.id)) ? [] : [x.id])]); setOwn(null) }
 
   const save = () => {
     if (!formRef.current!.reportValidity()) return
@@ -78,8 +85,9 @@ export function TestDay({ players, group, onClose, onSaved }: { players: Player[
   const submit = (e: React.FormEvent) => { e.preventDefault(); if (step < run.length - 1) go(step + 1); else save() }
 
   return (
-    <Modal title={`${t('testDay')} · ${group}`} onClose={close} sheet>
-      {leaving && (
+    <Modal title={own ? L(own === 'new' ? W.own : W.ownEdit) : `${t('testDay')} · ${group}`} onClose={own ? closeOwn : close} sheet>
+      {own && <OwnTestForm test={own === 'new' ? undefined : own} onDone={ownDone} onCancel={closeOwn} />}
+      {!own && leaving && (
         <div className="note" role="alert">
           <b>{L(W.unsaved)}</b>
           <div className="row" style={{ marginTop: 8 }}>
@@ -88,7 +96,7 @@ export function TestDay({ players, group, onClose, onSaved }: { players: Player[
           </div>
         </div>
       )}
-      <form className="form" onSubmit={submit} ref={formRef}>
+      {!own && <form className="form" onSubmit={submit} ref={formRef}>
         {!def ? <>
           <label>{t('date')}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
           <p className="full test-how"><b>{t('ageStage')}: {L(band.name)}.</b> {L(band.focus)}</p>
@@ -107,12 +115,14 @@ export function TestDay({ players, group, onClose, onSaved }: { players: Player[
                         <small>{L(x.what)}</small>
                         <small className={due ? 'due' : undefined}>{last ? `${L(W.last)}: ${dShort(last, lang)}${due ? ', ' + L(W.due) : ''}` : L(W.never)}</small>
                       </span>
+                      {x.own && <button type="button" className="btn ghost small" aria-label={`${L(W.ownEdit)}: ${L(x.name)}`} title={L(W.ownEdit)} onClick={() => setOwn(data.ownTests!.find((o) => o.id === x.id)!)}><Ic n="edit" /></button>}
                     </label>
                   )
                 })}
               </div>
             </fieldset>
           ))}
+          <div className="full"><button type="button" className="btn ghost small" onClick={() => setOwn('new')}>+ {L(W.own)}</button></div>
           <div className="row full">
             <button type="button" className="btn ghost" onClick={close}>{t('cancel')}</button>
             <button className="btn" disabled={!run.length}>{L(W.start)}{run.length > 0 && ` (${run.length})`}</button>
@@ -151,7 +161,7 @@ export function TestDay({ players, group, onClose, onSaved }: { players: Player[
             <button className="btn">{step < run.length - 1 ? `${t('next')} ›` : t('save')}</button>
           </div>
         </>}
-      </form>
+      </form>}
     </Modal>
   )
 }

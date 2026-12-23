@@ -33,7 +33,7 @@ export function ConfirmButton({ label, confirmLabel, onConfirm }: { label: strin
   return (
     <details className="confirm">
       <summary className="btn ghost small danger">{label}</summary>
-      <button className="btn small danger-fill" onClick={onConfirm}>{confirmLabel}</button>
+      <button type="button" className="btn small danger-fill" onClick={onConfirm}>{confirmLabel}</button>
     </details>
   )
 }

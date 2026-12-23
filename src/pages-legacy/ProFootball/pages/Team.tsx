@@ -18,7 +18,7 @@ import { devSummary } from '../progress'
 import { iso, parse, uid, addDays } from '../dates'
 import { allGroups } from '../groups'
 import { attStats, attStatus, clearStatus, setStatus, type AttStatus } from '../attendance'
-import { TESTS, areaAvg, evalsOf, isDue, lastHeld, lastMarked, MARK_AREAS } from '../devtests'
+import { allTests, areaAvg, evalsOf, isDue, lastHeld, lastMarked, MARK_AREAS } from '../devtests'
 import { dict } from '../i18n'
 import type { Player, Session, Text } from '../types'
 
@@ -227,10 +227,11 @@ function Development({ group, players, open }: { group: string; players: Player[
   const data = useData()
   const [form, setForm] = useState<'marks' | 'tests' | null>(null)
   const [view, setView] = useState<'sum' | 'tests'>('sum')
-  const rows = players.map((p) => { const list = evalsOf(data.evals, p.id); return { p, list, s: devSummary(list), marked: lastMarked(list) } })
+  const tests = allTests(data.ownTests)
+  const rows = players.map((p) => { const list = evalsOf(data.evals, p.id); return { p, list, s: devSummary(list, tests), marked: lastMarked(list) } })
   const lists = rows.map((r) => r.list)
-  const used = TESTS.filter((x) => lastHeld(lists, x.id))
-  const due = used.filter((x) => isDue(lastHeld(lists, x.id), iso(new Date())))
+  const used = tests.filter((x) => lastHeld(lists, x.id))
+  const due = used.filter((x) => !x.off && isDue(lastHeld(lists, x.id), iso(new Date())))
   const empty = !used.length && !rows.some((r) => r.marked)
   const marksBtn = <button className="btn" onClick={() => setForm('marks')}><Ic n="star" />{t('groupMarks')}</button>
   const testsBtn = <button className="btn ghost" onClick={() => setForm('tests')}><Ic n="target" />{t('testDay')}</button>

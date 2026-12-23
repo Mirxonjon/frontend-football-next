@@ -4,9 +4,9 @@ import { EmptyState, Ic } from './Icon'
 import { Modal } from './Modal'
 import { TestCard, dNum, dShort } from './PlayerProfile'
 import { useT } from '../hooks'
-import { usePrefs } from '../store'
+import { useData, usePrefs } from '../store'
 import { iso } from '../dates'
-import { TESTS, diffText, fmt, lastHeld, testSeries, trend } from '../devtests'
+import { allTests, diffText, fmt, lastHeld, testSeries, trend } from '../devtests'
 import { seasonOf, seasonRange, type SeasonStart } from '../progress'
 import type { Eval, Player, Text } from '../types'
 
@@ -25,10 +25,11 @@ const W: Record<string, Text> = {
 export function GroupTests({ rows, open, onTest }: { rows: { p: Player; list: Eval[] }[]; open: (id: string) => void; onTest: () => void }) {
   const { t, L, lang } = useT()
   const prefs = usePrefs()
+  const all = allTests(useData().ownTests)
   const [sel, setSel] = useState<string | null>(null)
   const [card, setCard] = useState<string | null>(null)
   const lists = rows.map((r) => r.list)
-  const used = TESTS.filter((x) => lastHeld(lists, x.id))
+  const used = all.filter((x) => lastHeld(lists, x.id))
   if (!used.length) return <EmptyState icon="target" title={t('noTestsYet')}><button className="btn" onClick={onTest}><Ic n="target" />{t('testDay')}</button></EmptyState>
 
   // opens on the test held last (height and weight only when there is nothing else)
@@ -70,7 +71,7 @@ export function GroupTests({ rows, open, onTest }: { rows: { p: Player; list: Ev
     <p className="muted small-note">{L(W.hint)}</p>
     {shown && (
       <Modal title={shown.p.name} onClose={() => setCard(null)}>
-        <TestCard x={x} ctx={{ p: shown.p, list: shown.list, start, season, range: seasonRange(season, start), sex: shown.p.sex ?? 'm' }} open />
+        <TestCard x={x} ctx={{ p: shown.p, list: shown.list, tests: all, start, season, range: seasonRange(season, start), sex: shown.p.sex ?? 'm' }} open />
         <button className="btn ghost" onClick={() => open(shown.p.id)}>{L(W.page)}</button>
       </Modal>
     )}

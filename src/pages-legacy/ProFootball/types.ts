@@ -77,6 +77,18 @@ export interface Eval {
   note?: string
 }
 
+/** A field test the coach made; its results are kept in Eval.tests under this id. */
+export interface OwnTest {
+  id: string
+  name: string
+  area: 'phys' | 'tech'
+  unit: 's' | 'sm' | 'm' | 'marta' | '/10'
+  better: 'low' | 'high'
+  how?: string
+  /** taken off the list; the results stay */
+  hidden?: boolean
+}
+
 export interface Session {
   id: string
   date: string // YYYY-MM-DD
@@ -185,6 +197,7 @@ export interface AppData {
   evals?: Eval[]
   matches?: Match[]
   ledger?: LedgerItem[]
+  ownTests?: OwnTest[]
   /** the coach's own profile: an array with one item so it syncs item by item like the rest */
   profile?: CoachProfile[]
 }

@@ -6,7 +6,7 @@ import { useBackClose } from '../back'
 import { useData, usePrefs, setPrefs } from '../store'
 import { iso, parse } from '../dates'
 import { attStats, attStatus } from '../attendance'
-import { MARK_AREAS, MARK_LABEL, TESTS, areaAvg, bandOf, cooperGrade, evalsOf, fmt, playerAge, testSeries, trend, type MarkArea, type TestDef } from '../devtests'
+import { MARK_AREAS, MARK_LABEL, allTests, areaAvg, bandOf, cooperGrade, evalsOf, fmt, playerAge, testSeries, trend, type MarkArea, type TestDef } from '../devtests'
 import { NORM_SOURCES, ACADEMY_JUMP_P50, ZONE_LABEL, ageOn, hasNorms, normFor, pctText, percentileOf, valueAt, zoneOf, type Sex } from '../norms'
 import { inRange, betterPct, firstLast, marksFirstLast, overall, perSeason, seasonLabel, seasonMonths, seasonOf, seasonRange, seasonsOf, type SeasonStart } from '../progress'
 import { AreaBars, Awards, EvalForm, Goals, Profile, ReportPdf, Stat } from './PlayerCard'
@@ -100,7 +100,7 @@ export function PlayerProfile({ player: p, onBack, onEdit }: { player: Player; o
   useEffect(() => { window.scrollTo({ top: 0 }) }, [])
 
   const report = () => (hasPremium(access) ? setPdf(true) : setPay(true))
-  const ctx: Ctx = { p, list, start, season: cur, range, sex: p.sex ?? 'm' }
+  const ctx: Ctx = { p, list, tests: allTests(data.ownTests), start, season: cur, range, sex: p.sex ?? 'm' }
 
   // KPI
   const att = attStats(data.sessions, p.id, range[0], range[1])
@@ -190,7 +190,7 @@ export function PlayerProfile({ player: p, onBack, onEdit }: { player: Player; o
           </>}
         </div>
       )}
-      {tab === 'info' && <div className="panel pp-panel pc"><Profile p={p} list={list} /><ParentLinks player={p} /><Goals p={p} /><Awards p={p} /><History list={list} onOpen={setForm} /></div>}
+      {tab === 'info' && <div className="panel pp-panel pc"><Profile p={p} list={list} /><ParentLinks player={p} /><Goals p={p} /><Awards p={p} /><History list={list} tests={ctx.tests} onOpen={setForm} /></div>}
 
       <p className="muted small-note pp-src">{L(W.sources)}: {lang === 'ru' ? 'тест Купера — FIFA, часть 8.1' : "Kuper testi — FIFA, 8.1-qism"} · {Object.values(NORM_SOURCES).map((s) => <a key={s.id} href={s.url} target="_blank" rel="noreferrer">{L(s.short)}</a>).reduce<React.ReactNode[]>((a, x, i) => (i ? [...a, ' · ', x] : [x]), [])}</p>
 
@@ -201,7 +201,7 @@ export function PlayerProfile({ player: p, onBack, onEdit }: { player: Player; o
   )
 }
 
-export interface Ctx { p: Player; list: Eval[]; start: SeasonStart; season: number; range: [string, string]; sex: Sex }
+export interface Ctx { p: Player; list: Eval[]; tests: TestDef[]; start: SeasonStart; season: number; range: [string, string]; sex: Sex }
 
 export const dShort = (s: string, lang: 'uz' | 'ru') => { const d = parse(s); return `${d.getDate()} ${dict[lang].months[d.getMonth()]} ${d.getFullYear()}` }
 export const dNum = (s: string) => `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(2, 4)}`
@@ -276,7 +276,7 @@ function MiniSpark({ pts, better, label }: { pts: { v: number }[]; better: TestD
 /* ---------- season: start vs end ---------- */
 function SeasonCompare({ ctx }: { ctx: Ctx }) {
   const { L, lang } = useT()
-  const rows = TESTS.map((x) => ({ x, f: firstLast(ctx.list, x.id, ctx.range) })).filter((r) => r.f)
+  const rows = ctx.tests.map((x) => ({ x, f: firstLast(ctx.list, x.id, ctx.range) })).filter((r) => r.f)
   return (
     <section className="pp-sec">
       <h3>{L(W.startEnd)} · {seasonLabel(ctx.season, ctx.start)}</h3>
@@ -348,7 +348,7 @@ function SeasonMarks({ ctx }: { ctx: Ctx }) {
 function YearsTable({ ctx, seasons }: { ctx: Ctx; seasons: number[] }) {
   const { L, lang } = useT()
   const ys = [...seasons].sort((a, b) => a - b)
-  const rows = TESTS.map((x) => ({ x, m: perSeason(ctx.list, x.id, ctx.start) })).filter((r) => r.m.size)
+  const rows = ctx.tests.map((x) => ({ x, m: perSeason(ctx.list, x.id, ctx.start) })).filter((r) => r.m.size)
   const marks = new Map<number, number>()
   for (const y of ys) { const f = marksFirstLast(ctx.list, seasonRange(y, ctx.start)); const v = f ? overall(f.last) : null; if (v != null) marks.set(y, v) }
   if (!rows.length && !marks.size) return null
@@ -383,7 +383,7 @@ function YearsTable({ ctx, seasons }: { ctx: Ctx; seasons: number[] }) {
 /* ---------- tests: the last result in plain words, the chart with the age norm on demand ---------- */
 function TestsPanel({ ctx }: { ctx: Ctx }) {
   const { t, L } = useT()
-  const tests = TESTS.filter((x) => testSeries(ctx.list, x.id).length > 0)
+  const tests = ctx.tests.filter((x) => testSeries(ctx.list, x.id).length > 0)
   const needBirth = !ctx.p.birth && !ctx.p.born && tests.some((x) => hasNorms(x.id))
   return (
     <section className="panel pp-panel">
@@ -430,7 +430,7 @@ export function TestCard({ x, ctx, open }: { x: TestDef; ctx: Ctx; open?: boolea
         {src && <p className="muted small-note"><b>{L(W.normWho)}:</b> {L(src.who)}. <a href={src.url} target="_blank" rel="noreferrer">{L(src.short)}</a>{!ctx.p.sex && <> {L(W.normBoys)}</>}</p>}
         {acad && <p className="muted small-note">{L(W.academyP50)} ({v!.age}): {acad} {L(x.unit)} · <a href={NORM_SOURCES.nowak25.url} target="_blank" rel="noreferrer">{L(NORM_SOURCES.nowak25.short)}</a></p>}
         {!hasNorms(x.id) && x.better && x.id !== 'cooper' && <p className="muted small-note">{L(W.noNorm)}</p>}
-        <p className="muted small-note"><b>{L(W.how)}:</b> {L(x.how)}</p>
+        {L(x.how) && <p className="muted small-note"><b>{L(W.how)}:</b> {L(x.how)}</p>}
       </details>
     </div>
   )
@@ -520,7 +520,7 @@ function AttTab({ ctx, seasons }: { ctx: Ctx; seasons: number[] }) {
   )
 }
 
-function History({ list, onOpen }: { list: Eval[]; onOpen: (e: Eval) => void }) {
+function History({ list, tests, onOpen }: { list: Eval[]; tests: TestDef[]; onOpen: (e: Eval) => void }) {
   const { t, L, lang } = useT()
   if (!list.length) return null
   return (
@@ -530,7 +530,7 @@ function History({ list, onOpen }: { list: Eval[]; onOpen: (e: Eval) => void }) 
         {[...list].reverse().map((e) => (
           <li key={e.id}>
             <button className="link" onClick={() => onOpen(e)}>{dShort(e.date, lang)}</button>
-            <span className="muted">{e.marks && Object.keys(e.marks).length > 0 && <>{t('marks')} · </>}{Object.keys(e.tests ?? {}).map((k) => { const x = TESTS.find((y) => y.id === k); return x ? L(x.name) : k }).join(', ')}{e.note ? ' · ✎' : ''}</span>
+            <span className="muted">{e.marks && Object.keys(e.marks).length > 0 && <>{t('marks')} · </>}{Object.keys(e.tests ?? {}).map((k) => { const x = tests.find((y) => y.id === k); return x ? L(x.name) : k }).join(', ')}{e.note ? ' · ✎' : ''}</span>
           </li>
         ))}
       </ul>

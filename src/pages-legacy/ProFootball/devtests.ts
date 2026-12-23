@@ -6,7 +6,7 @@
  * and the group's average. The only graded test is Cooper's, with the adult team-sport table from
  * FIFA part 8.1, shown for 15+.
  */
-import type { Eval, Player, Text } from './types'
+import type { Eval, OwnTest, Player, Text } from './types'
 
 export type TestArea = 'body' | 'phys' | 'tech'
 export interface TestDef {
@@ -24,6 +24,10 @@ export interface TestDef {
   what: Text
   how: Text
   step: number
+  /** made by the coach */
+  own?: boolean
+  /** no longer offered; results written before are still shown */
+  off?: boolean
 }
 
 export const TESTS: TestDef[] = [
@@ -39,7 +43,7 @@ export const TESTS: TestDef[] = [
   { id: 's30', area: 'phys', name: { uz: '30 m ga yugurish', ru: 'Бег 30 м' }, unit: { uz: 's', ru: 'с' }, better: 'low', minAge: 8, step: 0.01,
     what: { uz: "Eng yuqori tezlik", ru: 'Максимальная скорость' },
     how: { uz: "Yuqori startdan. 2 urinish, orasida to'liq dam (2–3 daqiqa).", ru: 'С высокого старта. 2 попытки, между ними полный отдых (2–3 минуты).' } },
-  { id: 'shuttle', area: 'phys', name: { uz: 'Moki yugurish 4×9 m', ru: 'Челночный бег 4×9 м' }, unit: { uz: 's', ru: 'с' }, better: 'low', minAge: 8, step: 0.01,
+  { id: 'shuttle', off: true, area: 'phys', name: { uz: 'Moki yugurish 4×9 m', ru: 'Челночный бег 4×9 м' }, unit: { uz: 's', ru: 'с' }, better: 'low', minAge: 8, step: 0.01,
     what: { uz: "Chaqqonlik, yo'nalishni o'zgartirish", ru: 'Ловкость, смена направления' },
     how: { uz: "9 m oraliqda ikki chiziq, 4 marta yugurib, har chiziqqa qo'l tegiziladi. Chaqqonlik va yo'nalishni o'zgartirish.", ru: 'Две линии в 9 м, 4 отрезка с касанием линии рукой. Ловкость и смена направления.' } },
   { id: 'jump', area: 'phys', name: { uz: 'Joyidan uzunlikka sakrash', ru: 'Прыжок в длину с места' }, unit: { uz: 'sm', ru: 'см' }, better: 'high', minAge: 6, step: 1,
@@ -48,7 +52,7 @@ export const TESTS: TestDef[] = [
   { id: 'cooper', area: 'phys', name: { uz: 'Kuper testi (12 daqiqa)', ru: 'Тест Купера (12 минут)' }, unit: { uz: 'm', ru: 'м' }, better: 'high', minAge: 12, step: 10,
     what: { uz: "Chidamlilik", ru: 'Выносливость' },
     how: { uz: "12 daqiqada aylana bo'ylab iloji boricha uzoq yugurish (FIFA, 8.1-qism). O'yin kuni va oldingi kuni o'tkazmang.", ru: '12 минут как можно дальше по кругу (FIFA, часть 8.1). Не проводите в день матча и накануне.' } },
-  { id: 'juggle', area: 'tech', name: { uz: 'Jonglyaj', ru: 'Жонглирование' }, unit: { uz: 'marta', ru: 'раз' }, better: 'high', minAge: 6, step: 1,
+  { id: 'juggle', off: true, area: 'tech', name: { uz: 'Jonglyaj', ru: 'Жонглирование' }, unit: { uz: 'marta', ru: 'раз' }, better: 'high', minAge: 6, step: 1,
     what: { uz: "To'pni his qilish", ru: 'Чувство мяча' },
     how: { uz: "To'pni yerga tushirmay oyoq, son, bosh bilan urish. 2 urinish, ko'pi yoziladi.", ru: 'Набивание мяча ногами, бедром, головой без падения на землю. 2 попытки, лучшая.' } },
   { id: 'slalom', area: 'tech', name: { uz: "To'p bilan slalom", ru: 'Ведение мяча слаломом' }, unit: { uz: 's', ru: 'с' }, better: 'low', minAge: 6, step: 0.01,
@@ -62,6 +66,23 @@ export const TESTS: TestDef[] = [
     how: { uz: "Jarima maydoni chizig'idan (kichiklar 9–11 m) darvoza burchaklariga 10 ta zarba. Burchak zonalari fishka yoki lenta bilan ajratiladi.", ru: '10 ударов с линии штрафной (младшие 9–11 м) в углы ворот. Угловые зоны отмечены фишками или лентой.' } },
 ]
 export const TEST = Object.fromEntries(TESTS.map((x) => [x.id, x])) as Record<string, TestDef>
+
+/** What a coach's own test can be measured in. */
+export const UNITS: Record<OwnTest['unit'], { name: Text; unit: Text; step: number }> = {
+  s: { name: { uz: 'Soniya', ru: 'Секунды' }, unit: { uz: 's', ru: 'с' }, step: 0.01 },
+  sm: { name: { uz: 'Santimetr', ru: 'Сантиметры' }, unit: { uz: 'sm', ru: 'см' }, step: 1 },
+  m: { name: { uz: 'Metr', ru: 'Метры' }, unit: { uz: 'm', ru: 'м' }, step: 0.1 },
+  marta: { name: { uz: 'Necha marta', ru: 'Количество раз' }, unit: { uz: 'marta', ru: 'раз' }, step: 1 },
+  '/10': { name: { uz: '10 tadan nechta', ru: 'Сколько из 10' }, unit: { uz: '/10', ru: '/10' }, step: 1 },
+}
+const OWN: Text = { uz: "O'z testim", ru: 'Мой тест' }
+const toTest = (x: OwnTest): TestDef => ({
+  id: x.id, area: x.area, name: { uz: x.name, ru: x.name }, unit: UNITS[x.unit].unit, step: UNITS[x.unit].step,
+  better: x.better, minAge: 0, what: OWN, how: { uz: x.how ?? '', ru: x.how ?? '' }, own: true, off: x.hidden,
+})
+/** The ready tests and the coach's own ones, also those taken off the list (their results are still shown). */
+export const allTests = (own: OwnTest[] | undefined): TestDef[] => [...TESTS, ...(own ?? []).map(toTest)]
+export const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 /** Development stages used in Bilim (FIFA/UEFA): 4–7, 8–11, 12–14, 15–17, plus adults. */
 export interface Band { id: string; from: number; to: number; name: Text; focus: Text }
@@ -79,8 +100,8 @@ export const BANDS: Band[] = [
 ]
 export const bandOf = (age: number | null) => BANDS.find((b) => age != null && age >= b.from && age <= b.to) ?? BANDS[1]
 
-/** Tests that fit this age (and only these are offered). */
-export const testsFor = (age: number | null) => { const b = bandOf(age); return TESTS.filter((x) => x.minAge <= b.to && (x.maxAge ?? 99) >= b.from) }
+/** Tests that fit this age (and only these are offered); the coach's own tests fit every age. */
+export const testsFor = (age: number | null, own?: OwnTest[]) => { const b = bandOf(age); return allTests(own).filter((x) => !x.off && x.minAge <= b.to && (x.maxAge ?? 99) >= b.from) }
 
 export type MarkArea = 'tech' | 'tact' | 'phys' | 'psy'
 export const MARK_AREAS: { id: MarkArea; name: Text; items: { id: string; name: Text; min?: number }[] }[] = [
@@ -186,7 +207,7 @@ export function diffText(test: TestDef, prev: number, cur: number): { text: Text
   if (Number(d) === 0) return { text: { uz: "o'zgarmadi", ru: 'без изменений' }, tr: 0 }
   const up = cur > prev
   if (!test.better) { const v = (up ? '+' : '−') + d; return { text: { uz: `${v} ${test.unit.uz}`, ru: `${v} ${test.unit.ru}` }, tr: 0 } }
-  const w = (MORE[test.unit.uz] ?? COUNT)[up ? 0 : 1]
+  const w = ((test.own && test.unit.uz !== 's' ? undefined : MORE[test.unit.uz]) ?? COUNT)[up ? 0 : 1] // an own test in cm need not be a distance
   const unit = test.unit.uz.startsWith('/') ? { uz: 'ta', ru: '' } : test.unit // "/10" is a score, not a unit
   return { text: { uz: `${d} ${unit.uz} ${w.uz}`, ru: `на ${d} ${unit.ru} ${w.ru}`.replace(/  +/g, ' ') }, tr: trend(test, prev, cur) }
 }

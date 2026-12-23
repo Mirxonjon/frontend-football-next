@@ -59,3 +59,16 @@ test('the group name sets the stage; tests are due after 3 months', () => {
   assert.equal(lastHeld(lists, 's10'), '2026-09-01')
   assert.deepEqual([isDue('2026-09-01', '2026-11-29'), isDue('2026-09-01', '2026-11-30'), isDue('', '2026-11-30')], [false, true, false])
 })
+
+test("the coach's own tests", async () => {
+  const { allTests, testsFor, diffText, sameName } = await import('./devtests.ts')
+  const own = [{ id: 'o1', name: '20 m', area: 'tech', unit: 's', better: 'low' }, { id: 'o2', name: 'Balandlik', area: 'phys', unit: 'sm', better: 'high', hidden: true }]
+  assert.equal(allTests(undefined).length, 11)
+  assert.deepEqual(testsFor(5, own).filter((x) => x.own).map((x) => x.id), ['o1']) // every age, the hidden one is not offered
+  assert.ok(!testsFor(12).some((x) => x.id === 'juggle' || x.id === 'shuttle')) // taken off the ready tests
+  const [a, b] = allTests(own).slice(-2) // but its results are still shown
+  assert.deepEqual(diffText(a, 4.2, 4), { text: { uz: '0.20 s tezroq', ru: 'на 0.20 с быстрее' }, tr: 1 })
+  assert.equal(diffText(b, 30, 34).text.uz, "4 sm ko'proq")
+  assert.equal(devSummary([ev('2026-09-01', undefined, { o1: 5 }), ev('2026-12-01', undefined, { o1: 4 })], allTests(own)).state, 'up')
+  assert.ok(sameName(' 20 M', '20 m'))
+})

@@ -5,7 +5,7 @@ import { useT } from '../hooks'
 import { update, useData } from '../store'
 import { iso, parse, uid } from '../dates'
 import { attStats } from '../attendance'
-import { MARK_AREAS, MARK_LABEL, TESTS, areaAvg, bandOf, evalId, evalsOf, fmt, itemsFor, lastMarked, playerAge, testSeries, testsFor, trend, type TestDef } from '../devtests'
+import { MARK_AREAS, MARK_LABEL, allTests, areaAvg, bandOf, evalId, evalsOf, fmt, itemsFor, lastMarked, playerAge, testSeries, testsFor, trend, type TestDef } from '../devtests'
 import { pdfName, sheetToPdf } from '../pdf'
 import type { Eval, Player } from '../types'
 
@@ -53,13 +53,14 @@ const WHOLE = { uz: 'Umumiy baho (guruhni baholashdan)', ru: 'Общая оце�
 
 export function EvalForm({ player: p, ev, onClose }: { player: Player; ev?: Eval; onClose: () => void }) {
   const { t, L } = useT()
+  const { ownTests } = useData()
   const age = playerAge(p)
   const [date, setDate] = useState(ev?.date ?? iso(new Date()))
   const [marks, setMarks] = useState<Record<string, number>>(ev?.marks ?? {})
   const [tests, setTests] = useState<Record<string, string>>(Object.fromEntries(Object.entries(ev?.tests ?? {}).map(([k, v]) => [k, String(v)])))
   const [note, setNote] = useState(ev?.note ?? '')
   const band = bandOf(age)
-  const ok = testsFor(age)
+  const ok = testsFor(age, ownTests)
 
   const save = (e: React.FormEvent) => {
     e.preventDefault()
@@ -146,7 +147,7 @@ function ReportSheet({ player: p, sheetRef }: { player: Player; sheetRef: RefObj
   const all = attStats(data.sessions, p.id)
   const month = attStats(data.sessions, p.id, iso(new Date(Date.now() - 30 * 864e5)))
   const age = playerAge(p)
-  const tests = TESTS.filter((x) => testSeries(list, x.id).length > 0)
+  const tests = allTests(data.ownTests).filter((x) => testSeries(list, x.id).length > 0)
   const note = [...list].reverse().find((e) => e.note?.trim())
   const dt = (s: string) => { const d = parse(s); return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}` }
   return (
