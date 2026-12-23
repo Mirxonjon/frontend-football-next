@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Avatar } from '../components/Avatar'
-import { EmptyState, Ic } from '../components/Icon'
+import { Ic } from '../components/Icon'
 import { ConfirmButton, Modal } from '../components/Modal'
 import { ParentButton } from '../components/ParentSend'
 import { Stat } from '../components/PlayerCard'
@@ -35,6 +35,7 @@ export function Fees({ group, players }: { group: string; players: Player[] }) {
   const shift = (n: number) => setMonth(iso(new Date(d.getFullYear(), d.getMonth() + n, 1, 12)).slice(0, 7))
   const fee = groupFee(l, group, month)
   const rows = players.map((p) => ({ p, r: feeRow(l, p, month) }))
+  const blank = rows.every((x) => x.r.state === 'none')   // nothing to count yet: names only
   const got = l.reduce((a, x) => a + (x.t === 'pay' && x.month === month && x.group === group ? x.sum : 0), 0)
   const left = rows.reduce((a, x) => a + x.r.left, 0)
   const due = rows.filter((x) => x.r.left > 0)
@@ -49,32 +50,29 @@ export function Fees({ group, players }: { group: string; players: Player[] }) {
           <b>{title}</b>
           <button className="btn ghost small" onClick={() => shift(1)} aria-label={t('next')}>›</button>
         </div>
-        <button className="btn ghost small" onClick={() => setSetting(true)}><Ic n="edit" />{fee === undefined ? t('feSet') : `${t('feMonthly')}: ${sum(fee)}`}</button>
+        {fee !== undefined && <button className="btn ghost small" onClick={() => setSetting(true)}><Ic n="edit" />{`${t('feMonthly')}: ${sum(fee)}`}</button>}
       </div>
-      {fee === undefined && rows.every((x) => x.r.state === 'none') ? (
-        <EmptyState icon="file" title={t('feEsT')} text={t('feEs')}><button className="btn" onClick={() => setSetting(true)}>{t('feSet')}</button></EmptyState>
-      ) : <>
-        <div className="pc-stats">
-          <Stat big={money(got)} label={`${t('feGot')}, ${t('feSom')}`} />
-          <Stat big={money(left)} label={`${t('feLeft')}, ${t('feSom')}`} />
-          <Stat big={`${rows.filter((x) => x.r.state === 'paid').length} / ${rows.filter((x) => x.r.fee || x.r.paid).length}`} label={t('fePaidN')} />
-        </div>
-        <ul className="att-list">
-          {rows.map(({ p, r }) => (
-            <li key={p.id} className="fe-row">
-              <button className="att-who" onClick={() => setCard(p.id)} title={t('feOpen')}>
-                <Avatar p={p} size={36} />
-                <span className="att-name"><b>{p.name}</b><small>{r.fee ? (r.state === 'part' ? `${sum(r.paid)} / ${sum(r.fee)}` : sum(r.fee)) : r.paid ? sum(r.paid) : '—'}{r.left > 0 && <span className={'chip ' + CHIP[r.state][0]}>{t(CHIP[r.state][1])}</span>}</small></span>
-              </button>
-              {r.left > 0 ? <button className="btn small" onClick={() => paid(p, r)}><Ic n="check" />{t('feMark')}</button> : <span className={'chip ' + CHIP[r.state][0]}>{t(CHIP[r.state][1])}</span>}
-            </li>
-          ))}
-        </ul>
-        <div className="row mt-tools">
-          {due.length > 0 && <ParentButton label={t('feRemind')} players={players} news={() => ({ type: 'fee', ref: month, items: due.map((x) => ({ player: x.p.id, sum: x.r.left })) })} />}
-          <button className="btn ghost small" disabled={pdf} onClick={() => (hasPremium(access) ? setPdf(true) : setPay(true))}><Ic n="file" />{t('fePdf')}{!hasPremium(access) && <Ic n="lock" />}</button>
-        </div>
-      </>}
+      {fee === undefined && <div className="note note-act"><span>{t('feEs')}</span><button className="btn small" onClick={() => setSetting(true)}>{t('feSet')}</button></div>}
+      {!blank && <div className="pc-stats">
+        <Stat big={money(got)} label={`${t('feGot')}, ${t('feSom')}`} />
+        <Stat big={money(left)} label={`${t('feLeft')}, ${t('feSom')}`} />
+        <Stat big={`${rows.filter((x) => x.r.state === 'paid').length} / ${rows.filter((x) => x.r.fee || x.r.paid).length}`} label={t('fePaidN')} />
+      </div>}
+      <ul className="att-list">
+        {rows.map(({ p, r }) => (
+          <li key={p.id} className="fe-row">
+            <button className="att-who" onClick={() => setCard(p.id)} title={t('feOpen')}>
+              <Avatar p={p} size={36} />
+              <span className="att-name"><b>{p.name}</b><small>{r.fee ? (r.state === 'part' ? `${sum(r.paid)} / ${sum(r.fee)}` : sum(r.fee)) : r.paid ? sum(r.paid) : '—'}{r.left > 0 && <span className={'chip ' + CHIP[r.state][0]}>{t(CHIP[r.state][1])}</span>}</small></span>
+            </button>
+            {r.left > 0 ? <button className="btn small" onClick={() => paid(p, r)}><Ic n="check" />{t('feMark')}</button> : <span className={'chip ' + CHIP[r.state][0]}>{t(CHIP[r.state][1])}</span>}
+          </li>
+        ))}
+      </ul>
+      {!blank && <div className="row mt-tools">
+        {due.length > 0 && <ParentButton label={t('feRemind')} players={players} news={() => ({ type: 'fee', ref: month, items: due.map((x) => ({ player: x.p.id, sum: x.r.left })) })} />}
+        <button className="btn ghost small" disabled={pdf} onClick={() => (hasPremium(access) ? setPdf(true) : setPay(true))}><Ic n="file" />{t('fePdf')}{!hasPremium(access) && <Ic n="lock" />}</button>
+      </div>}
       <p className="muted small-note">{t('feNote')}</p>
       {setting && <FeeForm title={`${t('feMonthly')}: ${group}`} from={title} value={fee} onClose={() => setSetting(false)} onSave={(v) => put((x) => withFee(x, uid(), { group }, month, v))} />}
       {open && <PlayerFees p={open.p} r={open.r} month={month} title={title} onClose={() => setCard(null)} />}

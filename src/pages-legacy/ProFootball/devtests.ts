@@ -20,32 +20,45 @@ export interface TestDef {
   minAge: number
   /** last age where the test is still used (simple fun tests for small kids) */
   maxAge?: number
+  /** what the test shows, in a few plain words */
+  what: Text
   how: Text
   step: number
 }
 
 export const TESTS: TestDef[] = [
   { id: 'h', area: 'body', name: { uz: "Bo'y", ru: 'Рост' }, unit: { uz: 'sm', ru: 'см' }, better: null, minAge: 0, step: 0.5,
+    what: { uz: "O'sish tezligi", ru: 'Темп роста' },
     how: { uz: "Poyabzalsiz, devorga orqa bilan. O'sish tezligini kuzatish uchun har 3 oyda o'lchang.", ru: 'Без обуви, спиной к стене. Измеряйте раз в 3 месяца, чтобы видеть темп роста.' } },
   { id: 'w', area: 'body', name: { uz: 'Vazn', ru: 'Вес' }, unit: { uz: 'kg', ru: 'кг' }, better: null, minAge: 0, step: 0.1,
+    what: { uz: "Jismoniy rivojlanish", ru: 'Физическое развитие' },
     how: { uz: "Ertalab yoki mashg'ulotdan oldin, yengil kiyimda.", ru: 'Утром или до тренировки, в лёгкой одежде.' } },
   { id: 's10', area: 'phys', name: { uz: '10 m ga yugurish', ru: 'Бег 10 м' }, unit: { uz: 's', ru: 'с' }, better: 'low', minAge: 6, step: 0.01,
+    what: { uz: "Startdagi tezlik", ru: 'Стартовая скорость' },
     how: { uz: "Yuqori startdan (tik turib). 2 urinish, yaxshisi yoziladi. Startdagi tezlanishni ko'rsatadi.", ru: 'С высокого старта. 2 попытки, записывается лучшая. Показывает стартовое ускорение.' } },
   { id: 's30', area: 'phys', name: { uz: '30 m ga yugurish', ru: 'Бег 30 м' }, unit: { uz: 's', ru: 'с' }, better: 'low', minAge: 8, step: 0.01,
+    what: { uz: "Eng yuqori tezlik", ru: 'Максимальная скорость' },
     how: { uz: "Yuqori startdan. 2 urinish, orasida to'liq dam (2–3 daqiqa).", ru: 'С высокого старта. 2 попытки, между ними полный отдых (2–3 минуты).' } },
   { id: 'shuttle', area: 'phys', name: { uz: 'Moki yugurish 4×9 m', ru: 'Челночный бег 4×9 м' }, unit: { uz: 's', ru: 'с' }, better: 'low', minAge: 8, step: 0.01,
+    what: { uz: "Chaqqonlik, yo'nalishni o'zgartirish", ru: 'Ловкость, смена направления' },
     how: { uz: "9 m oraliqda ikki chiziq, 4 marta yugurib, har chiziqqa qo'l tegiziladi. Chaqqonlik va yo'nalishni o'zgartirish.", ru: 'Две линии в 9 м, 4 отрезка с касанием линии рукой. Ловкость и смена направления.' } },
   { id: 'jump', area: 'phys', name: { uz: 'Joyidan uzunlikka sakrash', ru: 'Прыжок в длину с места' }, unit: { uz: 'sm', ru: 'см' }, better: 'high', minAge: 6, step: 1,
+    what: { uz: "Oyoq kuchi", ru: 'Сила ног' },
     how: { uz: "Ikki oyoqda sakrab, tovondan o'lchanadi. 3 urinish, eng uzog'i yoziladi. Oyoq kuchi.", ru: 'Толчок двумя ногами, замер по пятке. 3 попытки, лучшая. Сила ног.' } },
   { id: 'cooper', area: 'phys', name: { uz: 'Kuper testi (12 daqiqa)', ru: 'Тест Купера (12 минут)' }, unit: { uz: 'm', ru: 'м' }, better: 'high', minAge: 12, step: 10,
+    what: { uz: "Chidamlilik", ru: 'Выносливость' },
     how: { uz: "12 daqiqada aylana bo'ylab iloji boricha uzoq yugurish (FIFA, 8.1-qism). O'yin kuni va oldingi kuni o'tkazmang.", ru: '12 минут как можно дальше по кругу (FIFA, часть 8.1). Не проводите в день матча и накануне.' } },
   { id: 'juggle', area: 'tech', name: { uz: 'Jonglyaj', ru: 'Жонглирование' }, unit: { uz: 'marta', ru: 'раз' }, better: 'high', minAge: 6, step: 1,
+    what: { uz: "To'pni his qilish", ru: 'Чувство мяча' },
     how: { uz: "To'pni yerga tushirmay oyoq, son, bosh bilan urish. 2 urinish, ko'pi yoziladi.", ru: 'Набивание мяча ногами, бедром, головой без падения на землю. 2 попытки, лучшая.' } },
   { id: 'slalom', area: 'tech', name: { uz: "To'p bilan slalom", ru: 'Ведение мяча слаломом' }, unit: { uz: 's', ru: 'с' }, better: 'low', minAge: 6, step: 0.01,
+    what: { uz: "To'pni tez olib yurish", ru: 'Быстрое ведение мяча' },
     how: { uz: "6 ta fishka bir chiziqda 2 m oraliqda, borib-kelish. Har safar bir xil joylashuv.", ru: '6 фишек в линию через 2 м, туда и обратно. Каждый раз одна и та же расстановка.' } },
   { id: 'pass', area: 'tech', name: { uz: 'Pas aniqligi', ru: 'Точность передач' }, unit: { uz: '/10', ru: '/10' }, better: 'high', minAge: 6, step: 1,
+    what: { uz: "Pasning aniqligi", ru: 'Точность паса' },
     how: { uz: "10 m dan 2 m kenglikdagi kichik darvozaga 10 ta pas: 5 tasi o'ng, 5 tasi chap oyoq bilan. Kichiklar uchun 6–8 m.", ru: '10 передач с 10 м в мини-ворота шириной 2 м: 5 правой, 5 левой. Для младших 6–8 м.' } },
   { id: 'shot', area: 'tech', name: { uz: 'Zarba aniqligi', ru: 'Точность ударов' }, unit: { uz: '/10', ru: '/10' }, better: 'high', minAge: 8, step: 1,
+    what: { uz: "Zarbaning aniqligi", ru: 'Точность удара' },
     how: { uz: "Jarima maydoni chizig'idan (kichiklar 9–11 m) darvoza burchaklariga 10 ta zarba. Burchak zonalari fishka yoki lenta bilan ajratiladi.", ru: '10 ударов с линии штрафной (младшие 9–11 м) в углы ворот. Угловые зоны отмечены фишками или лентой.' } },
 ]
 export const TEST = Object.fromEntries(TESTS.map((x) => [x.id, x])) as Record<string, TestDef>
@@ -101,6 +114,13 @@ export const MARK_LABEL: Text[] = [
   { uz: "A'lo", ru: 'Отлично' },
 ]
 
+/** Age from the group's name (U10 -> 10); null if the name has none. */
+export function groupAge(group: string): number | null {
+  const m = /U(\d+)/i.exec(group)
+  if (m) return Number(m[1])
+  return /pro|18/i.test(group) ? 18 : null
+}
+
 /** Player's age: from the year of birth, otherwise from the group (U10 -> 10). */
 export function playerAge(p: Player, now = new Date()): number | null {
   if (p.birth) {
@@ -110,10 +130,7 @@ export function playerAge(p: Player, now = new Date()): number | null {
     return a
   }
   if (p.born) return playerAge({ ...p, birth: `${p.born}-07-01` }, now) // year only: mid-year birthday, same as ageOn in norms.ts
-  const m = /U(\d+)/i.exec(p.group)
-  if (m) return Number(m[1])
-  if (/pro|18/i.test(p.group)) return 18
-  return null
+  return groupAge(p.group)
 }
 
 /** Cooper test grade for team sports (FIFA part 8.1), meant for 15+. */
@@ -156,6 +173,30 @@ export function trend(test: TestDef, prev: number | undefined, cur: number): -1 
 }
 
 export const fmt = (v: number, step: number) => (step < 1 ? v.toFixed(step < 0.1 ? 2 : 1) : String(Math.round(v)))
+
+const MORE: Record<string, [up: Text, down: Text]> = {
+  s: [{ uz: 'sekinroq', ru: 'медленнее' }, { uz: 'tezroq', ru: 'быстрее' }],
+  sm: [{ uz: 'uzoqroq', ru: 'дальше' }, { uz: 'yaqinroq', ru: 'ближе' }],
+}
+const COUNT: [Text, Text] = [{ uz: "ko'proq", ru: 'больше' }, { uz: 'kamroq', ru: 'меньше' }]
+
+/** The change between two results in plain words ("0.12 s tezroq"); height and weight get only the number. */
+export function diffText(test: TestDef, prev: number, cur: number): { text: Text; tr: -1 | 0 | 1 } {
+  const d = fmt(Math.abs(cur - prev), test.step)
+  if (Number(d) === 0) return { text: { uz: "o'zgarmadi", ru: 'без изменений' }, tr: 0 }
+  const up = cur > prev
+  if (!test.better) { const v = (up ? '+' : '−') + d; return { text: { uz: `${v} ${test.unit.uz}`, ru: `${v} ${test.unit.ru}` }, tr: 0 } }
+  const w = (MORE[test.unit.uz] ?? COUNT)[up ? 0 : 1]
+  const unit = test.unit.uz.startsWith('/') ? { uz: 'ta', ru: '' } : test.unit // "/10" is a score, not a unit
+  return { text: { uz: `${d} ${unit.uz} ${w.uz}`, ru: `на ${d} ${unit.ru} ${w.ru}`.replace(/  +/g, ' ') }, tr: trend(test, prev, cur) }
+}
+
+/** The last day this test was held for any of these players. */
+export const lastHeld = (lists: Eval[][], test: string) =>
+  lists.reduce((m, l) => { const s = testSeries(l, test); const d = s[s.length - 1]?.date ?? ''; return d > m ? d : m }, '')
+
+/** Tests are repeated about every 3 months. */
+export const isDue = (last: string, today: string) => !!last && (Date.parse(today) - Date.parse(last)) / 864e5 >= 90
 
 /** Mark items that fit this age (e.g. no endurance mark before 12). */
 export const itemsFor = (items: { id: string; name: Text; min?: number }[], age: number | null) => { const b = bandOf(age); return items.filter((i) => (i.min ?? 0) <= b.to) }

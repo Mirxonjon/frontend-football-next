@@ -3,7 +3,7 @@ import { useT } from '../hooks'
 import { update, useData, usePrefs, setPrefs } from '../store'
 import { Modal } from '../components/Modal'
 import { EmptyState, Ic } from '../components/Icon'
-import { PlayerProfile } from '../components/PlayerProfile'
+import { PlayerProfile, dShort } from '../components/PlayerProfile'
 import { PlayerForm } from '../components/PlayerForm'
 import { MatchView } from '../components/MatchView'
 import { Matches } from './Matches'
@@ -11,13 +11,14 @@ import { Fees } from './Fees'
 import { ParentButton } from '../components/ParentSend'
 import { Avatar } from '../components/Avatar'
 import { TestDay } from '../components/TestDay'
+import { GroupTests } from '../components/GroupTests'
 import { GroupMarks } from '../components/GroupMarks'
 import { DEV_W, StateTag, useNames } from '../components/DevSummary'
 import { devSummary } from '../progress'
 import { iso, parse, uid, addDays } from '../dates'
 import { allGroups } from '../groups'
 import { attStats, attStatus, clearStatus, setStatus, type AttStatus } from '../attendance'
-import { TESTS, areaAvg, evalsOf, fmt, lastMarked, testSeries, trend, MARK_AREAS } from '../devtests'
+import { TESTS, areaAvg, evalsOf, isDue, lastHeld, lastMarked, MARK_AREAS } from '../devtests'
 import { dict } from '../i18n'
 import type { Player, Session, Text } from '../types'
 
@@ -36,6 +37,7 @@ export function Team() {
   const [editing, setEditing] = useState<Player | null>(null)
   const [card, setCard] = useState<string | null>(null)
   const [newGroup, setNewGroup] = useState(false)
+  const [day, setDay] = useState<string | null>(null)   // the session opened from the log
   const players = data.players.filter((p) => p.group === group).sort((a, b) => a.num - b.num || a.name.localeCompare(b.name))
   const cardPlayer = card ? data.players.find((p) => p.id === card) : undefined
 
@@ -60,7 +62,7 @@ export function Team() {
       </div>
       <div className="libtabs" role="group">
         {(['att', 'log', 'games', 'fees', 'dev'] as const).map((v) => (
-          <button key={v} aria-pressed={view === v} onClick={() => setPrefs({ teamView: v })}>{t(v === 'att' ? 'attendance' : v === 'log' ? 'attLog' : v === 'games' ? 'mtTab' : v === 'fees' ? 'feTab' : 'devTab')}</button>
+          <button key={v} aria-pressed={view === v} onClick={() => { setDay(null); setPrefs({ teamView: v }) }}>{t(v === 'att' ? 'attendance' : v === 'log' ? 'attLog' : v === 'games' ? 'mtTab' : v === 'fees' ? 'feTab' : 'devTab')}</button>
         ))}
       </div>
       {players.length === 0 ? (
@@ -69,10 +71,10 @@ export function Team() {
             <button className="btn" onClick={() => setAdding(true)}>+ {t('addPlayer')}</button>
           </EmptyState>
         </div>
-      ) : view === 'att' ? <Attendance group={group} players={players} open={setCard} />
+      ) : view === 'att' ? <Attendance group={group} players={players} open={setCard} day={day} />
         : view === 'games' ? <Matches key={group} group={group} players={players} open={setCard} />
         : view === 'fees' ? <Fees key={group} group={group} players={players} />
-        : view === 'log' ? <AttLog group={group} players={players} open={setCard} />
+        : view === 'log' ? <AttLog group={group} players={players} open={setCard} openDay={(id) => { setDay(id); setPrefs({ teamView: 'att' }) }} />
         : <Development group={group} players={players} open={setCard} />}
       {newGroup && <GroupForm groups={own} onClose={() => setNewGroup(false)} />}
       {form}
@@ -80,23 +82,25 @@ export function Team() {
   )
 }
 
+/** Add a session for today, to mark attendance without a plan; returns its id. */
+function addToday(group: string, goal: string) {
+  const n = new Date()
+  const s: Session = { id: uid(), date: iso(n), time: `${String(n.getHours()).padStart(2, '0')}:00`, group, goal, phases: { warm: [], main: [], cool: [] }, att: {} }
+  update((d) => ({ ...d, sessions: [...d.sessions, s] }))
+  return s.id
+}
+
 /* ---------- attendance for one session ---------- */
-function Attendance({ group, players, open }: { group: string; players: Player[]; open: (id: string) => void }) {
+function Attendance({ group, players, open, day }: { group: string; players: Player[]; open: (id: string) => void; day: string | null }) {
   const { t, months, days } = useT()
   const data = useData()
   const today = iso(new Date())
   const list = data.sessions.filter((s) => s.group === group).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
-  const [pick, setPick] = useState<string | null>(null)
+  const [pick, setPick] = useState(day)
   // default: today's session, else the last one that already happened, else the next one
   const s = list.find((x) => x.id === pick) ?? list.find((x) => x.date === today) ?? list.find((x) => x.date <= today) ?? list[list.length - 1]
   const hasToday = list.some((x) => x.date === today)
 
-  const quick = () => {
-    const n = new Date()
-    const s2: Session = { id: uid(), date: today, time: `${String(n.getHours()).padStart(2, '0')}:00`, group, goal: t('trainingWord'), phases: { warm: [], main: [], cool: [] }, att: {} }
-    update((d) => ({ ...d, sessions: [...d.sessions, s2] }))
-    setPick(s2.id)
-  }
   const put = (fn: (x: Session) => Session) => s && update((d) => ({ ...d, sessions: d.sessions.map((x) => (x.id === s.id ? fn(x) : x)) }))
   const mark = (pid: string, st: AttStatus) => put((x) => (attStatus(x, pid) === st ? clearStatus(x, pid) : setStatus(x, pid, st)))
   const allCame = () => put((x) => players.reduce((acc, p) => (attStatus(acc, p.id) ? acc : setStatus(acc, p.id, 'yes')), x))
@@ -114,7 +118,7 @@ function Attendance({ group, players, open }: { group: string; players: Player[]
             </select>
           </label>
         ) : <p className="muted" style={{ margin: 0 }}>{t('noGroupSessions')}</p>}
-        {!hasToday && <button className="btn ghost small" onClick={quick}><Ic n="check" />{t('quickAtt')}</button>}
+        {!hasToday && <button className="btn ghost small" onClick={() => setPick(addToday(group, t('trainingWord')))}><Ic n="check" />{t('quickAtt')}</button>}
       </div>
       {s && (
         <div className="att-sum">
@@ -162,12 +166,15 @@ function Attendance({ group, players, open }: { group: string; players: Player[]
 const SYM: Record<AttStatus, string> = { yes: '✓', late: 'K', no: '✗', ill: 'B', inj: 'J', exc: 'S' }
 const SYM_RU: Record<AttStatus, string> = { yes: '✓', late: 'О', no: '✗', ill: 'Б', inj: 'Т', exc: 'У' }
 
-function AttLog({ group, players, open }: { group: string; players: Player[]; open: (id: string) => void }) {
-  const { t, lang } = useT()
+const LOG_HINT: Text = { uz: "Belgilash yoki tuzatish uchun jadval tepasidagi kun raqamini bosing.", ru: 'Чтобы отметить или исправить, нажмите на число дня вверху таблицы.' }
+
+function AttLog({ group, players, open, openDay }: { group: string; players: Player[]; open: (id: string) => void; openDay: (id: string) => void }) {
+  const { t, L, lang, months } = useT()
   const data = useData()
   const [m, setM] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
   const from = iso(m), to = iso(addDays(new Date(m.getFullYear(), m.getMonth() + 1, 1), -1))
   const list = data.sessions.filter((s) => s.group === group && s.date >= from && s.date <= to).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+  const today = iso(new Date())
   const sym = lang === 'ru' ? SYM_RU : SYM
   const shift = (n: number) => setM(new Date(m.getFullYear(), m.getMonth() + n, 1))
   return (
@@ -180,25 +187,25 @@ function AttLog({ group, players, open }: { group: string; players: Player[]; op
         </div>
         <span className="chip">{list.length} {t('sessionsN')}</span>
       </div>
-      {list.length === 0 ? <p className="muted">{t('noMonthSessions')}</p> : (
-        <div className="tw">
-          <table className="att-log">
-            <thead><tr><th className="sticky">{t('pname')}</th>{list.map((s) => <th key={s.id} title={s.goal}>{parse(s.date).getDate()}</th>)}<th>%</th></tr></thead>
-            <tbody>
-              {players.map((p) => {
-                const r = attStats(list, p.id)
-                return (
-                  <tr key={p.id}>
-                    <td className="sticky"><button className="link who" onClick={() => open(p.id)}><Avatar p={p} size={24} />{p.num}. {p.name}</button></td>
-                    {list.map((s) => { const st = attStatus(s, p.id); return <td key={s.id} className={'lc' + (st ? ' st-' + st : '')} title={st ? t(('st_' + st) as 'st_yes') : ''}>{st ? sym[st] : '·'}</td> })}
-                    <td className="num">{r.total ? r.pct + '%' : '—'}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {list.length === 0 && <div className="note note-act"><span>{t('noMonthSessions')}</span>{today >= from && today <= to && <button className="btn small" onClick={() => openDay(addToday(group, t('trainingWord')))}><Ic n="check" />{t('quickAtt')}</button>}</div>}
+      <div className="tw">
+        <table className="att-log">
+          <thead><tr><th className="sticky">{t('pname')}</th>{list.map((s) => <th key={s.id}><button className="log-day" onClick={() => openDay(s.id)} title={s.goal} aria-label={`${t('attendance')}: ${parse(s.date).getDate()} ${months[parse(s.date).getMonth()]} · ${s.time}`}>{parse(s.date).getDate()}</button></th>)}<th>%</th></tr></thead>
+          <tbody>
+            {players.map((p) => {
+              const r = attStats(list, p.id)
+              return (
+                <tr key={p.id}>
+                  <td className="sticky"><button className="link who" onClick={() => open(p.id)}><Avatar p={p} size={24} />{p.num}. {p.name}</button></td>
+                  {list.map((s) => { const st = attStatus(s, p.id); return <td key={s.id} className={'lc' + (st ? ' st-' + st : '')} title={st ? t(('st_' + st) as 'st_yes') : ''}>{st ? sym[st] : '·'}</td> })}
+                  <td className="num">{r.total ? r.pct + '%' : '—'}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {list.length > 0 && <p className="muted small-note">{L(LOG_HINT)}</p>}
       <p className="legend muted">{(['yes', 'late', 'no', 'ill', 'inj', 'exc'] as AttStatus[]).map((k) => <span key={k}><b>{sym[k]}</b> {t(('st_' + k) as 'st_yes')}</span>)}</p>
     </div>
   )
@@ -210,15 +217,20 @@ const DEV_STEPS: { title: Text; text: Text }[] = [
   { title: { uz: "Test o'tkazing", ru: 'Проведите тест' }, text: { uz: "Masalan, 30 m ga yugurish. Natijalarni butun guruh uchun birdan yozasiz.", ru: 'Например, бег на 30 м. Результаты записываются сразу для всей группы.' } },
   { title: { uz: "O'sishni ko'ring", ru: 'Смотрите рост' }, text: { uz: "2–3 oydan keyin takrorlang. Kim o'syapti va nima ustida ishlash kerakligi shu yerda chiqadi.", ru: 'Повторите через 2–3 месяца. Здесь будет видно, кто растёт и над чем работать.' } },
 ]
+const SUMMARY: Text = { uz: 'Umumiy xulosa', ru: 'Общий вывод' }
 const RESULTS: Text = { uz: 'Test natijalari', ru: 'Результаты тестов' }
+const DUE: Text = { uz: 'Takrorlash vaqti keldi, 3 oydan oshdi:', ru: 'Пора повторить, прошло больше 3 месяцев:' }
 
 function Development({ group, players, open }: { group: string; players: Player[]; open: (id: string) => void }) {
-  const { t, L } = useT()
+  const { t, L, lang } = useT()
   const names = useNames()
   const data = useData()
   const [form, setForm] = useState<'marks' | 'tests' | null>(null)
+  const [view, setView] = useState<'sum' | 'tests'>('sum')
   const rows = players.map((p) => { const list = evalsOf(data.evals, p.id); return { p, list, s: devSummary(list), marked: lastMarked(list) } })
-  const used = TESTS.filter((x) => rows.some((r) => testSeries(r.list, x.id).length))
+  const lists = rows.map((r) => r.list)
+  const used = TESTS.filter((x) => lastHeld(lists, x.id))
+  const due = used.filter((x) => isDue(lastHeld(lists, x.id), iso(new Date())))
   const empty = !used.length && !rows.some((r) => r.marked)
   const marksBtn = <button className="btn" onClick={() => setForm('marks')}><Ic n="star" />{t('groupMarks')}</button>
   const testsBtn = <button className="btn ghost" onClick={() => setForm('tests')}><Ic n="target" />{t('testDay')}</button>
@@ -234,6 +246,12 @@ function Development({ group, players, open }: { group: string; players: Player[
           <p className="muted" style={{ margin: 0, maxWidth: 560 }}>{t('devHint')}</p>
           <div className="row">{marksBtn}{testsBtn}</div>
         </div>
+        <div className="libtabs" role="group">
+          <button aria-pressed={view === 'sum'} onClick={() => setView('sum')}>{L(SUMMARY)}</button>
+          <button aria-pressed={view === 'tests'} onClick={() => setView('tests')}>{L(RESULTS)}</button>
+        </div>
+        {due.length > 0 && <p className="note"><Ic n="clock" /> <b>{L(DUE)}</b> {due.map((x) => `${L(x.name)} (${dShort(lastHeld(lists, x.id), lang)})`).join(', ')}.</p>}
+        {view === 'tests' ? <GroupTests rows={rows} open={open} onTest={() => setForm('tests')} /> : <>
         <div className="tw">
           <table className="dev-table dev-main">
             <thead><tr>
@@ -251,32 +269,10 @@ function Development({ group, players, open }: { group: string; players: Player[
             </tbody>
           </table>
         </div>
-        {used.length === 0 ? <p className="muted" style={{ margin: 0 }}>{t('noTestsYet')}</p> : (
-          <details className="pc-more">
-            <summary>{L(RESULTS)}</summary>
-            <div className="tw">
-              <table className="dev-table">
-                <thead><tr><th className="sticky">{t('pname')}</th>{used.map((x) => <th key={x.id}>{L(x.name)}<small> ({L(x.unit)})</small></th>)}</tr></thead>
-                <tbody>
-                  {rows.map(({ p, list }) => (
-                    <tr key={p.id}>
-                      <td className="sticky">{who(p)}</td>
-                      {used.map((x) => {
-                        const s = testSeries(list, x.id)
-                        if (!s.length) return <td key={x.id} className="num muted">—</td>
-                        const cur = s[s.length - 1].v, tr = trend(x, s[s.length - 2]?.v, cur)
-                        return <td key={x.id} className="num">{fmt(cur, x.step)}{tr !== 0 && <span className={tr > 0 ? 'up' : 'down'} title={tr > 0 ? t('better') : t('worse')}>{tr > 0 ? ' ▲' : ' ▼'}</span>}</td>
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
-        )}
+        </>}
       </>}
       {form === 'marks' && <GroupMarks players={players} group={group} onClose={() => setForm(null)} />}
-      {form === 'tests' && <TestDay players={players} group={group} onClose={() => setForm(null)} />}
+      {form === 'tests' && <TestDay players={players} group={group} onClose={() => setForm(null)} onSaved={() => setView('tests')} />}
     </div>
   )
 }

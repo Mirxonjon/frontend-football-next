@@ -201,10 +201,10 @@ export function PlayerProfile({ player: p, onBack, onEdit }: { player: Player; o
   )
 }
 
-interface Ctx { p: Player; list: Eval[]; start: SeasonStart; season: number; range: [string, string]; sex: Sex }
+export interface Ctx { p: Player; list: Eval[]; start: SeasonStart; season: number; range: [string, string]; sex: Sex }
 
-const dShort = (s: string, lang: 'uz' | 'ru') => { const d = parse(s); return `${d.getDate()} ${dict[lang].months[d.getMonth()]} ${d.getFullYear()}` }
-const dNum = (s: string) => `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(2, 4)}`
+export const dShort = (s: string, lang: 'uz' | 'ru') => { const d = parse(s); return `${d.getDate()} ${dict[lang].months[d.getMonth()]} ${d.getFullYear()}` }
+export const dNum = (s: string) => `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(2, 4)}`
 
 /** The norm verdict for one result: zone, percentile text, source. */
 function verdict(x: TestDef, v: number, date: string, ctx: Ctx) {
@@ -397,7 +397,7 @@ function TestsPanel({ ctx }: { ctx: Ctx }) {
   )
 }
 
-function TestCard({ x, ctx }: { x: TestDef; ctx: Ctx }) {
+export function TestCard({ x, ctx, open }: { x: TestDef; ctx: Ctx; open?: boolean }) {
   const { L, t, lang } = useT()
   const s = testSeries(ctx.list, x.id)
   const band = s.map((q) => { const n = normFor(x.id, ctx.sex, ageOn(ctx.p, q.date)); return n ? { d: q.date, lo: valueAt(n.row, 25), mid: valueAt(n.row, 50), hi: valueAt(n.row, 75) } : null }).filter((b): b is NonNullable<typeof b> => !!b)
@@ -414,7 +414,7 @@ function TestCard({ x, ctx }: { x: TestDef; ctx: Ctx }) {
       {s.length > 1 && <p className="tt-sub muted">{t('sinceFirst')}: {diff > 0 ? '+' : ''}{fmt(diff, x.step)} {L(x.unit)}</p>}
       <ZoneTag x={x} v={last.v} date={last.date} ctx={ctx} />
       {s.length > 1 && <MiniSpark pts={s} better={x.better} label={(i) => `${dShort(s[i].date, lang)}: ${fmt(s[i].v, x.step)} ${L(x.unit)}`} />}
-      <details className="pc-more">
+      <details className="pc-more" open={open}>
         <summary>{L(W.chart)} ({s.length})</summary>
         <TrendChart
           series={[{ id: x.id, label: L(x.name), color: 'var(--s1)', pts: s }]}

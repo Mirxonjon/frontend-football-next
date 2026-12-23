@@ -1,74 +1,156 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Modal } from './Modal'
+import { Ic } from './Icon'
+import { dShort } from './PlayerProfile'
 import { useT } from '../hooks'
 import { update, useData } from '../store'
 import { iso } from '../dates'
-import { TEST, evalId, playerAge, testsFor, bandOf } from '../devtests'
-import type { Eval, Player } from '../types'
+import { TEST, TESTS, bandOf, diffText, evalId, evalsOf, fmt, groupAge, isDue, lastHeld, playerAge, testSeries, testsFor, type TestArea } from '../devtests'
+import type { Eval, Player, Text } from '../types'
 
-/** Write one test's results for the whole group in one go (a "test day"). */
-export function TestDay({ players, group, onClose }: { players: Player[]; group: string; onClose: () => void }) {
-  const { t, L } = useT()
+const AREAS: { id: TestArea; name: Text }[] = [
+  { id: 'phys', name: { uz: 'Jismoniy', ru: 'Физические' } },
+  { id: 'tech', name: { uz: 'Texnika', ru: 'Техника' } },
+  { id: 'body', name: { uz: 'Tana', ru: 'Тело' } },
+]
+const W: Record<string, Text> = {
+  pick: { uz: "Bugun qaysi testlarni o'tkazasiz? Bir nechtasini tanlashingiz mumkin.", ru: 'Какие тесты проводите сегодня? Можно выбрать несколько.' },
+  start: { uz: 'Natijalarni yozish', ru: 'Записать результаты' },
+  last: { uz: 'Oxirgi marta', ru: 'Последний раз' },
+  never: { uz: "Hali o'tkazilmagan", ru: 'Ещё не проводился' },
+  due: { uz: 'takrorlash vaqti', ru: 'пора повторить' },
+  before: { uz: 'Oldingi', ru: 'Прошлый' },
+  first: { uz: 'Birinchi natija', ru: 'Первый результат' },
+  back: { uz: 'Testlarni tanlash', ru: 'Выбор тестов' },
+  unsaved: { uz: 'Kiritilgan natijalar hali saqlanmadi.', ru: 'Введённые результаты ещё не сохранены.' },
+  drop: { uz: 'Saqlamasdan yopish', ru: 'Закрыть без сохранения' },
+  stay: { uz: 'Davom etish', ru: 'Продолжить' },
+}
+
+/** A test day: pick the tests, write the whole group's results test by test, save everything at once. */
+export function TestDay({ players, group, onClose, onSaved }: { players: Player[]; group: string; onClose: () => void; onSaved?: () => void }) {
+  const { t, L, lang } = useT()
   const data = useData()
+  const today = iso(new Date())
+  const lists = Object.fromEntries(players.map((p) => [p.id, evalsOf(data.evals, p.id)]))
+  // the stage comes from the group's name; a group without an age in it: the middle player
   const ages = players.map((p) => playerAge(p)).filter((a): a is number => a != null).sort((a, b) => a - b)
-  // the group's age stage (middle player), tests that fit it
-  const age = ages.length ? ages[Math.floor(ages.length / 2)] : null
+  const age = groupAge(group) ?? (ages.length ? ages[Math.floor(ages.length / 2)] : null)
   const band = bandOf(age)
   const ok = testsFor(age)
-  const fits = (p: Player) => testsFor(playerAge(p) ?? age).some((x) => x.id === test)
-  const [date, setDate] = useState(iso(new Date()))
-  const [test, setTest] = useState(ok.find((x) => x.area !== 'body')?.id ?? 's10')
-  const existing = (pid: string) => (data.evals ?? []).find((e) => e.id === evalId(pid, date))?.tests?.[test]
-  const [vals, setVals] = useState<Record<string, string>>({})
-  const def = TEST[test]
-  const value = (pid: string) => vals[test + pid] ?? (existing(pid) != null ? String(existing(pid)) : '')
+  const [date, setDate] = useState(today)
+  const [picked, setPicked] = useState<string[]>([])
+  const [step, setStep] = useState(-1) // -1 = picking the tests
+  const [vals, setVals] = useState<Record<string, string>>({}) // what the coach typed, per date + test + player
+  const [leaving, setLeaving] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
 
-  const save = (e: React.FormEvent) => {
-    e.preventDefault()
+  const run = TESTS.filter((x) => picked.includes(x.id))
+  const def = run[step]
+  const key = (test: string, pid: string) => `${date}|${test}|${pid}`
+  const saved = (test: string, pid: string) => lists[pid].find((e) => e.date === date)?.tests?.[test]
+  const value = (test: string, pid: string) => vals[key(test, pid)] ?? (saved(test, pid) != null ? String(saved(test, pid)) : '')
+  const fits = (p: Player) => testsFor(playerAge(p) ?? age).some((x) => x.id === def.id)
+  const num = (raw: string) => (raw.trim() === '' ? null : Number(raw.replace(',', '.')))
+  const go = (i: number) => { if (formRef.current!.reportValidity()) { setStep(i); formRef.current!.closest('.modal')?.scrollTo({ top: 0 }) } }
+  const close = () => (Object.keys(vals).length ? setLeaving(true) : onClose())
+
+  const save = () => {
+    if (!formRef.current!.reportValidity()) return
     update((d) => {
       const evals = [...(d.evals ?? [])]
       for (const p of players) {
-        const raw = vals[test + p.id]
-        if (raw === undefined || !fits(p)) continue
+        const touched = run.filter((x) => vals[key(x.id, p.id)] !== undefined)
+        if (!touched.length) continue
         const id = evalId(p.id, date)
         const i = evals.findIndex((x) => x.id === id)
         const cur: Eval = i >= 0 ? evals[i] : { id, pid: p.id, date }
-        const tests = { ...(cur.tests ?? {}) }
-        const n = Number(raw.replace(',', '.'))
-        if (raw.trim() === '' || !isFinite(n)) delete tests[test]; else tests[test] = n
-        if (i < 0 && !Object.keys(tests).length) continue // nothing entered: don't create an empty eval
-        const next = { ...cur, tests }
-        if (i >= 0) evals[i] = next; else evals.push(next)
+        const tests = { ...cur.tests }
+        for (const x of touched) { const n = num(vals[key(x.id, p.id)]); if (n == null || !isFinite(n)) delete tests[x.id]; else tests[x.id] = n }
+        if (i >= 0) evals[i] = { ...cur, tests }
+        else if (Object.keys(tests).length) evals.push({ ...cur, tests }) // nothing entered: don't create an empty eval
       }
       return { ...d, evals }
     })
+    onSaved?.()
     onClose()
   }
+  const submit = (e: React.FormEvent) => { e.preventDefault(); if (step < run.length - 1) go(step + 1); else save() }
+
   return (
-    <Modal title={`${t('testDay')} · ${group}`} onClose={onClose} sheet>
-      <form className="form" onSubmit={save}>
-        <label>{t('date')}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
-        <label>{t('testName')}
-          <select value={test} onChange={(e) => setTest(e.target.value)}>
-            {ok.map((x) => <option key={x.id} value={x.id}>{L(x.name)}</option>)}
-          </select>
-        </label>
-        <p className="full muted test-how"><b>{t('ageStage')}: {L(band.name)}.</b> {L(band.focus)}<br />{L(def.how)}</p>
-        <div className="full td-list">
-          {players.map((p) => (
-            <label key={p.id} className="td-row">
-              <span><b>{p.num}</b> {p.name}</span>
-              {!fits(p) ? <small className="muted">{t('notForAge')}</small> : <span className="td-in">
-                <input type="number" inputMode="decimal" step={def.step} min={0} value={value(p.id)} onChange={(e) => setVals({ ...vals, [test + p.id]: e.target.value })} aria-label={`${p.name}: ${L(def.name)}`} />
-                <small>{L(def.unit)}</small>
-              </span>}
-            </label>
+    <Modal title={`${t('testDay')} · ${group}`} onClose={close} sheet>
+      {leaving && (
+        <div className="note" role="alert">
+          <b>{L(W.unsaved)}</b>
+          <div className="row" style={{ marginTop: 8 }}>
+            <button className="btn small" onClick={() => setLeaving(false)}>{L(W.stay)}</button>
+            <button className="btn ghost small" onClick={onClose}>{L(W.drop)}</button>
+          </div>
+        </div>
+      )}
+      <form className="form" onSubmit={submit} ref={formRef}>
+        {!def ? <>
+          <label>{t('date')}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
+          <p className="full test-how"><b>{t('ageStage')}: {L(band.name)}.</b> {L(band.focus)}</p>
+          <p className="full"><b>{L(W.pick)}</b></p>
+          {AREAS.map((a) => (
+            <fieldset key={a.id} className="full tp-area">
+              <legend>{L(a.name)}</legend>
+              <div className="tp-grid">
+                {ok.filter((x) => x.area === a.id).map((x) => {
+                  const last = lastHeld(Object.values(lists), x.id), due = isDue(last, today)
+                  return (
+                    <label key={x.id} className="tp-card">
+                      <input type="checkbox" checked={picked.includes(x.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, x.id] : picked.filter((k) => k !== x.id))} />
+                      <span>
+                        <b>{L(x.name)}</b>
+                        <small>{L(x.what)}</small>
+                        <small className={due ? 'due' : undefined}>{last ? `${L(W.last)}: ${dShort(last, lang)}${due ? ', ' + L(W.due) : ''}` : L(W.never)}</small>
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
           ))}
-        </div>
-        <div className="row full">
-          <button type="button" className="btn ghost" onClick={onClose}>{t('cancel')}</button>
-          <button className="btn">{t('save')}</button>
-        </div>
+          <div className="row full">
+            <button type="button" className="btn ghost" onClick={close}>{t('cancel')}</button>
+            <button className="btn" disabled={!run.length}>{L(W.start)}{run.length > 0 && ` (${run.length})`}</button>
+          </div>
+        </> : <>
+          {run.length > 1 && <div className="full filters" role="group" aria-label={t('tests')}>
+            {run.map((x, i) => <button key={x.id} type="button" aria-pressed={i === step} onClick={() => go(i)}>{L(x.name)} {players.filter((p) => value(x.id, p.id) !== '').length}/{players.length}</button>)}
+          </div>}
+          <div className="full">
+            <h3 className="ev-h">{L(def.name)}, {dShort(date, lang)}</h3>
+            <p className="test-how"><b>{L(def.what)}.</b> {L(def.how)}</p>
+          </div>
+          <div className="full td-list">
+            {players.map((p) => {
+              const prev = testSeries(lists[p.id], def.id).filter((q) => q.date < date).pop()
+              const n = num(value(def.id, p.id))
+              const d = prev && n != null && isFinite(n) ? diffText(def, prev.v, n) : null
+              return (
+                <label key={p.id} className="td-row">
+                  <span className="td-who">
+                    <span><b>{p.num}</b> {p.name}</span>
+                    {prev ? <small>{L(W.before)}: {fmt(prev.v, def.step)} {L(def.unit)} ({dShort(prev.date, lang)})</small> : fits(p) && <small>{L(W.first)}</small>}
+                    {d && <small className={d.tr > 0 ? 'up' : d.tr < 0 ? 'down' : undefined}>{d.tr > 0 ? '▲ ' : d.tr < 0 ? '▼ ' : ''}{L(d.text)}</small>}
+                  </span>
+                  {!fits(p) ? <small className="muted">{t('notForAge')}</small> : <span className="td-in">
+                    <input type="number" inputMode="decimal" step={def.step} min={0} max={def.unit.uz === '/10' ? 10 : undefined} value={value(def.id, p.id)} onChange={(e) => setVals({ ...vals, [key(def.id, p.id)]: e.target.value })} aria-label={`${p.name}: ${L(def.name)}`} />
+                    <small>{L(def.unit)}</small>
+                  </span>}
+                </label>
+              )
+            })}
+          </div>
+          <div className="row full">
+            <button type="button" className="btn ghost" onClick={() => go(step - 1)}>‹ {step ? t('prev') : L(W.back)}</button>
+            {step < run.length - 1 && <button type="button" className="btn ghost" onClick={save}><Ic n="check" />{t('save')}</button>}
+            <button className="btn">{step < run.length - 1 ? `${t('next')} ›` : t('save')}</button>
+          </div>
+        </>}
       </form>
     </Modal>
   )

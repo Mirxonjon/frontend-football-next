@@ -886,6 +886,8 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
 .att-log th, .att-log td { padding: 6px 6px; text-align: center; font-size: 13px; white-space: nowrap }
 .att-log th.sticky, .att-log td.sticky, .dev-table .sticky { position: sticky; left: 0; background: var(--surface); text-align: left; z-index: 1; max-width: 180px; overflow: hidden; text-overflow: ellipsis }
 .att-log .lc { font-weight: 700 }
+.log-day { min-width: 32px; min-height: 36px; padding: 0 4px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--pitch); font: inherit; cursor: pointer }
+.log-day:hover { background: var(--pitch-soft) }
 .lc.st-yes { color: var(--ok) } .lc.st-late { color: var(--cone) } .lc.st-no { color: var(--danger) }
 .lc.st-ill, .lc.st-inj, .lc.st-exc { color: var(--blue) }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; margin: 0 }
@@ -928,6 +930,36 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
 .td-in { display: inline-flex; align-items: center; gap: 6px; flex: none }
 .form .td-in input { width: 96px; text-align: right }
 .td-in small { width: 34px; color: var(--muted) }
+
+/* test day: pick the tests, then fill them in one by one */
+.tp-area { border: 0; padding: 0; margin: 0; min-width: 0 }
+.tp-area legend { font-weight: 700; font-size: 14px; padding: 0; margin-bottom: 6px }
+.tp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.form .tp-card { flex-direction: row; align-items: flex-start; gap: 10px; border: 1.5px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; cursor: pointer }
+.form .tp-card input { width: 20px; height: 20px; flex: none; margin: 0; padding: 0; accent-color: var(--pitch) }
+.tp-card:has(input:checked) { border-color: var(--pitch); background: var(--pitch-soft) }
+.tp-card:has(input:focus-visible) { outline: 2px solid var(--pitch); outline-offset: 2px }
+.tp-card span { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.tp-card b { font-size: 14px }
+.tp-card small { font-size: 12.5px; color: var(--muted); font-weight: 500 }
+.tp-card small.due { color: var(--warn); font-weight: 600 }
+.form .td-row { padding: 7px 0 }
+.td-who { min-width: 0 }
+.td-who small { display: block; font-size: 12.5px; color: var(--muted) }
+.td-who small.up { color: var(--ok); font-weight: 600 } .td-who small.down { color: var(--danger); font-weight: 600 }
+.gt-sum { margin: 0; font-size: 14px }
+.gt .up, .gt .down { font-size: 12.5px; font-weight: 600 }
+@media (max-width: 760px) {
+  .tp-grid { grid-template-columns: minmax(0, 1fr) }
+  /* a card per child: the name and the change on top, the dated results below */
+  .gt, .gt tbody { display: block }
+  .gt thead { display: none }
+  .gt tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 8px; padding: 10px 0; border-bottom: 1px solid var(--line) }
+  .gt td { border: 0; padding: 0; text-align: left; white-space: normal }
+  .gt td.sticky { position: static; max-width: none; grid-column: 1 / -1; order: -2 }
+  .gt td.gt-ch { grid-column: 1 / -1; order: -1 }
+  .gt td[data-l]::before { content: attr(data-l); display: block; font-size: 12px; color: var(--muted); font-weight: 500 }
+}
 
 /* ---------- player development card ---------- */
 .pc { display: flex; flex-direction: column; gap: 14px }
@@ -1995,6 +2027,7 @@ svg.pitch-white [stroke="#fff"], svg.pitch-white [stroke="white"] { stroke: #3A4
 .prp .btn.big { width: 100%; justify-content: center }
 .fe-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line) }
 .fe-row:first-child { border-top: 0 }
+.note-act { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between }
 .fe .small-note { margin: 0 }
 .fe-sum { justify-content: flex-start; margin: 0; flex-wrap: wrap }
 .bl-ask .label { display: block; margin-bottom: 6px }
