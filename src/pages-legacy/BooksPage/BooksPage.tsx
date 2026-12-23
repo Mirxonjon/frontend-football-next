@@ -106,7 +106,12 @@ const BooksPage = () => {
     booksPagination.page,
     booksPagination.limit,
   ]);
-  useEffect(load, [load]);
+  // Until the list is asked for it is "loading", not "empty": Google took its title from the empty picture.
+  const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    load();
+    setAsked(true);
+  }, [load]);
 
   useEffect(() => {
     if (booksError) messageApi.error(booksError);
@@ -191,7 +196,7 @@ const BooksPage = () => {
           </div>
         )}
 
-        {booksLoading && books.length === 0 ? (
+        {(booksLoading || !asked) && books.length === 0 ? (
           <div className={s.loader}>
             <Spin size="large" />
           </div>

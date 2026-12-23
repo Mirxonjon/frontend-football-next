@@ -52,8 +52,11 @@ const PlansPage = () => {
 
   const [subscribePlan, setSubscribePlan] = useState<SubscriptionPlan | null>(null);
 
+  // Until the list is asked for it is "loading", not "empty": Google took its title from the empty picture.
+  const [asked, setAsked] = useState(false);
   useEffect(() => {
     dispatch(fetchPlans());
+    setAsked(true);
   }, [dispatch]);
 
   useEffect(() => {
@@ -118,7 +121,7 @@ const PlansPage = () => {
           </div>
         </header>
 
-        {loading && plans.length === 0 ? (
+        {(loading || !asked) && plans.length === 0 ? (
           <div className={s.loader}>
             <Spin size="large" />
           </div>
