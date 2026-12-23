@@ -1,5 +1,8 @@
-/** Coach Hub's Organization + WebSite structured data, shared by both root layouts. */
+/** The site's Organization + WebSite structured data, shared by both root layouts. */
 export const SITE_URL = process.env.NEXT_PUBLIC_APP_ORIGIN || "https://profootball.uz";
+
+/** Other ways people write the name; Google takes the site name in results from here. */
+const ALSO = ["Pro Football UZ", "ProFootball", "profootball.uz"];
 
 export const siteJsonLd = {
   "@context": "https://schema.org",
@@ -8,16 +11,18 @@ export const siteJsonLd = {
       "@type": "Organization",
       "@id": `${SITE_URL}/#organization`,
       name: "Pro Football",
-      url: SITE_URL,
-      logo: `${SITE_URL}/icon-512.png`,
+      alternateName: ALSO,
+      url: `${SITE_URL}/`,
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png`, width: 512, height: 512 },
       description:
         "Futbol murabbiylari uchun mashqlar kutubxonasi, mashgʻulot rejalari, taktik doska, jamoa va davomat — bitta joyda.",
     },
     {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
-      url: SITE_URL,
+      url: `${SITE_URL}/`,
       name: "Pro Football",
+      alternateName: ALSO,
       publisher: { "@id": `${SITE_URL}/#organization` },
       inLanguage: "uz",
     },

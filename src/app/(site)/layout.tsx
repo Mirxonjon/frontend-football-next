@@ -9,7 +9,7 @@ import { cookies } from "next/headers";
 import localFont from "next/font/local";
 import Providers from "../providers";
 import { LANG_COOKIE, asLang } from "@/store/slice/lang";
-import { SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
+import { PF_OG_IMAGES, SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
 
 // The site is drawn in Inter; serve it ourselves (it was never loaded, so Macs fell back to Times).
 // Not preloaded: a page downloads only the weights it uses.
@@ -61,6 +61,7 @@ export const metadata: Metadata = {
     siteName: "Pro Football",
     type: "website",
     locale: "uz_UZ",
+    images: PF_OG_IMAGES,
   },
   twitter: {
     card: "summary_large_image",
