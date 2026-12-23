@@ -1,4 +1,5 @@
 import { getContent } from '../content'
+import { playersText } from '../build'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Ic } from './Icon'
 import { pdfName, sheetToPdf } from '../pdf'
@@ -38,7 +39,7 @@ export function SessionPrintButton({ session, byId }: { session: Session; byId: 
 }
 
 function SessionSheet({ session: s, byId, sheetRef }: { session: Session; byId: Map<string, Drill>; sheetRef: RefObject<HTMLDivElement | null> }) {
-  const { t, L, days, months } = useT()
+  const { t, L, days, months, lang } = useT()
   const me = useProfile()
   const coach = [me.name, me.role ? t(ROLE_KEY[me.role]) : ''].filter(Boolean).join(', ')
   const [y, m, d] = s.date.split('-').map(Number)
@@ -76,7 +77,7 @@ function SessionSheet({ session: s, byId, sheetRef }: { session: Session; byId: 
                 <div className="ks-pic"><DrillPitch id={dr.id} type={dr.dia} /></div>
                 <div className="ks-text">
                   <h3>{n}. {L(dr.name)} <span className="ks-min">{dr.min}′</span></h3>
-                  <div className="ps-small">{t(dr.cat)}{dr.players ? ` · ${t('playersCount')}: ${dr.players}` : ''}{L(dr.equip) ? ` · ${L(dr.equip)}` : ''}</div>
+                  <div className="ps-small">{t(dr.cat)}{dr.players ? ` · ${t('playersCount')}: ${playersText(dr.players, lang)}` : ''}{L(dr.equip) ? ` · ${L(dr.equip)}` : ''}</div>
                   {L(dr.desc) && <p>{L(dr.desc)}</p>}
                   {dr.points && dr.points.length > 0 && <ul>{dr.points.map((q, j) => <li key={j}>{L(q)}</li>)}</ul>}
                 </div>

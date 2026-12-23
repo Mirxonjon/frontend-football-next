@@ -332,7 +332,7 @@ const UserPage = () => {
               )}
             </div>
             <div className={s.badges}>
-              {user?.role?.name && (
+              {user?.role?.name && user.role.name !== "USER" && (
                 <span className={`${s.badge} ${s.badgeRole}`}>{user.role.name}</span>
               )}
               {user?.isVerified && (

@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 registerHooks({ resolve: (s, c, next) => next(s.startsWith('./') && !/\.\w+$/.test(s) ? s + '.ts' : s, c) })
-const { buildSession, candidates, gearOf, playersOf, swapDrill } = await import('./build.ts')
+const { buildSession, candidates, gearOf, playersOf, playersText, swapDrill } = await import('./build.ts')
 
 const D = (id, dia, min, x = {}) => ({ id, cat: 'tech', dia, age: 'U9–U12', min, name: { uz: id, ru: id }, desc: { uz: '', ru: '' }, equip: { uz: "to'plar", ru: '' }, players: '8–12', ...x })
 const drills = [
@@ -43,4 +43,7 @@ test('reads players and equipment as the books write them', () => {
   assert.deepEqual([playersOf('8–12'), playersOf('2+'), playersOf('10 + 2 darv.'), playersOf('6 + darv.'), playersOf('14–16 + darv.'), playersOf('12 + 2 DB'), playersOf()], [[8, 12], [2, 99], [12, 12], [7, 7], [15, 17], [14, 14], [1, 99]])
   assert.deepEqual(gearOf({ equip: { uz: '4 konus, nimchalar, 2 ta kichik darvoza' } }), ['cones', 'bibs', 'goals'])
   assert.deepEqual(gearOf({ equip: { uz: "to'plar, darvozabon" } }), [])
+})
+test('the keeper is written in the reader\'s language', () => {
+  assert.deepEqual([playersText('10 + 2 DB', 'ru'), playersText('6 + darv.', 'ru'), playersText('12 + DB', 'uz'), playersText('8–12', 'ru')], ['10 + 2 вр.', '6 + вр.', '12 + darv.', '8–12'])
 })

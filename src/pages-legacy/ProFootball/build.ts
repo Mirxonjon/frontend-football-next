@@ -47,6 +47,9 @@ export function playersOf(s?: string): [number, number] {
   return [n[0] + gk, /^\s*\d+\s*\+\s*$/.test(s!) ? 99 : (n[1] ?? n[0]) + gk]
 }
 
+/** The same text for the reader: the books write the keeper as "darv." or "DB", Russian needs "вр.". */
+export const playersText = (s: string, lang: 'uz' | 'ru') => s.replace(/darv\.|\bDB\b/g, lang === 'ru' ? 'вр.' : 'darv.')
+
 /** the coach's own drills have no list of qualities: their drawing type tells the goal */
 const BY_DIA: Record<string, string[]> = { pass: ['pass'], dribble: ['drib'], shoot: ['shoot'], duel: ['duel'], gk: ['gk'], sprint: ['speed'], rondo: ['pass'], overload: ['team'], smallgame: ['team'] }
 const WARM = ['warmup', 'dribble', 'pass', 'rondo', 'sprint', 'duel']

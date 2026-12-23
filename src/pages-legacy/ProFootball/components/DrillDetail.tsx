@@ -12,6 +12,7 @@ import { PHASES, type Drill, type Phase } from '../types'
 import { useContent } from '../content'
 import { SKILLS } from '../skills'
 import { ageText } from '../ages'
+import { playersText } from '../build'
 import { DrillForm } from './DrillForm'
 import { DrillShare } from './DrillShare'
 import { PaywallBody } from '../premium/Locked'
@@ -80,7 +81,7 @@ export function DrillDetail({ drill: drill0, onClose, top }: { drill: Drill; onC
         <span className="chip">{t(drill.cat)}</span>
         <span className="chip">{ageText(drill.age, t('proAges'))}</span>
         <span className="chip cone">{drill.min} {t('min')}</span>
-        {drill.players && <span className="chip">{t('playersCount')}: {drill.players}</span>}
+        {drill.players && <span className="chip">{t('playersCount')}: {playersText(drill.players, lang)}</span>}
       </div>
       <DrillViews id={drill.id} type={drill.dia} />
       {drill.video && <Video url={drill.video} />}

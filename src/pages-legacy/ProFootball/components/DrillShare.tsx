@@ -9,6 +9,7 @@ import { useT } from '../hooks'
 import { getContent } from '../content'
 import { SKILLS } from '../skills'
 import { ageText } from '../ages'
+import { playersText } from '../build'
 import { drillLink } from '../share'
 import type { Drill } from '../types'
 
@@ -69,7 +70,7 @@ function PrintSheet({ drill, sheetRef }: { drill: Drill; sheetRef: RefObject<HTM
     <div className="print-sheet pdf-render" ref={sheetRef}>
       <header className="ps-head">
         <h1>{L(drill.name)}</h1>
-        <div className="ps-meta">{t(drill.cat)} · {ageText(drill.age, t('proAges'))} · {drill.min} {t('min')}{drill.players ? ` · ${t('playersCount')}: ${drill.players}` : ''}</div>
+        <div className="ps-meta">{t(drill.cat)} · {ageText(drill.age, t('proAges'))} · {drill.min} {t('min')}{drill.players ? ` · ${t('playersCount')}: ${playersText(drill.players, lang)}` : ''}</div>
       </header>
       <div className="ps-main"><DrillPitch id={drill.id} type={drill.dia} /></div>
       {scene && <LineKey scene={scene} label={(k) => t(({ run: 'kRun', drib: 'kDrib', pass: 'kPass', shot: 'kShot', lob: 'kLob' } as const)[k])} />}

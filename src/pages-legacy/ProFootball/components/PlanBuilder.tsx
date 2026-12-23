@@ -4,7 +4,7 @@ import { DrillDetail } from './DrillDetail'
 import { Ic } from './Icon'
 import { Modal } from './Modal'
 import { ageRange } from '../ages'
-import { GEAR, GOALS, STRETCH, TIMES, buildSession, swapDrill, type Ask, type Built, type Gear, type Library } from '../build'
+import { GEAR, GOALS, STRETCH, TIMES, buildSession, playersText, swapDrill, type Ask, type Built, type Gear, type Library } from '../build'
 import { useContent } from '../content'
 import { allGroups } from '../groups'
 import { PHASE_COLOR, useDrills, useT } from '../hooks'
@@ -21,7 +21,7 @@ const GEAR_KEY: Record<Gear, Key> = { cones: 'blCones', bibs: 'blBibs', goals: '
 
 /** Asks for the age, goal, time, players and equipment, and puts a session together from the library. */
 export function PlanBuilder({ onClose }: { onClose: () => void }) {
-  const { t, L } = useT()
+  const { t, L, lang } = useT()
   const data = useData()
   const prefs = usePrefs()
   const access = useAccess()
@@ -84,7 +84,7 @@ export function PlanBuilder({ onClose }: { onClose: () => void }) {
               {plan[p].map((d, i) => (
                 <div className="drow" key={d.id}>
                   <DrillPitch id={d.id} type={d.dia} maxHeight={44} />
-                  <button className="drow-main" onClick={() => setDetail(d)}><div className="n">{L(d.name)}</div><div className="m">{none === d.id ? <b role="status">{t('blNoMore')}</b> : <>{d.players && `${d.players} · `}{L(d.equip)}</>}</div></button>
+                  <button className="drow-main" onClick={() => setDetail(d)}><div className="n">{L(d.name)}</div><div className="m">{none === d.id ? <b role="status">{t('blNoMore')}</b> : <>{d.players && `${playersText(d.players, lang)} · `}{L(d.equip)}</>}</div></button>
                   <span className="mins">{d.min}′</span>
                   <button className="btn ghost small" onClick={() => swap(p, i)} aria-label={`${t('blSwap')}: ${L(d.name)}`}>{t('blSwap')}</button>
                 </div>
