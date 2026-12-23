@@ -11,12 +11,15 @@ import { Fees } from './Fees'
 import { ParentButton } from '../components/ParentSend'
 import { Avatar } from '../components/Avatar'
 import { TestDay } from '../components/TestDay'
+import { GroupMarks } from '../components/GroupMarks'
+import { DEV_W, StateTag, useNames } from '../components/DevSummary'
+import { devSummary } from '../progress'
 import { iso, parse, uid, addDays } from '../dates'
 import { allGroups } from '../groups'
 import { attStats, attStatus, clearStatus, setStatus, type AttStatus } from '../attendance'
 import { TESTS, areaAvg, evalsOf, fmt, lastMarked, testSeries, trend, MARK_AREAS } from '../devtests'
 import { dict } from '../i18n'
-import type { Player, Session } from '../types'
+import type { Player, Session, Text } from '../types'
 
 type View = 'att' | 'log' | 'dev' | 'games' | 'fees'
 const WHY: AttStatus[] = ['no', 'ill', 'inj', 'exc']
@@ -202,48 +205,78 @@ function AttLog({ group, players, open }: { group: string; players: Player[]; op
 }
 
 /* ---------- development overview of the group ---------- */
+const DEV_STEPS: { title: Text; text: Text }[] = [
+  { title: { uz: 'Baholang', ru: 'Оцените' }, text: { uz: "Har bir bolaga 1 dan 5 gacha baho qo'ying: texnika, taktika, jismoniy, psixologiya.", ru: 'Поставьте каждому ребёнку оценки от 1 до 5: техника, тактика, физические качества, психология.' } },
+  { title: { uz: "Test o'tkazing", ru: 'Проведите тест' }, text: { uz: "Masalan, 30 m ga yugurish. Natijalarni butun guruh uchun birdan yozasiz.", ru: 'Например, бег на 30 м. Результаты записываются сразу для всей группы.' } },
+  { title: { uz: "O'sishni ko'ring", ru: 'Смотрите рост' }, text: { uz: "2–3 oydan keyin takrorlang. Kim o'syapti va nima ustida ishlash kerakligi shu yerda chiqadi.", ru: 'Повторите через 2–3 месяца. Здесь будет видно, кто растёт и над чем работать.' } },
+]
+const RESULTS: Text = { uz: 'Test natijalari', ru: 'Результаты тестов' }
+
 function Development({ group, players, open }: { group: string; players: Player[]; open: (id: string) => void }) {
   const { t, L } = useT()
+  const names = useNames()
   const data = useData()
-  const [testDay, setTestDay] = useState(false)
-  const pids = new Set(players.map((p) => p.id))
-  const groupEvals = (data.evals ?? []).filter((e) => pids.has(e.pid))
-  const used = TESTS.filter((x) => groupEvals.some((e) => e.tests?.[x.id] != null))
-  const avg = (area: (typeof MARK_AREAS)[number]['id']) => (pid: string) => areaAvg(lastMarked(evalsOf(data.evals, pid)), area)
+  const [form, setForm] = useState<'marks' | 'tests' | null>(null)
+  const rows = players.map((p) => { const list = evalsOf(data.evals, p.id); return { p, list, s: devSummary(list), marked: lastMarked(list) } })
+  const used = TESTS.filter((x) => rows.some((r) => testSeries(r.list, x.id).length))
+  const empty = !used.length && !rows.some((r) => r.marked)
+  const marksBtn = <button className="btn" onClick={() => setForm('marks')}><Ic n="star" />{t('groupMarks')}</button>
+  const testsBtn = <button className="btn ghost" onClick={() => setForm('tests')}><Ic n="target" />{t('testDay')}</button>
+  const who = (p: Player) => <button className="link who" onClick={() => open(p.id)}><Avatar p={p} size={24} />{p.num}. {p.name}</button>
   return (
     <div className="panel">
-      <div className="head">
-        <p className="muted" style={{ margin: 0, maxWidth: 560 }}>{t('devHint')}</p>
-        <button className="btn" onClick={() => setTestDay(true)}><Ic n="target" />{t('testDay')}</button>
-      </div>
-      <div className="tw">
-        <table className="dev-table">
-          <thead><tr>
-            <th className="sticky">{t('pname')}</th>
-            {MARK_AREAS.map((a) => <th key={a.id} title={t('markAvg')}>{L(a.name)}</th>)}
-            {used.map((x) => <th key={x.id}>{L(x.name)}<small> ({L(x.unit)})</small></th>)}
-          </tr></thead>
-          <tbody>
-            {players.map((p) => {
-              const list = evalsOf(data.evals, p.id)
-              return (
+      {empty ? (
+        <ol className="dev-steps">
+          {DEV_STEPS.map((x, i) => <li key={i}><b>{L(x.title)}</b><p className="muted">{L(x.text)}</p>{i === 0 ? marksBtn : i === 1 ? testsBtn : null}</li>)}
+        </ol>
+      ) : <>
+        <div className="head">
+          <p className="muted" style={{ margin: 0, maxWidth: 560 }}>{t('devHint')}</p>
+          <div className="row">{marksBtn}{testsBtn}</div>
+        </div>
+        <div className="tw">
+          <table className="dev-table dev-main">
+            <thead><tr>
+              <th className="sticky">{t('pname')}</th><th>{L(DEV_W.state)}</th><th>{L(DEV_W.strong)}</th><th>{L(DEV_W.weak)}</th>
+              {MARK_AREAS.map((a) => <th key={a.id} title={t('markAvg')}>{L(a.name)}</th>)}
+            </tr></thead>
+            <tbody>
+              {rows.map(({ p, s, marked }) => (
                 <tr key={p.id}>
-                  <td className="sticky"><button className="link who" onClick={() => open(p.id)}><Avatar p={p} size={24} />{p.num}. {p.name}</button></td>
-                  {MARK_AREAS.map((a) => { const v = avg(a.id)(p.id); return <td key={a.id} className="num">{v == null ? '—' : v.toFixed(1)}</td> })}
-                  {used.map((x) => {
-                    const s = testSeries(list, x.id)
-                    if (!s.length) return <td key={x.id} className="num muted">—</td>
-                    const cur = s[s.length - 1].v, tr = trend(x, s[s.length - 2]?.v, cur)
-                    return <td key={x.id} className="num">{fmt(cur, x.step)}{tr !== 0 && <span className={tr > 0 ? 'up' : 'down'} title={tr > 0 ? t('better') : t('worse')}>{tr > 0 ? ' ▲' : ' ▼'}</span>}</td>
-                  })}
+                  <td className="sticky">{who(p)}</td>
+                  <td><StateTag s={s} /></td><td className="dev-w" data-l={L(DEV_W.strong)}>{names(s.strong)}</td><td className="dev-w" data-l={L(DEV_W.weak)}>{names(s.weak)}</td>
+                  {MARK_AREAS.map((a) => { const v = areaAvg(marked, a.id); return <td key={a.id} className="num">{v == null ? '—' : v.toFixed(1)}</td> })}
                 </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-      {used.length === 0 && <p className="muted" style={{ margin: 0 }}>{t('noTestsYet')}</p>}
-      {testDay && <TestDay players={players} group={group} onClose={() => setTestDay(false)} />}
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {used.length === 0 ? <p className="muted" style={{ margin: 0 }}>{t('noTestsYet')}</p> : (
+          <details className="pc-more">
+            <summary>{L(RESULTS)}</summary>
+            <div className="tw">
+              <table className="dev-table">
+                <thead><tr><th className="sticky">{t('pname')}</th>{used.map((x) => <th key={x.id}>{L(x.name)}<small> ({L(x.unit)})</small></th>)}</tr></thead>
+                <tbody>
+                  {rows.map(({ p, list }) => (
+                    <tr key={p.id}>
+                      <td className="sticky">{who(p)}</td>
+                      {used.map((x) => {
+                        const s = testSeries(list, x.id)
+                        if (!s.length) return <td key={x.id} className="num muted">—</td>
+                        const cur = s[s.length - 1].v, tr = trend(x, s[s.length - 2]?.v, cur)
+                        return <td key={x.id} className="num">{fmt(cur, x.step)}{tr !== 0 && <span className={tr > 0 ? 'up' : 'down'} title={tr > 0 ? t('better') : t('worse')}>{tr > 0 ? ' ▲' : ' ▼'}</span>}</td>
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        )}
+      </>}
+      {form === 'marks' && <GroupMarks players={players} group={group} onClose={() => setForm(null)} />}
+      {form === 'tests' && <TestDay players={players} group={group} onClose={() => setForm(null)} />}
     </div>
   )
 }

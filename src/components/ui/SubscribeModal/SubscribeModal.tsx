@@ -159,7 +159,7 @@ const SubscribeModal = ({ open, plan, onClose, onSuccess }: Props) => {
         onCancel={onClose}
         footer={null}
         width={460}
-        destroyOnClose
+        destroyOnHidden
         className={s.modal}
         title={null}
       >

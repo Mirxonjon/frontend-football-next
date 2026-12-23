@@ -148,10 +148,10 @@ export const ZONE_LABEL: Text[] = [
 /** <P10 | P10–25 | P25–75 | P75–90 | >P90 */
 export const zoneOf = (pct: number): Zone => (pct < 10 ? 0 : pct < 25 ? 1 : pct <= 75 ? 2 : pct <= 90 ? 3 : 4)
 
-/** "≈ 60-persentil" text; the ends become "P10 dan past" / "P90 dan yuqori". */
+/** The percentile in plain words: "better than 60 of 100 children of the same age". */
 export function pctText(row: Row, pct: number, lang: 'uz' | 'ru'): string {
   const lo = row[0][0], hi = row[row.length - 1][0]
-  if (pct < lo) return lang === 'ru' ? `ниже P${lo}` : `P${lo} dan past`
-  if (pct > hi) return lang === 'ru' ? `выше P${hi}` : `P${hi} dan yuqori`
-  return `≈ P${Math.round(pct)}`
+  if (pct < lo) return lang === 'ru' ? `у ${100 - lo} и более из 100 сверстников лучше` : `100 tengdoshidan kamida ${100 - lo} tasi yaxshiroq`
+  if (pct > hi) return lang === 'ru' ? `лучше, чем у ${hi} и более из 100 сверстников` : `100 tengdoshidan kamida ${hi} tasidan yaxshi`
+  return lang === 'ru' ? `лучше, чем у ${Math.round(pct)} из 100 сверстников` : `100 tengdoshidan ${Math.round(pct)} tasidan yaxshi`
 }

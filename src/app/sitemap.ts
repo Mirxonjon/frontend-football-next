@@ -37,7 +37,7 @@ const STATIC_ROUTES: Array<{
 /** Every active drill or book. An API outage just leaves them out of this build. */
 async function all(kind: "drills" | "books"): Promise<{ id: number; updatedAt: string }[]> {
   try {
-    const res = await fetch(`${API}/${kind}?all=true`, { next: { revalidate: 86400 } });
+    const res = await fetch(`${API}/${kind}?all=true`, { next: { revalidate: 3600 } });
     if (!res.ok) return [];
     const body = (await res.json()) as { data: { id: number; updatedAt: string }[] };
     return body.data;

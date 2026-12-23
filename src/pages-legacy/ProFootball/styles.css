@@ -892,6 +892,36 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
 .dev-table th, .dev-table td { padding: 7px 8px; font-size: 13px; white-space: nowrap }
 .dev-table th small { font-weight: 500; color: var(--muted) }
 .up { color: var(--ok); font-size: 11px } .down { color: var(--danger); font-size: 11px }
+.dev-table .dev-w { white-space: normal; min-width: 130px }
+.dev-table .zt { margin-top: 0 }
+.dev-steps { list-style: none; counter-reset: st; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px }
+.dev-steps li { counter-increment: st; background: var(--bg); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px }
+.dev-steps li::before { content: counter(st); width: 32px; height: 32px; border-radius: 50%; background: var(--pitch-soft); color: var(--pitch); display: grid; place-items: center; font-family: var(--display); font-weight: 700 }
+.dev-steps p { margin: 0; font-size: 14px }
+.dev-steps .btn { margin-top: auto; display: inline-flex; gap: 6px; align-items: center }
+.gm-list { display: flex; flex-direction: column }
+.gm-areas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px }
+.dv { gap: 6px }
+.dv h2 { margin: 0; font-size: 20px }
+.dv-up h2 { color: var(--ok) } .dv-down h2 { color: var(--warn) }
+.dv p { margin: 0; font-size: 14px }
+.dv dl { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 8px 28px }
+.dv dt { font-size: 12.5px; color: var(--muted) }
+.dv dd { margin: 0; font-weight: 600 }
+.pp-fold > summary { cursor: pointer; font-weight: 700; font-size: 15.5px }
+.pp-fold[open] > summary { margin-bottom: 10px }
+@media (max-width: 760px) {
+  .dev-steps, .gm-areas { grid-template-columns: minmax(0, 1fr) }
+  /* a card per child; the four numbers are on the player's page */
+  .dev-main, .dev-main tbody { display: block }
+  .dev-main thead, .dev-main .num { display: none }
+  .dev-main tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line) }
+  .dev-main td { border: 0; padding: 0; white-space: normal }
+  .dev-main td.sticky { position: static; max-width: none }
+  .dev-main td:nth-child(2) { justify-self: end; text-align: right }
+  .dev-main .dev-w { min-width: 0 }
+  .dev-main .dev-w::before { content: attr(data-l); display: block; font-size: 12px; color: var(--muted) }
+}
 .test-how { margin: 0; font-size: 13px; background: var(--pitch-soft); padding: 8px 10px; border-radius: 8px; color: var(--ink) }
 .td-list { display: flex; flex-direction: column; gap: 4px }
 .form .td-row, .form .ev-test { flex-direction: row; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); font-size: 14px }
@@ -930,7 +960,6 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
 .pc-items p { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; font-size: 13.5px }
 .stars { color: var(--cone); letter-spacing: 1px; white-space: nowrap }
 .stars i { color: var(--line); font-style: normal }
-.pc-tests { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px }
 .tt { background: var(--bg); border-radius: 10px; padding: 8px 10px }
 .tt p { margin: 0 }
 .tt-name { font-size: 13px; color: var(--muted); font-weight: 600 }
@@ -1250,10 +1279,6 @@ th { font-size: 12.5px }
 .pp-season + .pp-sec { border-top: 0; padding-top: 0 }
 .pp-season { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center }
 .pp-season .inline { display: inline-flex; gap: 8px; align-items: center; font-size: 14px }
-.pp-top { list-style: none; margin: 0; padding: 0 }
-.pp-top li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px }
-.pp-top li:first-child { border-top: 0 }
-.pp-top .up { font-size: 13px; font-weight: 700 }
 .pp-table { width: 100%; border-collapse: collapse; font-size: 13.5px }
 .pp-table th, .pp-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle }
 .pp-table thead th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap }

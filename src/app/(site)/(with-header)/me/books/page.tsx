@@ -1,7 +1,7 @@
 import MyBooksPage from "@/pages-legacy/MyBooksPage/MyBooksPage";
 
 export const metadata = {
-  title: "Mening kitoblarim — Pro Football",
+  title: "Mening kitoblarim",
   description: "Sotib olingan kitoblar va konspektlar",
 };
 
