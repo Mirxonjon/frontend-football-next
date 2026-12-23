@@ -3,8 +3,8 @@
  * one value per season for the year-by-year table. A season starts in January (calendar year)
  * or in September (school year), as the coach chooses.
  */
-import type { Eval, Player, Session } from './types'
-import { MARK_AREAS, areaAvg, testSeries, type MarkArea } from './devtests'
+import type { Eval, Player, Session, Text } from './types'
+import { MARK_AREAS, TESTS, areaAvg, testSeries, type MarkArea } from './devtests'
 
 export type SeasonStart = 1 | 9
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -68,4 +68,47 @@ export function betterPct(first: number, last: number, better: 'low' | 'high' | 
 /** Month starts of a season (12 dates YYYY-MM). */
 export function seasonMonths(y: number, start: SeasonStart): string[] {
   return Array.from({ length: 12 }, (_, i) => { const m = start - 1 + i; return `${y + Math.floor(m / 12)}-${pad((m % 12) + 1)}` })
+}
+
+export interface DevSummary { state: 'none' | 'once' | 'up' | 'same' | 'down'; strong: Text[]; weak: Text[] }
+
+/**
+ * The plain answer for the coach: is the child growing, what is strong and what needs work.
+ * Growing = more of the areas and tests got better than worse, last result against the one before it.
+ * Small wobbles (under a quarter of a mark, under 1 % of a test) count as no change.
+ */
+export function devSummary(list: Eval[]): DevSummary {
+  const marked = list.filter((e) => e.marks && Object.keys(e.marks).length)
+  const last = marked[marked.length - 1], prev = marked[marked.length - 2]
+  const signs: number[] = []
+  for (const a of MARK_AREAS) {
+    const c = areaAvg(last, a.id), p = areaAvg(prev, a.id)
+    if (c != null && p != null) signs.push(Math.abs(c - p) < 0.25 ? 0 : Math.sign(c - p))
+  }
+  let tested = false
+  for (const x of TESTS) {
+    if (!x.better) continue
+    const s = testSeries(list, x.id)
+    if (s.length) tested = true
+    if (s.length < 2) continue
+    const p = s[s.length - 2].v, c = s[s.length - 1].v
+    const pc = betterPct(p, c, x.better) ?? (x.better === 'low' ? p - c : c - p) * 100 // from zero there is no percentage: any change counts
+    signs.push(Math.abs(pc) < 1 ? 0 : Math.sign(pc))
+  }
+  const sum = signs.reduce((a, b) => a + b, 0)
+  const state = !marked.length && !tested ? 'none' : !signs.length ? 'once' : sum > 0 ? 'up' : sum < 0 ? 'down' : 'same'
+
+  const areas = MARK_AREAS.map((a) => ({ a, v: areaAvg(last, a.id) })).filter((x): x is typeof x & { v: number } => x.v != null)
+  const hi = Math.max(...areas.map((x) => x.v)), lo = Math.min(...areas.map((x) => x.v))
+  if (!areas.length || hi === lo) return { state, strong: [], weak: [] }
+  return {
+    state,
+    strong: areas.filter((x) => x.v === hi).map((x) => x.a.name),
+    // inside a weak area name the weakest skill, when the skills were marked and differ
+    weak: areas.filter((x) => x.v === lo).flatMap(({ a, v }) => {
+      const items = a.items.map((i) => ({ n: i.name, v: last.marks![a.id + '.' + i.id] })).filter((i) => i.v != null)
+      const min = Math.min(...items.map((i) => i.v))
+      return items.length && min < v ? items.filter((i) => i.v === min).map((i) => i.n) : [a.name]
+    }),
+  }
 }

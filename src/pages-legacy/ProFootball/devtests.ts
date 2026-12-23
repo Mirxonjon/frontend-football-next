@@ -135,12 +135,15 @@ export const evalsOf = (evals: Eval[] | undefined, pid: string) =>
 export const testSeries = (list: Eval[], test: string) =>
   list.filter((e) => e.tests?.[test] != null).map((e) => ({ date: e.date, v: e.tests![test] }))
 
-/** Average of the area's marks in one assessment (null if none). */
+/** Was this area marked skill by skill? */
+export const hasItemMarks = (e: Eval | undefined, area: MarkArea) => MARK_AREAS.find((a) => a.id === area)!.items.some((i) => typeof e?.marks?.[area + '.' + i.id] === 'number')
+
+/** The area's mark in one assessment: the average of its skills, else the single mark given to the whole area (key "tech"); null if none. */
 export function areaAvg(e: Eval | undefined, area: MarkArea): number | null {
   if (!e?.marks) return null
   const ids = MARK_AREAS.find((a) => a.id === area)!.items.map((i) => i.id)
   const v = ids.map((id) => e.marks![area + '.' + id]).filter((x): x is number => typeof x === 'number')
-  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : e.marks[area] ?? null
 }
 
 /** Latest assessment that has marks. */

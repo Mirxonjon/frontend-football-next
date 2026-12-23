@@ -49,7 +49,7 @@ function Footer() {
         <div className="footer_container_wrapper">
           <div className="footer_conteirner">
             <div className="footer_conteirner_logo footer_conteirner_desc">
-              <Logo large={true} />
+              <Logo />
               <p className="footer_conteirner_descrioption">
                 {getLocalizedText(content.description)}
               </p>

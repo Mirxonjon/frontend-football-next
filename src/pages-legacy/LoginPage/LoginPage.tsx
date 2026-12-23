@@ -88,6 +88,9 @@ const LoginPage = () => {
     tooMany: "Juda koʻp urinish. 15 daqiqadan keyin qayta urinib koʻring.",
     tooMany_ru: "Слишком много попыток. Попробуйте через 15 минут.",
     tooMany_en: "Too many attempts. Try again in 15 minutes.",
+    or: "yoki",
+    or_ru: "или",
+    or_en: "or",
     title: "Xush kelibsiz!",
     title_ru: "Добро пожаловать!",
     title_en: "Welcome back!",
@@ -156,7 +159,7 @@ const LoginPage = () => {
           <div className={s.btn}>
             <MyButton>{content[changaLang("login")]}</MyButton>
           </div>
-          <div className={g.divider}>yoki</div>
+          <div className={g.divider}>{content[changaLang("or")]}</div>
           <div className={g.wrap}>
             <GoogleAuthButton text="signin_with" />
           </div>

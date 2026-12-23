@@ -36,7 +36,21 @@ export function AreaBars({ cur, prev }: { cur: Eval; prev?: Eval }) {
   )
 }
 
+/** Five stars, 1–5; pressing the chosen star again takes the mark off (null). */
+export function StarPick({ label, value, onPick }: { label: string; value: number; onPick: (n: number | null) => void }) {
+  const { L } = useT()
+  return (
+    <span className="star-pick" role="radiogroup" aria-label={label}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button type="button" key={n} role="radio" aria-checked={value === n} aria-label={`${n} · ${L(MARK_LABEL[n - 1])}`} className={n <= value ? 'on' : ''} title={`${n} · ${L(MARK_LABEL[n - 1])}`} onClick={() => onPick(value === n ? null : n)}>★</button>
+      ))}
+    </span>
+  )
+}
+
 /* ---------- add / edit an assessment ---------- */
+const WHOLE = { uz: 'Umumiy baho (guruhni baholashdan)', ru: 'Общая оценка (из оценки группы)' }
+
 export function EvalForm({ player: p, ev, onClose }: { player: Player; ev?: Eval; onClose: () => void }) {
   const { t, L } = useT()
   const age = playerAge(p)
@@ -65,6 +79,7 @@ export function EvalForm({ player: p, ev, onClose }: { player: Player; ev?: Eval
     onClose()
   }
   const remove = () => { if (ev) update((d) => ({ ...d, evals: (d.evals ?? []).filter((x) => x.id !== ev.id) })); onClose() }
+  const setMark = (k: string) => (n: number | null) => setMarks((m) => { const c = { ...m }; if (n == null) delete c[k]; else c[k] = n; return c })
   const testInput = (x: TestDef) => (
     <label key={x.id} className="ev-test" title={L(x.how)}>
       <span>{L(x.name)}</span>
@@ -82,19 +97,10 @@ export function EvalForm({ player: p, ev, onClose }: { player: Player; ev?: Eval
           {MARK_AREAS.map((a) => (
             <fieldset key={a.id} className="ev-area">
               <legend>{L(a.name)}</legend>
+              {ev?.marks?.[a.id] != null && !a.items.some((i) => marks[a.id + '.' + i.id] != null) && <div className="ev-item"><span>{L(WHOLE)}</span><StarPick label={`${L(a.name)}: ${L(WHOLE)}`} value={marks[a.id] ?? 0} onPick={setMark(a.id)} /></div>}
               {itemsFor(a.items, age).map((i) => {
-                const k = a.id + '.' + i.id, v = marks[k] ?? 0
-                return (
-                  <div key={i.id} className="ev-item">
-                    <span>{L(i.name)}</span>
-                    <span className="star-pick" role="radiogroup" aria-label={L(i.name)}>
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button type="button" key={n} role="radio" aria-checked={v === n} className={n <= v ? 'on' : ''} title={`${n} · ${L(MARK_LABEL[n - 1])}`}
-                          onClick={() => setMarks((m) => { const c = { ...m }; if (c[k] === n) delete c[k]; else c[k] = n; return c })}>★</button>
-                      ))}
-                    </span>
-                  </div>
-                )
+                const k = a.id + '.' + i.id
+                return <div key={i.id} className="ev-item"><span>{L(i.name)}</span><StarPick label={L(i.name)} value={marks[k] ?? 0} onPick={setMark(k)} /></div>
               })}
             </fieldset>
           ))}

@@ -139,7 +139,7 @@ const AddCardModal = ({ open, onClose }: Props) => {
       onCancel={onClose}
       footer={null}
       width={460}
-      destroyOnClose
+      destroyOnHidden
       className={s.modal}
       title={null}
     >

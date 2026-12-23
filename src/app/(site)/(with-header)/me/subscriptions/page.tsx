@@ -1,7 +1,7 @@
 import MySubscriptionsPage from "@/pages-legacy/MySubscriptionsPage/MySubscriptionsPage";
 
 export const metadata = {
-  title: "Mening obunalarim — Pro Football",
+  title: "Mening obunalarim",
   description: "Faol va tugagan obunalar tarixi",
 };
 

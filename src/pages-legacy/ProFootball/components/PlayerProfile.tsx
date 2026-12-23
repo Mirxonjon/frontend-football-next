@@ -6,10 +6,11 @@ import { useBackClose } from '../back'
 import { useData, usePrefs, setPrefs } from '../store'
 import { iso, parse } from '../dates'
 import { attStats, attStatus } from '../attendance'
-import { MARK_AREAS, MARK_LABEL, TESTS, areaAvg, bandOf, cooperGrade, evalsOf, fmt, lastMarked, playerAge, testSeries, trend, type MarkArea, type TestDef } from '../devtests'
+import { MARK_AREAS, MARK_LABEL, TESTS, areaAvg, bandOf, cooperGrade, evalsOf, fmt, playerAge, testSeries, trend, type MarkArea, type TestDef } from '../devtests'
 import { NORM_SOURCES, ACADEMY_JUMP_P50, ZONE_LABEL, ageOn, hasNorms, normFor, pctText, percentileOf, valueAt, zoneOf, type Sex } from '../norms'
 import { inRange, betterPct, firstLast, marksFirstLast, overall, perSeason, seasonLabel, seasonMonths, seasonOf, seasonRange, seasonsOf, type SeasonStart } from '../progress'
 import { AreaBars, Awards, EvalForm, Goals, Profile, ReportPdf, Stat } from './PlayerCard'
+import { DevVerdict } from './DevSummary'
 import { hasPremium, useAccess } from '../premium/access'
 import { ParentLinks } from './ParentSend'
 import { PaywallModal } from '../premium/Locked'
@@ -18,16 +19,13 @@ import { byDate, playThrough, playerStats, scoreOf } from '../match'
 import { Cards } from './MatchView'
 import type { Eval, Match, Player, Text } from '../types'
 
-type Tab = 'sum' | 'year' | 'tests' | 'marks' | 'att' | 'games' | 'info'
+type Tab = 'dev' | 'att' | 'games' | 'info'
 
 /** Words used only on this page. */
 const W = {
   back: { uz: 'Jamoa', ru: 'Команда' },
   tabs: {
-    sum: { uz: 'Umumiy', ru: 'Обзор' },
-    year: { uz: "Yillik o'sish", ru: 'Рост за год' },
-    tests: { uz: 'Testlar', ru: 'Тесты' },
-    marks: { uz: 'Baholar', ru: 'Оценки' },
+    dev: { uz: 'Rivojlanish', ru: 'Развитие' },
     att: { uz: 'Davomat', ru: 'Посещаемость' },
     games: { uz: "O'yinlar", ru: 'Матчи' },
     info: { uz: "Ma'lumot", ru: 'Данные' },
@@ -42,14 +40,15 @@ const W = {
   testsDone: { uz: 'Test natijalari', ru: 'Результатов тестов' },
   lastTest: { uz: 'oxirgisi', ru: 'последний' },
   sinceStart: { uz: 'mavsum boshidan', ru: 'с начала сезона' },
-  topGrowth: { uz: "Mavsumdagi eng katta o'sish", ru: 'Наибольший прогресс за сезон' },
-  noGrowth: { uz: "Bu mavsumda bir testni kamida ikki marta o'tkazing: shunda o'sish shu yerda ko'rinadi.", ru: 'Проведите хотя бы один тест дважды за сезон, и прогресс появится здесь.' },
   startEnd: { uz: 'Mavsum boshi va oxiri', ru: 'Начало и конец сезона' },
   startEndHint: { uz: "Har bir test uchun mavsumdagi birinchi va oxirgi natija solishtiriladi.", ru: 'Для каждого теста сравниваются первый и последний результат сезона.' },
   start: { uz: 'Boshida', ru: 'В начале' },
   end: { uz: 'Oxirida', ru: 'В конце' },
   change: { uz: "O'zgarish", ru: 'Изменение' },
-  level: { uz: 'Daraja (yosh me\'yori)', ru: 'Уровень (возрастная норма)' },
+  level: { uz: 'Tengdoshlariga nisbatan', ru: 'По сравнению со сверстниками' },
+  compare: { uz: "Mavsum va yillar bo'yicha solishtirish", ru: 'Сравнение по сезонам и годам' },
+  chart: { uz: 'Grafik va barcha natijalar', ru: 'График и все результаты' },
+  peersMid: { uz: "Tengdoshlar o'rtachasi", ru: 'Среднее у сверстников' },
   once: { uz: 'bir marta', ru: 'один раз' },
   noSeasonTests: { uz: "Bu mavsumda test o'tkazilmagan.", ru: 'В этом сезоне тестов не было.' },
   marksSeason: { uz: 'Baholar: mavsum boshi va oxiri', ru: 'Оценки: начало и конец сезона' },
@@ -57,25 +56,21 @@ const W = {
   oneMark: { uz: "Mavsumda bitta baholash bor. O'zgarishni ko'rish uchun mavsum oxirida yana baholang.", ru: 'В сезоне одна оценка. Оцените ещё раз в конце сезона, чтобы увидеть изменение.' },
   byYears: { uz: "Yillar bo'yicha", ru: 'По годам' },
   byYearsHint: { uz: 'Har bir mavsumning oxirgi natijasi. Strelka oldingi mavsumga nisbatan.', ru: 'Последний результат каждого сезона. Стрелка — по сравнению с прошлым сезоном.' },
-  allResults: { uz: 'Barcha natijalar', ru: 'Все результаты' },
   how: { uz: "Qanday o'tkaziladi", ru: 'Как проводить' },
-  normBand: { uz: "Yashil yo'lak — shu yoshdagi bolalarning o'rta yarmi (P25–P75), punktir — o'rtacha (P50).", ru: 'Зелёная полоса — средняя половина детей этого возраста (P25–P75), пунктир — середина (P50).' },
+  normBand: { uz: "Yashil yo'lak: shu yoshdagi bolalarning yarmi shu oraliqda. Uzuq chiziq: o'rtacha natija.", ru: 'Зелёная полоса: в этих пределах половина детей этого возраста. Прерывистая линия: средний результат.' },
   normNeedBirth: { uz: "Yosh me'yori bilan solishtirish uchun profilga tug'ilgan sanani kiriting.", ru: 'Чтобы сравнить с возрастной нормой, укажите в профиле дату рождения.' },
   normBoys: { uz: "Jinsi ko'rsatilmagan, o'g'il bolalar me'yori olindi.", ru: 'Пол не указан, взята норма для мальчиков.' },
   normWho: { uz: 'Kim bilan solishtiriladi', ru: 'С кем сравниваем' },
   academyP50: { uz: "Futbol akademiyasidagi tengdoshlarning o'rtachasi", ru: 'Середина у сверстников из футбольной академии' },
-  pctHelp: { uz: "P60 — 100 nafar tengdoshdan taxminan 60 nafaridan yaxshi natija.", ru: 'P60 — результат лучше, чем примерно у 60 из 100 сверстников.' },
   maturity: { uz: "12–15 yoshda bolalar har xil tezlikda o'sadi: erta o'sgan bola tezroq va kuchliroq bo'ladi. Me'yor faqat yo'l-yo'riq, asosiysi — bolaning o'z natijalari o'smoqdami.", ru: 'В 12–15 лет дети растут с разной скоростью: рано созревший ребёнок быстрее и сильнее. Норма — только ориентир, главное — растут ли собственные результаты ребёнка.' },
   noNorm: { uz: "Bu test uchun ishonchli yosh me'yori topilmadi, faqat bolaning o'z o'sishi kuzatiladi.", ru: 'Надёжной возрастной нормы для этого теста нет, отслеживается только собственный прогресс.' },
-  marksChart: { uz: "Baholar vaqt bo'yicha", ru: 'Оценки во времени' },
-  marksTable: { uz: "Har bir ko'nikma bo'yicha tarix", ru: 'История по каждому навыку' },
+  marksTable: { uz: "Baholar tarixi va har bir ko'nikma", ru: 'История оценок и каждый навык' },
   monthly: { uz: "Oylar bo'yicha", ru: 'По месяцам' },
   seasonsAtt: { uz: "Mavsumlar bo'yicha", ru: 'По сезонам' },
   sessions: { uz: "Mashg'ulot", ru: 'Тренировок' },
   came: { uz: 'Keldi', ru: 'Пришёл' },
   sources: { uz: 'Manbalar', ru: 'Источники' },
   photoTap: { uz: 'Rasmni almashtirish', ru: 'Сменить фото' },
-  table: { uz: 'Jadval', ru: 'Таблица' },
 }
 
 /** Series colours (validated for colour-blind separation, light and dark). */
@@ -88,7 +83,7 @@ export function PlayerProfile({ player: p, onBack, onEdit }: { player: Player; o
   const prefs = usePrefs()
   const access = useAccess()
   useBackClose(onBack)
-  const [tab, setTab] = useState<Tab>('sum')
+  const [tab, setTab] = useState<Tab>('dev')
   const [form, setForm] = useState<Eval | 'new' | null>(null)
   const [pdf, setPdf] = useState(false)
   const [pay, setPay] = useState(false)
@@ -171,14 +166,21 @@ export function PlayerProfile({ player: p, onBack, onEdit }: { player: Player; o
         {p.medical && <p className="pc-med pp-med" role="note"><b>{t('medical')}:</b> {p.medical}</p>}
       </section>
 
+      <DevVerdict list={list} />
+
       <div className="libtabs pp-tabs" role="tablist">
         {(Object.keys(W.tabs) as Tab[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{L(W.tabs[k])}</button>)}
       </div>
 
-      {tab === 'sum' && <Summary ctx={ctx} />}
-      {tab === 'year' && <div className="panel pp-panel">{seasonPicker}<SeasonCompare ctx={ctx} /><SeasonMarks ctx={ctx} /><YearsTable ctx={ctx} seasons={seasons} /></div>}
-      {tab === 'tests' && <TestsTab ctx={ctx} />}
-      {tab === 'marks' && <MarksTab ctx={ctx} />}
+      {tab === 'dev' && <>
+        <MarksPanel ctx={ctx} />
+        <TestsPanel ctx={ctx} />
+        <CoachNote list={list} />
+        {list.length > 0 && <details className="panel pp-panel pp-fold">
+          <summary>{L(W.compare)}</summary>
+          {seasonPicker}<SeasonCompare ctx={ctx} /><SeasonMarks ctx={ctx} /><YearsTable ctx={ctx} seasons={seasons} />
+        </details>}
+      </>}
       {tab === 'att' && <div className="panel pp-panel">{seasonPicker}<AttTab ctx={ctx} seasons={seasons} /></div>}
       {tab === 'games' && (
         <div className="panel pp-panel">
@@ -213,12 +215,12 @@ function verdict(x: TestDef, v: number, date: string, ctx: Ctx) {
   return { zone: zoneOf(pct), pct, n, age: a! }
 }
 
-function ZoneTag({ x, v, date, ctx }: { x: TestDef; v: number; date: string; ctx: Ctx }) {
+function ZoneTag({ x, v, date, ctx, short }: { x: TestDef; v: number; date: string; ctx: Ctx; short?: boolean }) {
   const { L, lang } = useT()
   if (x.id === 'cooper') { const a = ageOn(ctx.p, date) ?? playerAge(ctx.p); return a != null && a >= 15 ? <span className="zt z2">FIFA: {L(cooperGrade(v))}</span> : null }
   const r = verdict(x, v, date, ctx)
   if (!r) return null
-  return <span className={'zt z' + r.zone} title={`${L(r.n.src.short)} · ${r.age} ${lang === 'ru' ? 'лет' : 'yosh'}`}>{L(ZONE_LABEL[r.zone])} · {pctText(r.n.row, r.pct, lang)}</span>
+  return <span className={'zt z' + r.zone} title={`${L(r.n.src.short)} · ${r.age} ${lang === 'ru' ? 'лет' : 'yosh'}`}>{L(ZONE_LABEL[r.zone])}{!short && <>: {pctText(r.n.row, r.pct, lang)}</>}</span>
 }
 
 /* ---------- matches of the season ---------- */
@@ -247,64 +249,16 @@ function GamesTab({ p, list }: { p: Player; list: Match[] }) {
   )
 }
 
-/* ---------- overview ---------- */
-function Summary({ ctx }: { ctx: Ctx }) {
-  const { t, L, lang } = useT()
-  const { list, range } = ctx
-  const marked = lastMarked(list)
-  const prevMarked = marked ? lastMarked(list.filter((e) => e.date < marked.date)) : undefined
-  const tests = TESTS.filter((x) => testSeries(list, x.id).length > 0)
+/* ---------- development: marks, tests, note ---------- */
+function CoachNote({ list }: { list: Eval[] }) {
+  const { t, lang } = useT()
   const note = [...list].reverse().find((e) => e.note?.trim())
-  const growth = TESTS.filter((x) => x.better).map((x) => { const f = firstLast(list, x.id, range); const pc = f && f.n > 1 ? betterPct(f.first.v, f.last.v, x.better) : null; return { x, f, pc } })
-    .filter((g) => g.pc != null && g.pc > 0).sort((a, b) => b.pc! - a.pc!).slice(0, 3)
-  return (
-    <div className="pp-grid">
-      <section className="panel pp-panel">
-        <h3>{t('marks')}{marked && <small className="muted"> · {dShort(marked.date, lang)}</small>}</h3>
-        {!marked ? <p className="muted">{t('noMarksYet')}</p> : <AreaBars cur={marked} prev={prevMarked} />}
-      </section>
-      <section className="panel pp-panel">
-        <h3>{L(W.topGrowth)} <small className="muted">· {seasonLabel(ctx.season, ctx.start)}</small></h3>
-        {growth.length === 0 ? <p className="muted">{L(W.noGrowth)}</p> : (
-          <ul className="pp-top">
-            {growth.map(({ x, f, pc }) => (
-              <li key={x.id}><b>{L(x.name)}</b><span className="num">{fmt(f!.first.v, x.step)} → {fmt(f!.last.v, x.step)} {L(x.unit)}</span><span className="up">▲ {pc!.toFixed(0)}%</span></li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="panel pp-panel pp-wide">
-        <h3>{t('tests')}</h3>
-        {tests.length === 0 ? <p className="muted">{t('noTestsYet')}</p> : <>
-          <div className="pc-tests">{tests.map((x) => <Tile key={x.id} x={x} ctx={ctx} />)}</div>
-          <p className="muted small-note">{t('chartUp')}</p>
-        </>}
-      </section>
-      {note && (
-        <section className="panel pp-panel pp-wide">
-          <h3>{t('coachNote')}<small className="muted"> · {dShort(note.date, lang)}</small></h3>
-          <p className="pc-note">{note.note}</p>
-        </section>
-      )}
-    </div>
-  )
-}
-
-function Tile({ x, ctx }: { x: TestDef; ctx: Ctx }) {
-  const { L, t, lang } = useT()
-  const s = testSeries(ctx.list, x.id)
-  const last = s[s.length - 1]
-  const tr = trend(x, s.length > 1 ? s[s.length - 2].v : undefined, last.v)
-  const diff = last.v - s[0].v
-  return (
-    <div className="tt">
-      <p className="tt-name">{L(x.name)}</p>
-      <p className="tt-val"><b>{fmt(last.v, x.step)}</b> {L(x.unit)}{tr !== 0 && <span className={tr > 0 ? 'up' : 'down'}>{tr > 0 ? ' ▲' : ' ▼'}</span>}</p>
-      {s.length > 1 && <p className="tt-sub muted">{t('sinceFirst')}: {diff > 0 ? '+' : ''}{fmt(diff, x.step)} {L(x.unit)}</p>}
-      <ZoneTag x={x} v={last.v} date={last.date} ctx={ctx} />
-      {s.length > 1 && <MiniSpark pts={s} better={x.better} label={(i) => `${dShort(s[i].date, lang)}: ${fmt(s[i].v, x.step)} ${L(x.unit)}`} />}
-    </div>
-  )
+  return note ? (
+    <section className="panel pp-panel">
+      <h3>{t('coachNote')}<small className="muted"> · {dShort(note.date, lang)}</small></h3>
+      <p className="pc-note">{note.note}</p>
+    </section>
+  ) : null
 }
 
 function MiniSpark({ pts, better, label }: { pts: { v: number }[]; better: TestDef['better']; label: (i: number) => string }) {
@@ -344,9 +298,9 @@ function SeasonCompare({ ctx }: { ctx: Ctx }) {
                     <td className="num" data-l={L(W.end)}>{one ? <span className="muted">{L(W.once)}</span> : <>{fmt(f!.last.v, x.step)}<small className="muted"> {dNum(f!.last.date)}</small></>}</td>
                     <td className="num" data-l={L(W.change)}>{one ? '—' : <>{d > 0 ? '+' : ''}{fmt(d, x.step)}{pc != null && <span className={tr > 0 ? 'up' : tr < 0 ? 'down' : 'muted'}> {tr > 0 ? '▲' : tr < 0 ? '▼' : ''} {Math.abs(pc).toFixed(0)}%</span>}</>}</td>
                     <td className="pp-lv">
-                      {!one && <ZoneTag x={x} v={f!.first.v} date={f!.first.date} ctx={ctx} />}
+                      {!one && <ZoneTag x={x} v={f!.first.v} date={f!.first.date} ctx={ctx} short />}
                       {!one && verdict(x, f!.first.v, f!.first.date, ctx) && <span className="muted"> → </span>}
-                      <ZoneTag x={x} v={f!.last.v} date={f!.last.date} ctx={ctx} />
+                      <ZoneTag x={x} v={f!.last.v} date={f!.last.date} ctx={ctx} short />
                     </td>
                   </tr>
                 )
@@ -374,7 +328,7 @@ function SeasonMarks({ ctx }: { ctx: Ctx }) {
               <thead><tr><th></th><th>{L(W.start)} <small className="muted">{dNum(m.first.date)}</small></th><th>{L(W.end)} <small className="muted">{dNum(m.last.date)}</small></th><th>{L(W.change)}</th></tr></thead>
               <tbody>
                 {MARK_AREAS.map((a) => [
-                  <tr key={a.id} className="pp-grp"><th colSpan={4}>{L(a.name)}</th></tr>,
+                  <tr key={a.id} className="pp-grp"><th>{L(a.name)}</th>{[m.first, m.last].map((e) => <th key={e.id} className="num">{areaAvg(e, a.id)?.toFixed(1) ?? '—'}</th>)}<th /></tr>,
                   ...a.items.map((i) => {
                     const k = a.id + '.' + i.id, f = m.first.marks?.[k], l = m.last.marks?.[k]
                     if (f == null && l == null) return null
@@ -426,77 +380,83 @@ function YearsTable({ ctx, seasons }: { ctx: Ctx; seasons: number[] }) {
   )
 }
 
-/* ---------- tests: one chart per test with the age norm ---------- */
-function TestsTab({ ctx }: { ctx: Ctx }) {
+/* ---------- tests: the last result in plain words, the chart with the age norm on demand ---------- */
+function TestsPanel({ ctx }: { ctx: Ctx }) {
   const { t, L } = useT()
   const tests = TESTS.filter((x) => testSeries(ctx.list, x.id).length > 0)
   const needBirth = !ctx.p.birth && !ctx.p.born && tests.some((x) => hasNorms(x.id))
   return (
-    <div className="pp-grid">
-      {tests.length === 0 && <div className="panel pp-panel pp-wide"><p className="muted">{t('noTestsYet')}</p></div>}
-      {needBirth && <p className="note pp-wide">{L(W.normNeedBirth)}</p>}
-      {tests.map((x) => <TestChartCard key={x.id} x={x} ctx={ctx} />)}
-      {tests.length > 0 && <div className="pp-wide muted small-note"><p>{L(W.pctHelp)}</p><p>{L(W.maturity)}</p></div>}
-    </div>
-  )
-}
-
-function TestChartCard({ x, ctx }: { x: TestDef; ctx: Ctx }) {
-  const { L, lang } = useT()
-  const s = testSeries(ctx.list, x.id)
-  const band = s.map((q) => { const n = normFor(x.id, ctx.sex, ageOn(ctx.p, q.date)); return n ? { d: q.date, lo: valueAt(n.row, 25), mid: valueAt(n.row, 50), hi: valueAt(n.row, 75) } : null }).filter((b): b is NonNullable<typeof b> => !!b)
-  const last = s[s.length - 1]
-  const v = verdict(x, last.v, last.date, ctx)
-  const src = v?.n.src
-  const acad = x.id === 'jump' && v ? ACADEMY_JUMP_P50[v.age] : undefined
-  return (
     <section className="panel pp-panel">
-      <h3>{L(x.name)} <small className="muted">({L(x.unit)})</small></h3>
-      <p className="tt-val"><b>{fmt(last.v, x.step)}</b> {L(x.unit)} <small className="muted">{dShort(last.date, lang)}</small></p>
-      <ZoneTag x={x} v={last.v} date={last.date} ctx={ctx} />
-      <TrendChart
-        series={[{ id: x.id, label: L(x.name), color: 'var(--s1)', pts: s }]}
-        band={band}
-        invert={x.better === 'low'}
-        fmtV={(n) => `${fmt(n, x.step)} ${L(x.unit)}`}
-        lang={lang}
-      />
-      {band.length > 0 && <p className="muted small-note">{L(W.normBand)}</p>}
-      {src && <p className="muted small-note"><b>{L(W.normWho)}:</b> {L(src.who)}. <a href={src.url} target="_blank" rel="noreferrer">{L(src.short)}</a>{!ctx.p.sex && <> {L(W.normBoys)}</>}</p>}
-      {acad && <p className="muted small-note">{L(W.academyP50)} ({v!.age}): {acad} {L(x.unit)} · <a href={NORM_SOURCES.nowak25.url} target="_blank" rel="noreferrer">{L(NORM_SOURCES.nowak25.short)}</a></p>}
-      {!hasNorms(x.id) && x.better && x.id !== 'cooper' && <p className="muted small-note">{L(W.noNorm)}</p>}
-      <details className="pc-more">
-        <summary>{L(W.allResults)} ({s.length})</summary>
-        <table className="pp-table pp-res"><tbody>
-          {[...s].reverse().map((q, i, arr) => { const prev = arr[i + 1]; const tr = prev ? trend(x, prev.v, q.v) : 0; return <tr key={q.date}><td>{dShort(q.date, lang)}</td><td className="num">{fmt(q.v, x.step)} {L(x.unit)}{tr !== 0 && <span className={tr > 0 ? 'up' : 'down'}> {tr > 0 ? '▲' : '▼'}</span>}</td><td><ZoneTag x={x} v={q.v} date={q.date} ctx={ctx} /></td></tr> })}
-        </tbody></table>
-        <p className="muted small-note"><b>{L(W.how)}:</b> {L(x.how)}</p>
-      </details>
+      <h3>{t('tests')}</h3>
+      {tests.length === 0 ? <p className="muted">{t('noTestsYet')}</p> : <>
+        {needBirth && <p className="note">{L(W.normNeedBirth)}</p>}
+        <div className="pp-grid">{tests.map((x) => <TestCard key={x.id} x={x} ctx={ctx} />)}</div>
+        <p className="muted small-note">{t('chartUp')} {L(W.maturity)}</p>
+      </>}
     </section>
   )
 }
 
-/* ---------- marks over time ---------- */
-function MarksTab({ ctx }: { ctx: Ctx }) {
+function TestCard({ x, ctx }: { x: TestDef; ctx: Ctx }) {
+  const { L, t, lang } = useT()
+  const s = testSeries(ctx.list, x.id)
+  const band = s.map((q) => { const n = normFor(x.id, ctx.sex, ageOn(ctx.p, q.date)); return n ? { d: q.date, lo: valueAt(n.row, 25), mid: valueAt(n.row, 50), hi: valueAt(n.row, 75) } : null }).filter((b): b is NonNullable<typeof b> => !!b)
+  const last = s[s.length - 1]
+  const tr = trend(x, s.length > 1 ? s[s.length - 2].v : undefined, last.v)
+  const diff = last.v - s[0].v
+  const v = verdict(x, last.v, last.date, ctx)
+  const src = v?.n.src
+  const acad = x.id === 'jump' && v ? ACADEMY_JUMP_P50[v.age] : undefined
+  return (
+    <div className="tt">
+      <p className="tt-name">{L(x.name)}</p>
+      <p className="tt-val"><b>{fmt(last.v, x.step)}</b> {L(x.unit)}{tr !== 0 && <span className={tr > 0 ? 'up' : 'down'}> {tr > 0 ? '▲ ' + t('better') : '▼ ' + t('worse')}</span>} <small className="muted">{dShort(last.date, lang)}</small></p>
+      {s.length > 1 && <p className="tt-sub muted">{t('sinceFirst')}: {diff > 0 ? '+' : ''}{fmt(diff, x.step)} {L(x.unit)}</p>}
+      <ZoneTag x={x} v={last.v} date={last.date} ctx={ctx} />
+      {s.length > 1 && <MiniSpark pts={s} better={x.better} label={(i) => `${dShort(s[i].date, lang)}: ${fmt(s[i].v, x.step)} ${L(x.unit)}`} />}
+      <details className="pc-more">
+        <summary>{L(W.chart)} ({s.length})</summary>
+        <TrendChart
+          series={[{ id: x.id, label: L(x.name), color: 'var(--s1)', pts: s }]}
+          band={band}
+          invert={x.better === 'low'}
+          fmtV={(n) => `${fmt(n, x.step)} ${L(x.unit)}`}
+          lang={lang}
+        />
+        {band.length > 0 && <p className="muted small-note">{L(W.normBand)}</p>}
+        <table className="pp-table pp-res"><tbody>
+          {[...s].reverse().map((q, i, arr) => { const prev = arr[i + 1]; const d = prev ? trend(x, prev.v, q.v) : 0; return <tr key={q.date}><td>{dShort(q.date, lang)}</td><td className="num">{fmt(q.v, x.step)} {L(x.unit)}{d !== 0 && <span className={d > 0 ? 'up' : 'down'}> {d > 0 ? '▲' : '▼'}</span>}</td></tr> })}
+        </tbody></table>
+        {src && <p className="muted small-note"><b>{L(W.normWho)}:</b> {L(src.who)}. <a href={src.url} target="_blank" rel="noreferrer">{L(src.short)}</a>{!ctx.p.sex && <> {L(W.normBoys)}</>}</p>}
+        {acad && <p className="muted small-note">{L(W.academyP50)} ({v!.age}): {acad} {L(x.unit)} · <a href={NORM_SOURCES.nowak25.url} target="_blank" rel="noreferrer">{L(NORM_SOURCES.nowak25.short)}</a></p>}
+        {!hasNorms(x.id) && x.better && x.id !== 'cooper' && <p className="muted small-note">{L(W.noNorm)}</p>}
+        <p className="muted small-note"><b>{L(W.how)}:</b> {L(x.how)}</p>
+      </details>
+    </div>
+  )
+}
+
+/* ---------- marks: the last ones, their history on demand ---------- */
+function MarksPanel({ ctx }: { ctx: Ctx }) {
   const { t, L, lang } = useT()
   const ev = ctx.list.filter((e) => e.marks && Object.keys(e.marks).length)
-  if (!ev.length) return <div className="panel pp-panel"><p className="muted">{t('noMarksYet')}</p></div>
+  if (!ev.length) return <section className="panel pp-panel"><h3>{t('marks')}</h3><p className="muted">{t('noMarksYet')}</p></section>
   const series = MARK_AREAS.map((a) => ({ id: a.id, label: L(a.name), color: AREA_COLOR[a.id], pts: ev.map((e) => ({ date: e.date, v: areaAvg(e, a.id) })).filter((q): q is { date: string; v: number } => q.v != null) })).filter((s) => s.pts.length)
   const cols = ev.slice(-8)
   return (
-    <div className="pp-grid">
-      <section className="panel pp-panel pp-wide">
-        <h3>{L(W.marksChart)}</h3>
+    <section className="panel pp-panel">
+      <h3>{t('marks')}<small className="muted"> · {dShort(ev[ev.length - 1].date, lang)}</small></h3>
+      <AreaBars cur={ev[ev.length - 1]} prev={ev[ev.length - 2]} />
+      <p className="muted small-note">{MARK_LABEL.map((m, i) => `${i + 1} — ${L(m)}`).join(', ')}</p>
+      <details className="pc-more">
+        <summary>{L(W.marksTable)}</summary>
         <TrendChart series={series} domain={[1, 5]} fmtV={(n) => n.toFixed(1)} lang={lang} tall />
-      </section>
-      <section className="panel pp-panel pp-wide">
-        <h3>{L(W.marksTable)}</h3>
         <div className="tw">
           <table className="pp-table">
             <thead><tr><th></th>{cols.map((e) => <th key={e.id} className="num">{dNum(e.date)}</th>)}</tr></thead>
             <tbody>
               {MARK_AREAS.map((a) => [
-                <tr key={a.id} className="pp-grp"><th colSpan={cols.length + 1}><i className="pp-key" style={{ background: AREA_COLOR[a.id] }} />{L(a.name)}</th></tr>,
+                <tr key={a.id} className="pp-grp"><th><i className="pp-key" style={{ background: AREA_COLOR[a.id] }} />{L(a.name)}</th>{cols.map((e) => <th key={e.id} className="num">{areaAvg(e, a.id)?.toFixed(1) ?? '—'}</th>)}</tr>,
                 ...a.items.filter((i) => cols.some((e) => e.marks?.[a.id + '.' + i.id] != null)).map((i) => (
                   <tr key={i.id}><td>{L(i.name)}</td>{cols.map((e, j) => { const v = e.marks?.[a.id + '.' + i.id]; const pv = j ? cols[j - 1].marks?.[a.id + '.' + i.id] : undefined; return <td key={e.id} className="num" title={v ? L(MARK_LABEL[v - 1]) : ''}>{v ?? '—'}{v != null && pv != null && v !== pv && <span className={v > pv ? 'up' : 'down'}>{v > pv ? '▲' : '▼'}</span>}</td> })}</tr>
                 )),
@@ -504,9 +464,8 @@ function MarksTab({ ctx }: { ctx: Ctx }) {
             </tbody>
           </table>
         </div>
-        <p className="muted small-note">1 — {L(MARK_LABEL[0])}, 3 — {L(MARK_LABEL[2])}, 5 — {L(MARK_LABEL[4])}</p>
-      </section>
-    </div>
+      </details>
+    </section>
   )
 }
 
@@ -599,6 +558,7 @@ function TrendChart({ series, band = [], invert, domain, fmtV, lang, tall }: {
   series: Series[]; band?: { d: string; lo: number; mid: number; hi: number }[]; invert?: boolean; domain?: [number, number]
   fmtV: (n: number) => string; lang: 'uz' | 'ru'; tall?: boolean
 }) {
+  const { L } = useT()
   const [ref, w] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<string | null>(null)
   const H = tall ? 240 : 190, PL = 44, PR = 14, PT = 12, PB = 26
@@ -652,7 +612,7 @@ function TrendChart({ series, band = [], invert, domain, fmtV, lang, tall }: {
         <div className="tc-tip" style={{ left: Math.min(Math.max(hx - 70, 0), Math.max(0, w - 150)) }}>
           <b>{dShort(hover, lang)}</b>
           {tip.map(({ s, p }) => <span key={s.id}>{series.length > 1 && <i style={{ background: s.color }} />}{series.length > 1 ? s.label + ': ' : ''}{fmtV(p!.v)}</span>)}
-          {hb && <span className="muted">P50: {fmtV(hb.mid)}</span>}
+          {hb && <span className="muted">{L(W.peersMid)}: {fmtV(hb.mid)}</span>}
         </div>
       )}
     </div>

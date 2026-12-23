@@ -9,12 +9,13 @@ import { DrillsEmpty } from '../components/DrillsEmpty'
 import { AccessChip, PaywallModal } from '../premium/Locked'
 import { hasPremium, useAccess } from '../premium/access'
 import { BANDS, fitsBand, type Band } from '../ages'
+import { playersText } from '../build'
 import { ConfirmButton } from '../components/Modal'
 import { DrillForm } from '../components/DrillForm'
 import { CATEGORIES, type Category, type Drill } from '../types'
 
 export function Drills() {
-  const { t, L } = useT()
+  const { t, L, lang } = useT()
   // drills drawn from the books first, so every card looks like its own exercise
   const { scene, locked } = useContent()
   const access = useAccess()
@@ -50,7 +51,7 @@ export function Drills() {
               <button className="n link" onClick={() => open(d)}>{favs.includes(d.id) && <span className="fav">★ </span>}{L(d.name)}</button>
               <p>{L(d.desc)}</p>
               <div className="meta">
-                {d.players && <span className="mi" title={t('playersCount')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5" /></svg>{d.players}</span>}
+                {d.players && <span className="mi" title={t('playersCount')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5" /></svg>{playersText(d.players, lang)}</span>}
                 <span className="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>{d.min} {t('min')}</span>
                 {d.source && <span className="mi book" title={t('source')}><Ic n="book" /></span>}
                 {paid && !d.custom && <AccessChip locked={locked(d.id)} />}

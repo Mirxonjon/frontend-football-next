@@ -150,7 +150,7 @@ const PurchaseModal = ({ open, book, onClose, onSuccess }: Props) => {
         closable={!paying}
         footer={null}
         width={460}
-        destroyOnClose
+        destroyOnHidden
         className={s.modal}
         title={null}
       >

@@ -90,6 +90,9 @@ const RegisterPage = () => {
   }
 
   const content: Record<string, string> = {
+    or: "yoki",
+    or_ru: "или",
+    or_en: "or",
     title: "Xush kelibsiz!",
     title_ru: "Добро пожаловать!",
     title_en: "Welcome!",
@@ -198,7 +201,7 @@ const RegisterPage = () => {
           <div className={s.btn}>
             <MyButton>{content[changaLang("register")]}</MyButton>
           </div>
-          <div className={g.divider}>yoki</div>
+          <div className={g.divider}>{content[changaLang("or")]}</div>
           <div className={g.wrap}>
             <GoogleAuthButton text="signup_with" />
           </div>
