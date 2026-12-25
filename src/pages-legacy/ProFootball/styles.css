@@ -67,7 +67,7 @@ h2 { font-family: var(--display); font-size: 24px; line-height: 1.1; margin: 0; 
 .label { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted) }
 .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap }
 .sub { color: var(--muted); margin: 4px 0 0 }
-.lead { margin: 0; font-size: 16px }
+.lead { margin: 0; font-size: 16px; white-space: pre-line }
 .note { background: var(--cone-soft); border-radius: 8px; padding: 10px 14px; font-size: 13px; margin: 0 }
 
 .btn { border: 0; background: var(--pitch); color: #fff; padding: 9px 14px; border-radius: 8px; font-weight: 600 }

@@ -39,7 +39,10 @@ export function Plan() {
   const [detail, setDetail] = useState<Drill | null>(null)
   const [running, setRunning] = useState(false)
   const [tplOpen, setTplOpen] = useState(() => takeIntent('templates'))
+  const [tq, setTq] = useState('')
+  const [tage, setTage] = useState('')
   const [building, setBuilding] = useState(() => takeIntent('builder'))
+  const openTpl = () => { setTq(''); setTage(''); setTplOpen(true) }
   const [tpl, setTpl] = useState<Template | null>(null)
   const access = useAccess()
   const paid = !hasPremium(access)
@@ -71,22 +74,39 @@ export function Plan() {
       <div><h1>{t('plan')}</h1><p className="sub">{t('planSub')}</p></div>
       <div className="row">
         <button className="btn ghost" onClick={() => setBuilding(true)}><Ic n="bulb" />{t('blTitle')}</button>
-        <button className="btn ghost" onClick={() => setTplOpen(true)}><Ic n="plan" />{t('fromTemplate')}</button>
+        <button className="btn ghost" onClick={openTpl}><Ic n="plan" />{t('fromTemplate')}</button>
         <button className="btn" onClick={() => setForm('new')}>+ {t('newS')}</button>
       </div>
     </div>
   )
+  // ready plans: search in the title, the focus and the drill names (uz + ru), plus age chips
+  const tWords = norm(tq).split(' ').filter(Boolean)
+  const found = TEMPLATES.filter((x) => {
+    if (tage && x.ages !== tage) return false
+    const names = PHASES.flatMap((p) => x.phases[p]).map((id) => byId.get(id)?.name)
+    const text = norm([x.title, x.focus, ...names].map((n) => (n ? `${n.uz} ${n.ru}` : '')).join(' '))
+    return tWords.every((w) => text.includes(w))
+  })
   const tplMins = (x: Template) => PHASES.reduce((a, p) => a + x.phases[p].reduce((b, id) => b + (byId.get(id)?.min ?? 0), 0), 0)
   const modals = (
     <>
       {pw && <PaywallModal title={pw.title} why={pw.why} onClose={() => setPw(null)} />}
       {tplOpen && (
-        <Modal title={t('templates')} onClose={() => setTplOpen(false)}>
+        <Modal title={t('templates')} onClose={() => setTplOpen(false)}
+          toolbar={<>
+            <input className="search" type="search" value={tq} onChange={(e) => setTq(e.target.value)} placeholder={t('searchPlan')} aria-label={t('searchPlan')} />
+            <div className="filters" role="group" aria-label={t('age')}>
+              <button aria-pressed={tage === ''} onClick={() => setTage('')}>{t('allAgesShort')}</button>
+              {TEMPLATE_AGES.map((a) => (
+                <button key={a} aria-pressed={tage === a} onClick={() => setTage(a)}>{a === 'Pro' ? t('proBand') : a}</button>
+              ))}
+            </div>
+          </>}>
           <p className="sub" style={{ margin: 0 }}>{t('templatesSub')}</p>
-          {TEMPLATE_AGES.map((age) => (
+          {TEMPLATE_AGES.filter((a) => found.some((x) => x.ages === a)).map((age) => (
             <div key={age} className="list">
               <h3 className="label">{age === 'Pro' ? t('proAges') : `${age} ${t('ages')}`}</h3>
-              {TEMPLATES.filter((x) => x.ages === age).sort((a, b) => Number(isLocked('plan', a.id, access)) - Number(isLocked('plan', b.id, access))).map((x) => (
+              {found.filter((x) => x.ages === age).sort((a, b) => Number(isLocked('plan', a.id, access)) - Number(isLocked('plan', b.id, access))).map((x) => (
                 <button key={x.id} className="pick tpl" onClick={() => { if (isLocked('plan', x.id, access)) { setPw({ title: L(x.title), why: 'plan' }); return } setTpl(x); setTplOpen(false) }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <b>{L(x.title)}</b>
@@ -98,6 +118,7 @@ export function Plan() {
               ))}
             </div>
           ))}
+          {found.length === 0 && <DrillsEmpty plans onClear={() => { setTq(''); setTage('') }} />}
           <div className="row"><button className="btn ghost" onClick={() => setTplOpen(false)}>{t('close')}</button></div>
         </Modal>
       )}
@@ -112,7 +133,7 @@ export function Plan() {
       <div className="panel">
         <EmptyState icon="plan" title={t('esPlanT')} text={t('noPlanYet')}>
           <button className="btn" onClick={() => setBuilding(true)}><Ic n="bulb" />{t('blTitle')}</button>
-          <button className="btn ghost" onClick={() => setTplOpen(true)}><Ic n="plan" />{t('fromTemplate')}</button>
+          <button className="btn ghost" onClick={openTpl}><Ic n="plan" />{t('fromTemplate')}</button>
           <button className="btn ghost" onClick={() => setForm('new')}>+ {t('newS')}</button>
           {/* the sample syncs, so it is offered only to a coach with no players or sessions yet, and asks first; the profile, favourites, matches and fees stay */}
           {isBlank(data) && <ConfirmButton label={t('loadSample')} confirmLabel={t('loadSampleYes')} onConfirm={() => update((d) => (isBlank(d) ? { ...d, ...sampleData() } : d))} />}
