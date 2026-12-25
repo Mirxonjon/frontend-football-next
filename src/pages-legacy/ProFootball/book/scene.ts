@@ -209,6 +209,13 @@ export function along(pts: Pt[], f: number): Pt {
 
 export const isShot = (b: BallStep) => Array.isArray(b) && b.length === 3 && b[2] === 1
 export const isLob = (b: BallStep) => Array.isArray(b) && b.length === 3 && b[2] === 2
+/** The point lies in a goal of the drawing: on its line between the posts, or in the net. */
+export const inGoal = (sc: BookScene, [x, y]: Pt) => sc.field.some((it, i) => {
+  if (it[0] !== 'goal' && it[0] !== 'mini') return false
+  const flat = it[3] === 'u' || it[3] === 'd'
+  const along = Math.abs(flat ? x - it[1] : y - it[2]), across = Math.abs(flat ? y - it[2] : x - it[1])
+  return along <= ((it[4] ?? (it[0] === 'goal' ? 22 : 9)) * (sc.fs?.[i] ?? 1)) / 2 + 1.5 && across <= 4
+})
 /** Control point of a lofted ball's arc (bulges to the left of the flight). */
 export const arcCtl = (a: Pt, b: Pt): Pt => { const dx = b[0] - a[0], dy = b[1] - a[1]; return [(a[0] + b[0]) / 2 + dy * 0.3, (a[1] + b[1]) / 2 - dx * 0.3] }
 const owner = (sc: BookScene, id: string) => sc.players.find((p) => p.id === id)

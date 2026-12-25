@@ -22,6 +22,8 @@ export function DrillForm({ drill, onClose, onSaved }: { drill?: Drill; onClose:
   })
   const [scene, setScene] = useState<BookScene | undefined>(drill?.scene)
   const [drawing, setDrawing] = useState(false)
+  /** the drill being changed; none once the coach starts a new board, which is then saved as a drill of its own */
+  const [old, setOld] = useState(drill)
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setF({ ...f, [k]: k === 'min' ? Number(e.target.value) : e.target.value })
   const both = (s: string) => ({ uz: s, ru: s })
@@ -29,16 +31,16 @@ export function DrillForm({ drill, onClose, onSaved }: { drill?: Drill; onClose:
     e.preventDefault()
     const text = { name: f.name.trim(), desc: f.desc.trim(), equip: f.equip.trim() || '—', points: f.points.split('\n').map((x) => x.trim()).filter(Boolean) }
     const d: Drill = {
-      ...drill, id: drill?.id ?? uid(), cat: f.cat, dia: f.dia, age: f.age, min: f.min || 10, custom: true, ...(scene ? { scene } : {}),
-      ...(drill ? editDrill(drill, text, lang) : { name: both(text.name), desc: both(text.desc), equip: both(text.equip), points: text.points.map(both) }),
+      ...old, id: old?.id ?? uid(), cat: f.cat, dia: f.dia, age: f.age, min: f.min || 10, custom: true, ...(scene ? { scene } : {}),
+      ...(old ? editDrill(old, text, lang) : { name: both(text.name), desc: both(text.desc), equip: both(text.equip), points: text.points.map(both) }),
     }
     // refused without an account: keep the form open under the sign-in window
-    if (!update((x) => ({ ...x, customDrills: drill ? x.customDrills.map((y) => (y.id === d.id ? d : y)) : [d, ...x.customDrills] }))) return
+    if (!update((x) => ({ ...x, customDrills: old ? x.customDrills.map((y) => (y.id === d.id ? d : y)) : [d, ...x.customDrills] }))) return
     onSaved?.(d)
     onClose()
   }
   return (
-    <Modal title={drill ? t('edit') : t('own')} onClose={onClose}>
+    <Modal title={old ? t('edit') : t('own')} onClose={onClose}>
       <form className="form" onSubmit={submit}>
         <label className="full">{t('name')}<input id="fd-name" value={f.name} onChange={set('name')} required autoFocus /></label>
         <div className="full fd-draw">
@@ -65,7 +67,7 @@ export function DrillForm({ drill, onClose, onSaved }: { drill?: Drill; onClose:
           <button className="btn">{t('save')}</button>
         </div>
       </form>
-      {drawing && <Board initial={scene} name={f.name} onClose={() => setDrawing(false)} onSave={(sc, name) => { setScene(sc); setF((x) => ({ ...x, name })); setDrawing(false) }} />}
+      {drawing && <Board initial={scene} name={f.name} onClose={() => setDrawing(false)} onSave={(sc, name, fresh) => { if (fresh) setOld(undefined); setScene(sc); setF((x) => ({ ...x, name })); setDrawing(false) }} />}
     </Modal>
   )
 }

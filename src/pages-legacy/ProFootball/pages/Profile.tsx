@@ -60,12 +60,13 @@ export function Profile() {
   const exp = p.since ? year - p.since : 0
   const filled = !!p.club // the name and photo come from the account by themselves
 
-  const saveBoard = (scene: NonNullable<Drill['scene']>, name: string) => {
-    const old = board?.drill
+  const saveBoard = (scene: NonNullable<Drill['scene']>, name: string, fresh: boolean) => {
+    const old = fresh ? undefined : board?.drill
     if (old) {
       update((x) => ({ ...x, customDrills: x.customDrills.map((y) => (y.id === old.id ? { ...y, scene, name: editText(y.name, name, lang) } : y)) }))
     } else {
       saveNewBoard(scene, name, p.ages)
+      setDetail(null) // the drill it was opened from is not the one just saved
     }
     if (board?.page) history.replaceState(history.state, '', TAB_PATH.me)
     setBoard(null); setView('anim')

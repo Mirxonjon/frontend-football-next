@@ -513,6 +513,7 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
 .vfield { display: flex; flex-direction: column; gap: 8px; background: var(--bg); border-radius: 10px; padding: 10px }
 .vfield .video { max-width: 520px }
 .tb-size { display: flex; align-items: center; gap: 8px; white-space: nowrap; margin: 8px 0 4px; font-size: 13px; color: var(--muted, #5b6b62) }
+.tb-size > span { white-space: normal }
 .tb-size input { flex: 1; min-width: 80px; accent-color: var(--turf) }
 .tb-size .tb-tool { min-width: 34px; justify-content: center; font-size: 18px; padding: 2px 8px }
 .tb-size b { min-width: 42px; text-align: right; color: inherit }
@@ -1443,10 +1444,10 @@ th { font-size: 12.5px }
 .bd-lines.on { background: rgba(47,111,176,.25) }
 .bd-lines .tbb-grid button { color: #e8ece9; cursor: pointer }
 .bd-panel .tb-qkit { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0; background: transparent }
-.bd-flash { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(20,26,23,.9); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 600; z-index: 7 }
+.bd-flash { pointer-events: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(20,26,23,.9); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 600; z-index: 7 }
 
 /* bottom bar: big icon + label buttons */
-.bd-bar { justify-content: center; padding: 8px 10px }
+.bd-bar { justify-content: safe center; padding: 8px 10px }
 .bd-bar .tbb-act, .bd-bar .tbb-big { min-width: 74px; font-size: 12.5px; gap: 4px; padding: 6px 8px }
 .bd-bar .tbb-actic, .bd-bar .tbb-bigic { height: 28px }
 .bd-bar .tbb-actic .ic { width: 26px; height: 26px }
@@ -1482,7 +1483,7 @@ th { font-size: 12.5px }
   .bd-p-teamL { left: 80px; top: 6px } .bd-p-teamR { right: 80px; top: 6px }
   .bd-panel { max-height: calc(100% - 12px); padding: 8px 10px; gap: 6px }
   .bd-bar { padding: 4px 6px }
-  .bd-bar .tbb-act, .bd-bar .tbb-big { min-width: 48px; padding: 3px 5px }
+  .bd-bar .tbb-act, .bd-bar .tbb-big { min-width: 44px; padding: 3px 4px }
 }
 
 /* phone held upright: cards and tiles above and below the pitch */
@@ -1508,7 +1509,7 @@ th { font-size: 12.5px }
   .bd-bar { flex-wrap: wrap; justify-content: center; row-gap: 2px; overflow-x: visible; padding: 4px 4px }
   .bd-bar .tbb-group { border-right: 0; padding-right: 0; margin-right: 0 }
   .bd-bar .bd-opt { display: none }
-  .bd-bar .tbb-act, .bd-bar .tbb-big { min-width: 0; width: 62px; font-size: 11px; padding: 4px 2px }
+  .bd-bar .tbb-act, .bd-bar .tbb-big { min-width: 0; width: calc((100% - 20px) / 6); font-size: 10.5px; padding: 4px 0 }
 }
 /* the pitch's own grass is left out on the board, so its lines sit on the one grass of the whole screen */
 .bd-fit > svg.pitch > rect:nth-child(-n+13) { fill: transparent }

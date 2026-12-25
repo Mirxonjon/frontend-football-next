@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Ic } from './Icon'
-import { ballAt, marks, posAt, steps, type BallStep, type BookScene, type ConeColor, type Item, type PitchBg, type PitchKind, type Pt, type Step, type Team } from '../book/scene'
+import { ballAt, inGoal, marks, posAt, steps, type BallStep, type BookScene, type ConeColor, type Item, type PitchBg, type PitchKind, type Pt, type Step, type Team } from '../book/scene'
 import { Frame, MarkPaths, SCALABLE, TEAM, WHITE_INK, ballDot, fieldItem, inkForWhite, item, playerDot, soccerBall, viewOf } from './BookPitch'
 import { BookPlayer } from './AnimatedPitch'
 import { useT } from '../hooks'
@@ -158,7 +158,7 @@ function nextId(sc: BookScene, t: Team) {
   return t + n
 }
 
-export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClose }: { initial?: BookScene; name?: string; /** opened by its address, not over another screen */ page?: boolean; /** `initial` itself is not saved anywhere yet */ unsaved?: boolean; onSave: (scene: BookScene, name: string) => void; onClose: () => void }) {
+export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClose }: { initial?: BookScene; name?: string; /** opened by its address, not over another screen */ page?: boolean; /** `initial` itself is not saved anywhere yet */ unsaved?: boolean; onSave: (scene: BookScene, name: string, /** started with «New»: a drawing of its own, not a change to `initial` */ fresh: boolean) => void; onClose: () => void }) {
   const { t, lang } = useT()
   const access = useAccess()
   /** video download (Premium): progress while recording, the file when ready */
@@ -172,6 +172,7 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
   const [s, setS] = useState(0)
   const [tool, setTool] = useState<Tool>('move')
   const [name, setName] = useState(name0)
+  const [fresh, setFresh] = useState(false)
   /** something would be lost: the coach is asked before the board closes */
   const changed = !!unsaved || hist.length > 0 || name.trim() !== name0.trim()
   const [ask, setAsk] = useState(false)
@@ -214,6 +215,8 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
   const [opened, setOpened] = useState(() => { const roomy = typeof window === 'undefined' || (window.innerHeight >= 500 && window.innerWidth >= 700); return { L: roomy, R: roomy } })
   const stageRef = useRef<HTMLDivElement>(null)
   const [flash, setFlash] = useState('')
+  const flashT = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const say = (msg: string, ms: number) => { clearTimeout(flashT.current); setFlash(msg); flashT.current = setTimeout(() => setFlash(''), ms) }
   /** size given to new equipment */
   const [kitSize, setKitSize] = useState(() => (initial ? initial.bs ?? 1 : 0.75))
   const addItem = (it: Item) => { commit(withField(sc, [...fieldPairs(sc), [it, kitSize]])); setSelItem(sc.field.length) }
@@ -230,8 +233,8 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
   // tracks padded to every step (the scene keeps them short; ballAt needs an entry per step)
   const ballsP = balls.map((tr) => (tr.length ? padTo(tr, sc.steps) : tr))
   const commit = (next: BookScene) => { setHist((h) => [...h.slice(-40), sc]); setFut([]); setSc(next) }
-  const undo = () => { const h = hist[hist.length - 1]; if (!h) return; setHist(hist.slice(0, -1)); setFut([...fut, sc]); setSc(h); setS((x) => Math.min(x, h.steps - 1)) }
-  const redo = () => { const f = fut[fut.length - 1]; if (!f) return; setFut(fut.slice(0, -1)); setHist([...hist, sc]); setSc(f); setS((x) => Math.min(x, f.steps - 1)) }
+  const undo = () => { const h = hist[hist.length - 1]; if (!h) return; setHist(hist.slice(0, -1)); setFut([...fut, sc]); setSc(h); setS((x) => Math.min(x, h.steps - 1)); setPreview(false) }
+  const redo = () => { const f = fut[fut.length - 1]; if (!f) return; setFut(fut.slice(0, -1)); setHist([...hist, sc]); setSc(f); setS((x) => Math.min(x, f.steps - 1)); setPreview(false) }
 
   const toPt = (e: React.PointerEvent): Pt => {
     const m = ctm()
@@ -330,11 +333,13 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
       // dropped on a player: the player receives the ball
       const i = d.hit.i
       const p = hitAt(toPt(e), 'p')
+      const at = clampPt(toPt(e), view)
       if (p?.kind === 'p') setSc((cur) => setBall(cur, i, s, p.id))
+      else if (s > 0 && inGoal(sc, at)) setSc((cur) => setBall(cur, i, s, [at[0], at[1], 1])) // dropped in a goal: a shot
     }
   }
 
-  const addStep = () => { commit({ ...sc, steps: sc.steps + 1 }); setS(sc.steps) }
+  const addStep = () => { commit({ ...sc, steps: sc.steps + 1 }); setS(sc.steps); setTool('move') }
   const delStep = () => {
     if (sc.steps < 2) return
     const cut = <T,>(a: T[]) => (a.length > s ? [...a.slice(0, s), ...a.slice(s + 1)] : a)
@@ -353,6 +358,9 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
     }
     commit(withField(sc, f === 'free' ? rest : [[['pitch', f], 1], ...rest]))
     setSelItem(null)
+    const [x0, w] = viewOf({ field: f === 'free' ? [] : [['pitch', f]] })
+    const out = sc.players.filter((p) => { const x = posAt(sc, p, s)[0]; return x < x0 || x > x0 + w }).length
+    if (out) say(t('bOutside').replace('{n}', String(out)), 5000)
   }
   const fieldNow = (sc.field.find((it) => it[0] === 'pitch')?.[1] as PitchKind | undefined) ?? 'free'
   const fileName = () => (name.trim() || t('board')).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60)
@@ -376,11 +384,11 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
   }
   const save = () => {
     if (!name.trim()) { setPreview(false); setPop('menu'); setTimeout(() => document.getElementById('tb-name')?.focus(), 30); return }
-    onSave(sc, name.trim())
+    onSave(sc, name.trim(), fresh)
   }
   const newBoard = () => {
-    if ((sc.players.length || (sc.balls ?? []).length || sc.steps > 1) && !window.confirm(t('bNewAsk'))) return
-    commit(blankScene()); setS(0); setPreview(false); setPop(null); setSelItem(null)
+    if (!same(sc, blankScene()) && !window.confirm(t('bNewAsk'))) return
+    commit(blankScene()); setS(0); setPreview(false); setPop(null); setSelItem(null); setName(''); setFresh(true)
   }
   /** the drawing of the step on screen as a picture: shared on phones, downloaded elsewhere */
   const shareImage = async () => {
@@ -420,8 +428,10 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
     }
     const v = await import('./boardVideo')
     await v.saveFile(blob, file.name)
-    setFlash(t('bImgDone')); setTimeout(() => setFlash(''), 2200)
+    say(t('bImgDone'), 2200)
   }
+  // many steps on a narrow screen: the current one stays in sight
+  useEffect(() => { stageRef.current?.querySelector('.bd-steps [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [s, sc.steps, preview])
   /** the grass around the pitch carries on the pitch's own stripes */
   useLayoutEffect(() => {
     const st = stageRef.current
@@ -466,8 +476,8 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
       <span className="tbb-bigic" aria-hidden="true">{icon}</span><span>{label}</span>
     </button>
   )
-  const actBtn = (v: Tool, label: string, icon: React.ReactNode, keep = false) => (
-    <button type="button" className="tbb-act" aria-pressed={!preview && tool === v} onClick={() => (keep ? (setTool(v), setPreview(false)) : pick(v))} title={label}>
+  const actBtn = (v: Tool, label: string, icon: React.ReactNode) => (
+    <button type="button" className="tbb-act" aria-pressed={!preview && tool === v} onClick={() => pick(v)} title={label}>
       <span className="tbb-actic" aria-hidden="true">{icon}</span><span>{label}</span>
     </button>
   )
@@ -529,14 +539,14 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
     const own = rosterOf(side), gk = own.find((p) => p.pos === 'GK'), field = own.filter((p) => p !== gk)
     const keeper = { id: nextId({ ...base, players: [...kept, ...add] }, 'k'), t: 'k' as Team, p: [[mapX(10), 55] as Pt], ...(gk ? { n: gk.name } : {}) }
     add.push(keeper)
-    let n = 0
+    let n = 0 // shirts 2, 3, …: number 1 is the keeper's
     lines.forEach((cnt, k) => {
       const x = lines.length === 1 ? 50 : 20 + (k * (80 - 20)) / (lines.length - 1)
       const gap = cnt > 1 ? Math.min(24, 84 / (cnt - 1)) : 0
       for (let i = 0; i < cnt; i++) {
         n++
         const rp = field[n - 1]
-        add.push({ id: nextId({ ...base, players: [...kept, ...add] }, team), t: team, l: rp ? String(rp.num) : String(n), ...(rp ? { n: rp.name } : {}), p: [[Math.round(mapX(x) * 2) / 2, Math.round((55 + (i - (cnt - 1) / 2) * gap) * 2) / 2] as Pt] })
+        add.push({ id: nextId({ ...base, players: [...kept, ...add] }, team), t: team, l: String(rp ? rp.num : n + 1), ...(rp ? { n: rp.name } : {}), p: [[Math.round(mapX(x) * 2) / 2, Math.round((55 + (i - (cnt - 1) / 2) * gap) * 2) / 2] as Pt] })
       }
     })
     commit({ ...base, players: [...kept, ...add] })
@@ -618,8 +628,8 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
     <div className="bd-panel bd-p-tools" role="dialog" aria-label={t('bTools')} onPointerDown={(e) => e.stopPropagation()}>
       <div className="tb-pophead"><b>{t('bTools')}</b><button type="button" className="tb-x" onClick={() => setPop(null)} aria-label={t('cancel')}>✕</button></div>
       <div className="bd-row">
-        {actBtn('move', t('bMove'), <Ic n="move" />, true)}
-        {actBtn('del', t('del'), <Ic n="erase" />, true)}
+        {actBtn('move', t('bMove'), <Ic n="move" />)}
+        {actBtn('del', t('del'), <Ic n="erase" />)}
       </div>
       <span className="bd-cap">{t('bLines')}</span>
       <div className={'bd-lines' + (isLine ? ' on' : '')} role="group" aria-label={t('bLines')}>
@@ -835,7 +845,7 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
             {bigBtn(t('bNew'), <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5M12 11v6M9 14h6" /></svg>, newBoard, { cls: 'bd-opt' })}
             {bigBtn(t('save'), <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round"><path d="M4 4h13l3 3v13H4z" /><path d="M8 4v5h8V4M7 20v-6h10v6" /></svg>, save, { cls: 'bd-save' })}
             {bigBtn(t('bShare'), <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3M7 8l5-5 5 5" /><path d="M5 12v8h14v-8" /></svg>, shareImage)}
-            {sc.steps > 1 && bigBtn(t('vVideo'), <span className="bd-vid"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round"><rect x="3" y="6" width="13" height="12" rx="2" /><path d="M16 10.5l5-3v9l-5-3z" /></svg>{!hasPremium(access) && <Ic n="lock" />}</span>, startVideo, { title: t('vDownload') })}
+            {bigBtn(t('vVideo'), <span className="bd-vid"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round"><rect x="3" y="6" width="13" height="12" rx="2" /><path d="M16 10.5l5-3v9l-5-3z" /></svg>{!hasPremium(access) && <Ic n="lock" />}</span>, startVideo, { dis: sc.steps < 2, title: sc.steps < 2 ? t('bHintStart') : t('vDownload') })}
           </div>
         </div>
       </div>
