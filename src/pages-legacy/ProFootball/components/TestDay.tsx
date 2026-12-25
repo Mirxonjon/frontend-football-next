@@ -6,6 +6,8 @@ import { dShort } from './PlayerProfile'
 import { useT } from '../hooks'
 import { update, useData } from '../store'
 import { iso } from '../dates'
+import { useTeamLocked } from '../premium/access'
+import { PaywallModal } from '../premium/Locked'
 import { allTests, bandOf, diffText, evalId, evalsOf, fmt, groupAge, isDue, lastHeld, playerAge, testSeries, testsFor, type TestArea } from '../devtests'
 import type { Eval, OwnTest, Player, Text } from '../types'
 
@@ -84,6 +86,8 @@ export function TestDay({ players, group, onClose, onSaved }: { players: Player[
   }
   const submit = (e: React.FormEvent) => { e.preventDefault(); if (step < run.length - 1) go(step + 1); else save() }
 
+  const locked = useTeamLocked()
+  if (locked) return <PaywallModal why="team" onClose={onClose} />
   return (
     <Modal title={own ? L(own === 'new' ? W.own : W.ownEdit) : `${t('testDay')} · ${group}`} onClose={own ? closeOwn : close} sheet>
       {own && <OwnTestForm test={own === 'new' ? undefined : own} onDone={ownDone} onCancel={closeOwn} />}

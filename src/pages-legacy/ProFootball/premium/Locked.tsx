@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useT } from '../hooks'
 import { signInUrl, useSync } from '../sync'
 import { refreshContent, useContent } from '../content'
-import { academyMembers, getAccess, hasPremium, refreshAccess, setAcademyMembers, useAccess } from './access'
+import { academyMembers, getAccess, hasPremium, openTeamPaywall, refreshAccess, setAcademyMembers, teamLocked, useAccess } from './access'
 import { Modal } from '../components/Modal'
 
 /** Ask the app to open the account panel (Coach Hub sign in / sign up links). */
@@ -31,7 +31,8 @@ export function AccessChip({ locked }: { locked: boolean }) {
 }
 
 /** What the coach sees instead of closed content: what Premium gives and the way to the Coach Hub plans. */
-export function PaywallBody({ why }: { why: 'drill' | 'plan' | 'generic' }) {
+type Why = 'drill' | 'plan' | 'team' | 'generic'
+export function PaywallBody({ why }: { why: Why }) {
   const { t } = useT()
   const { email } = useSync()
   const { drills } = useContent()
@@ -47,11 +48,12 @@ export function PaywallBody({ why }: { why: 'drill' | 'plan' | 'generic' }) {
   return (
     <div className="paywall">
       <div className="pw-head"><Lock size={28} /><div><b>{t('pwTitle')}</b></div></div>
-      <p>{t(why === 'drill' ? 'pwDrill' : why === 'plan' ? 'pwPlan' : 'pwGeneric')}</p>
+      <p>{t(why === 'drill' ? 'pwDrill' : why === 'plan' ? 'pwPlan' : why === 'team' ? 'pwTeam' : 'pwGeneric')}</p>
       <h3 className="label">{t('pwGet')}</h3>
       <ul className="pw-list">
         <li>{t('pw1')} ({drills.length})</li>
         <li>{t('pw2')}</li>
+        <li>{t('pw6')}</li>
         <li>{t('pw3')}</li>
         <li>{t('pw5')}</li>
         <li>{t('pw4')}</li>
@@ -75,9 +77,19 @@ export function PaywallBody({ why }: { why: 'drill' | 'plan' | 'generic' }) {
   )
 }
 
-export function PaywallModal({ title, why, onClose }: { title?: string; why: 'drill' | 'plan' | 'generic'; onClose: () => void }) {
+export function PaywallModal({ title, why, onClose }: { title?: string; why: Why; onClose: () => void }) {
   const { t } = useT()
   return <Modal title={title ?? t('pwTitle')} onClose={onClose}><PaywallBody why={why} /><button className="btn ghost" onClick={onClose}>{t('close')}</button></Modal>
+}
+
+/** On top of the team page: the section is closed for changes, or how long the free days last. */
+export function TeamNote() {
+  const { t, months } = useT()
+  const a = useAccess()
+  const d = a.until ? new Date(a.until) : null
+  if (teamLocked(a)) return <div className="note note-act"><span><Lock size={14} /> {t('tmLocked')}</span><button className="btn small" onClick={openTeamPaywall}>{t('premiumMore')}</button></div>
+  if (!a.trial || !d) return null
+  return <div className="note note-act"><span>{t('tmTrial').replace('{d}', `${d.getDate()} ${months[d.getMonth()]}`)}</span><Link className="btn ghost small" href="/plans">{t('pwPlans')}</Link></div>
 }
 
 /** Premium state line for the account panel (and the academy owner's coach list). */

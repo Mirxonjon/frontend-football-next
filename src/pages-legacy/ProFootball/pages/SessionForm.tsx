@@ -23,7 +23,8 @@ export function SessionForm({ session, defaultDate, template, goal: goal0, group
     e.preventDefault()
     const g = newGroup.trim() || group
     const id = session?.id ?? uid()
-    update((d) => {
+    // the note stays open when the edit is not allowed (attendance of a moved session needs Premium)
+    const ok = update((d) => {
       const groups = d.groups.includes(g) ? d.groups : [...d.groups, g]
       const phases = template ? { warm: [...template.phases.warm], main: [...template.phases.main], cool: [...template.phases.cool] } : { warm: [], main: [], cool: [] }
       const base: Session = session ?? { id, date, time, group: g, goal, phases, att: {} }
@@ -33,6 +34,7 @@ export function SessionForm({ session, defaultDate, template, goal: goal0, group
       for (const k of ['tasks', 'place', 'equip'] as const) { const v = opt[k].trim(); if (v) next[k] = v; else delete next[k] }
       return { ...d, groups, sessions: session ? d.sessions.map((s) => (s.id === id ? next : s)) : [...d.sessions, next] }
     })
+    if (!ok) return
     setPrefs({ selected: id, tab: 'plan' })
     onClose()
   }

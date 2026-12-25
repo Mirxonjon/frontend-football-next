@@ -7,6 +7,8 @@ import { iso, parse, uid } from '../dates'
 import { attStats } from '../attendance'
 import { MARK_AREAS, MARK_LABEL, allTests, areaAvg, bandOf, evalId, evalsOf, fmt, itemsFor, lastMarked, playerAge, testSeries, testsFor, trend, type TestDef } from '../devtests'
 import { pdfName, sheetToPdf } from '../pdf'
+import { useTeamLocked } from '../premium/access'
+import { PaywallModal } from '../premium/Locked'
 import type { Eval, Player } from '../types'
 
 export function Stat({ big, label, sub }: { big: string; label: string; sub?: string }) {
@@ -87,6 +89,8 @@ export function EvalForm({ player: p, ev, onClose }: { player: Player; ev?: Eval
       <span className="td-in"><input type="number" inputMode="decimal" step={x.step} min={0} value={tests[x.id] ?? ''} onChange={(e) => setTests({ ...tests, [x.id]: e.target.value })} /><small>{L(x.unit)}</small></span>
     </label>
   )
+  const locked = useTeamLocked()
+  if (locked) return <PaywallModal why="team" onClose={onClose} />
   return (
     <Modal title={`${p.name} · ${ev ? t('edit') : t('newEval')}`} onClose={onClose} sheet>
       <form className="form ev-form" onSubmit={save}>

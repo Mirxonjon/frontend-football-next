@@ -4,6 +4,8 @@ import { StarPick } from './PlayerCard'
 import { useT } from '../hooks'
 import { update, useData } from '../store'
 import { iso } from '../dates'
+import { useTeamLocked } from '../premium/access'
+import { PaywallModal } from '../premium/Locked'
 import { MARK_AREAS, MARK_LABEL, areaAvg, evalId, hasItemMarks } from '../devtests'
 import type { Eval, Player, Text } from '../types'
 
@@ -40,6 +42,8 @@ export function GroupMarks({ players, group, onClose }: { players: Player[]; gro
     })
     onClose()
   }
+  const locked = useTeamLocked()
+  if (locked) return <PaywallModal why="team" onClose={onClose} />
   return (
     <Modal title={`${t('groupMarks')} · ${group}`} onClose={onClose} sheet>
       <form className="form" onSubmit={save}>

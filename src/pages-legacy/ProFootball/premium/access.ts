@@ -10,6 +10,8 @@
 import { useSyncExternalStore } from 'react'
 import FT_API from '@/api/api'
 import { tokens } from '@/api/tokens'
+import { setEditGuard } from '../store'
+import { touchesTeam } from './teamLock'
 
 export type FreeKind = 'drill' | 'plan' | 'season'
 
@@ -21,13 +23,15 @@ export interface Access {
   until: string | null
   /** the Coach Hub plan name, by language */
   plan: { uz: string; ru: string } | null
+  /** the running plan costs nothing (the trial) */
+  trial: boolean
   /** own subscription (may share it with an academy), not a seat in someone else's */
   owner: boolean
   /** the server answered at least once */
   checked: boolean
 }
 
-let access: Access = { signedIn: !!tokens.access, premium: false, until: null, plan: null, owner: false, checked: false }
+let access: Access = { signedIn: !!tokens.access, premium: false, until: null, plan: null, trial: false, owner: false, checked: false }
 const locks: Record<FreeKind, Set<string>> = { drill: new Set(), plan: new Set(), season: new Set() }
 
 const listeners = new Set<() => void>()
@@ -37,6 +41,15 @@ export const getAccess = () => access
 export const useAccess = () => useSyncExternalStore(subscribeAccess, getAccess, getAccess)
 
 export const hasPremium = (a: Access = access) => a.premium
+
+/**
+ * Team section: may the coach only look? Until the server has answered (no internet on the pitch) it stays
+ * open, so a paying coach is never locked out; the server refuses the edits of the others.
+ */
+export const teamLocked = (a: Access = access) => a.checked && !a.premium
+export const useTeamLocked = () => teamLocked(useAccess())
+/** Show what Premium gives (App.tsx listens). */
+export const openTeamPaywall = () => { window.dispatchEvent(new Event('pf-open-premium')) }
 
 /** Is this item closed for the coach? The coach's own drills never are. */
 export const isLocked = (kind: FreeKind, id: string, _a: Access = access) => locks[kind].has(id)
@@ -49,7 +62,7 @@ let running: Promise<boolean> | null = null
 export function refreshAccess(): Promise<boolean> {
   if (running) return running
   if (!tokens.access) {
-    access = { signedIn: false, premium: false, until: null, plan: null, owner: false, checked: true }
+    access = { signedIn: false, premium: false, until: null, plan: null, trial: false, owner: false, checked: true }
     emit()
     return Promise.resolve(true)
   }
@@ -61,6 +74,7 @@ export function refreshAccess(): Promise<boolean> {
         premium: !!st.data.data?.hasAccess,
         until: own?.endDate ?? null,
         plan: own?.subscriptionsPlan ? { uz: own.subscriptionsPlan.titleUz, ru: own.subscriptionsPlan.titleRu } : null,
+        trial: !!own && !(own.subscriptionsPlan?.basePrice > 0),
         owner: !!own,
         checked: true,
       }
@@ -73,6 +87,11 @@ export function refreshAccess(): Promise<boolean> {
 }
 
 export function initAccess() {
+  setEditGuard((prev, next) => {
+    if (!teamLocked() || !touchesTeam(prev, next)) return true
+    openTeamPaywall()
+    return false
+  })
   refreshAccess()
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshAccess() })
   window.addEventListener('online', () => refreshAccess())

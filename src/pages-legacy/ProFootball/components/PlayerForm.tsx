@@ -5,6 +5,8 @@ import { useT } from '../hooks'
 import { update, useData } from '../store'
 import { uid } from '../dates'
 import { allGroups } from '../groups'
+import { useTeamLocked } from '../premium/access'
+import { PaywallModal } from '../premium/Locked'
 import type { Player } from '../types'
 
 const POS = ['GK', 'DF', 'MF', 'FW'] as const
@@ -62,6 +64,8 @@ export function PlayerForm({ player, group, onClose }: { player?: Player; group:
     onClose()
   }
 
+  const locked = useTeamLocked()
+  if (locked) return <PaywallModal why="team" onClose={onClose} />
   return (
     <Modal title={player ? t('editProfile') : t('addPlayer')} onClose={onClose} sheet>
       <form className="form pf-form" onSubmit={submit}>

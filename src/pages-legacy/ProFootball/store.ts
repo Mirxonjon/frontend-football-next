@@ -26,12 +26,17 @@ export const getData = () => data
 /** Decides whether local edits are allowed now (sync.ts: only with a Coach Hub account). */
 let canWrite: () => boolean = () => true
 export const setWriteGuard = (fn: () => boolean) => { canWrite = fn }
+/** Decides whether this edit is allowed (premium/access.ts: the team section needs Premium). */
+let mayEdit: (prev: AppData, next: AppData) => boolean = () => true
+export const setEditGuard = (fn: (prev: AppData, next: AppData) => boolean) => { mayEdit = fn }
 
-/** Apply a local edit: stamps updatedAt, saves, and asks sync to push. Refused (no-op, returns false) when the guard says no. */
+/** Apply a local edit: stamps updatedAt, saves, and asks sync to push. Refused (no-op, returns false) when a guard says no. */
 export function update(fn: (d: AppData) => AppData): boolean {
   if (!canWrite()) return false
   const prev = data
-  data = { ...fn(data), updatedAt: Date.now() }
+  const next = { ...fn(data), updatedAt: Date.now() }
+  if (!mayEdit(prev, next)) return false
+  data = next
   kvSet(DATA_KEY, data)
   notify()
   onLocalChange?.(prev, data)

@@ -5,6 +5,8 @@ import { firstFormat, resize, shapesOf } from '../match'
 import { SizePick } from './MatchPitch'
 import { getData, setPrefs, update } from '../store'
 import { iso, uid } from '../dates'
+import { useTeamLocked } from '../premium/access'
+import { PaywallModal } from '../premium/Locked'
 import type { Match } from '../types'
 
 export function MatchForm({ match, group, onClose }: { match?: Match; group: string; onClose: () => void }) {
@@ -27,6 +29,8 @@ export function MatchForm({ match, group, onClose }: { match?: Match; group: str
     onClose()
   }
 
+  const locked = useTeamLocked()
+  if (locked) return <PaywallModal why="team" onClose={onClose} />
   return (
     <Modal title={t(match ? 'mtEdit' : 'mtNew')} onClose={onClose}>
       <form className="form" onSubmit={submit}>

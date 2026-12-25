@@ -10,7 +10,7 @@ import { useT } from '../hooks'
 import { dict, type Key } from '../i18n'
 import { feeRow, groupFee, money, ownFee, paysOf, withFee, type FeeRow, type FeeState, type Pay } from '../ledger'
 import { pdfName, sheetToPdf } from '../pdf'
-import { hasPremium, useAccess } from '../premium/access'
+import { hasPremium, useAccess, useTeamLocked } from '../premium/access'
 import { PaywallModal } from '../premium/Locked'
 import { update, useData } from '../store'
 import type { LedgerItem, PayHow, Player } from '../types'
@@ -88,6 +88,8 @@ const SumInput = ({ value, onChange, min = 0 }: { value: string; onChange: (v: s
 function FeeForm({ title, from, value, onSave, onClose }: { title: string; from: string; value?: number; onSave: (v: number) => void; onClose: () => void }) {
   const { t } = useT()
   const [v, setV] = useState(value === undefined ? '' : String(value))
+  const locked = useTeamLocked()
+  if (locked) return <PaywallModal why="team" onClose={onClose} />
   return (
     <Modal title={title} onClose={onClose}>
       <form className="form" onSubmit={(e) => { e.preventDefault(); onSave(Math.round(Number(v))); onClose() }}>

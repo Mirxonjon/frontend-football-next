@@ -1,3 +1,4 @@
+import { useTeamLocked } from '../premium/access'
 import { PremiumLine } from '../premium/Locked'
 import { Modal } from './Modal'
 import { useT } from '../hooks'
@@ -37,6 +38,7 @@ export function SyncBadge({ onClick }: { onClick: () => void }) {
 export function SyncPanel({ onClose }: { onClose: () => void }) {
   const { t, lang } = useT()
   const { status, email, pending, refused, lastSync } = useSync()
+  const locked = useTeamLocked()
   const [busy, setBusy] = useState(false)
   const [outErr, setOutErr] = useState(false)
   const time = lastSync ? new Date(lastSync).toLocaleTimeString(lang === 'ru' ? 'ru-RU' : 'uz-UZ', { hour: '2-digit', minute: '2-digit' }) : null
@@ -51,7 +53,7 @@ export function SyncPanel({ onClose }: { onClose: () => void }) {
           <PremiumLine />
           <p className={'sync-line s-' + status}><span className="sdot" />{t(STATUS_KEY[status])}{time && <span className="muted"> · {t('lastSync')}: {time}</span>}</p>
           {pending > 0 && <p className="note">{pending} {t('pendingN')}</p>}
-          {refused.length > 0 && <p className="note err" role="alert">{t('refusedN')} <b>{refused.slice(0, 5).join('; ')}{refused.length > 5 ? ` … (${refused.length})` : ''}</b>. {t('refusedHelp')}</p>}
+          {refused.length > 0 && <p className="note err" role="alert">{t('refusedN')} <b>{refused.slice(0, 5).join('; ')}{refused.length > 5 ? ` … (${refused.length})` : ''}</b>. {t(locked ? 'refusedPw' : 'refusedHelp')}</p>}
           <div className="row"><button className="btn ghost" disabled={status === 'syncing'} onClick={() => syncNow()}>{t('syncNow')}</button></div>
           <p className="muted small">{t('signOutNote')}</p>
           {outErr && <p className="note err" role="alert">{t('ePending')}</p>}

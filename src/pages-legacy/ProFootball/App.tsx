@@ -15,6 +15,7 @@ import { SyncBadge, SyncPanel, OfflineBar, StorageBar } from './components/SyncP
 import { CabinetHeader } from './components/CabinetHeader'
 import { SharedDrill } from './components/SharedDrill'
 import { Boundary, PageFailed } from './components/Boundary'
+import { PaywallModal } from './premium/Locked'
 import { TgWelcome } from './components/TgWelcome'
 import { syncUserLanguage } from '@/api/userLanguage'
 import { saveLang } from '@/store/slice/lang'
@@ -53,6 +54,8 @@ function CoachApp() {
   const { t } = useT()
   const [sync, setSync] = useState(false)
   useEffect(() => { const on = () => setSync(true); window.addEventListener('pf-open-account', on); return () => window.removeEventListener('pf-open-account', on) }, [])
+  const [pay, setPay] = useState(false)
+  useEffect(() => { const on = () => setPay(true); window.addEventListener('pf-open-premium', on); return () => window.removeEventListener('pf-open-premium', on) }, [])
   // /academy opens the account window (its Academy part lives there)
   useEffect(() => { if (takeIntent('account')) setSync(true) }, [])
   // the page title comes from each route's metadata (SEO), so only the language is set here
@@ -70,6 +73,7 @@ function CoachApp() {
       <SharedDrill />
       <TgWelcome />
       {/* after the drill card, so the sign-in window opened from it is on top */}
+      {pay && <PaywallModal why="team" onClose={() => setPay(false)} />}
       {sync && <SyncPanel onClose={() => setSync(false)} />}
     </>
   )

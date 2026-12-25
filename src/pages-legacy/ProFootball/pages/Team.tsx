@@ -17,6 +17,8 @@ import { DEV_W, StateTag, useNames } from '../components/DevSummary'
 import { devSummary } from '../progress'
 import { iso, parse, uid, addDays } from '../dates'
 import { allGroups } from '../groups'
+import { openTeamPaywall, teamLocked, useTeamLocked } from '../premium/access'
+import { PaywallModal, TeamNote } from '../premium/Locked'
 import { attStats, attStatus, clearStatus, setStatus, type AttStatus } from '../attendance'
 import { allTests, areaAvg, evalsOf, isDue, lastHeld, lastMarked, MARK_AREAS } from '../devtests'
 import { dict } from '../i18n'
@@ -41,7 +43,7 @@ export function Team() {
   const players = data.players.filter((p) => p.group === group).sort((a, b) => a.num - b.num || a.name.localeCompare(b.name))
   const cardPlayer = card ? data.players.find((p) => p.id === card) : undefined
 
-  const form = (adding || editing) && <PlayerForm key={editing?.id ?? 'new'} player={editing ?? undefined} group={group} onClose={() => { setAdding(false); setEditing(null) }} />
+  const form = (adding || editing) && <PlayerForm key={'form-' + (editing?.id ?? 'new')} player={editing ?? undefined} group={group} onClose={() => { setAdding(false); setEditing(null) }} />
   if (cardPlayer) return <><PlayerProfile key={cardPlayer.id} player={cardPlayer} onBack={() => setCard(null)} onEdit={() => setEditing(cardPlayer)} />{form}</>
   const match = view === 'games' && prefs.match ? data.matches?.find((m) => m.id === prefs.match) : undefined
   if (match) return <MatchView key={match.id} match={match} onBack={() => setPrefs({ match: null })} />
@@ -52,6 +54,7 @@ export function Team() {
         <div><h1>{t('team')}</h1><p className="sub">{t('teamSub2')}</p></div>
         <button className="btn" onClick={() => setAdding(true)}>+ {t('addPlayer')}</button>
       </div>
+      <TeamNote />
       <div className="grp-bar" role="group" aria-label={t('group')}>
         {own.map((g) => (
           <button key={g} aria-pressed={g === group} onClick={() => setPrefs({ teamGroup: g })}>
@@ -82,8 +85,9 @@ export function Team() {
   )
 }
 
-/** Add a session for today, to mark attendance without a plan; returns its id. */
-function addToday(group: string, goal: string) {
+/** Add a session for today, to mark attendance without a plan; returns its id, or null when that needs Premium. */
+function addToday(group: string, goal: string): string | null {
+  if (teamLocked()) { openTeamPaywall(); return null }
   const n = new Date()
   const s: Session = { id: uid(), date: iso(n), time: `${String(n.getHours()).padStart(2, '0')}:00`, group, goal, phases: { warm: [], main: [], cool: [] }, att: {} }
   update((d) => ({ ...d, sessions: [...d.sessions, s] }))
@@ -187,7 +191,7 @@ function AttLog({ group, players, open, openDay }: { group: string; players: Pla
         </div>
         <span className="chip">{list.length} {t('sessionsN')}</span>
       </div>
-      {list.length === 0 && <div className="note note-act"><span>{t('noMonthSessions')}</span>{today >= from && today <= to && <button className="btn small" onClick={() => openDay(addToday(group, t('trainingWord')))}><Ic n="check" />{t('quickAtt')}</button>}</div>}
+      {list.length === 0 && <div className="note note-act"><span>{t('noMonthSessions')}</span>{today >= from && today <= to && <button className="btn small" onClick={() => { const id = addToday(group, t('trainingWord')); if (id) openDay(id) }}><Ic n="check" />{t('quickAtt')}</button>}</div>}
       <div className="tw">
         <table className="att-log">
           <thead><tr><th className="sticky">{t('pname')}</th>{list.map((s) => <th key={s.id}><button className="log-day" onClick={() => openDay(s.id)} title={s.goal} aria-label={`${t('attendance')}: ${parse(s.date).getDate()} ${months[parse(s.date).getMonth()]} · ${s.time}`}>{parse(s.date).getDate()}</button></th>)}<th>%</th></tr></thead>
@@ -292,6 +296,8 @@ function GroupForm({ groups, onClose }: { groups: string[]; onClose: () => void 
     setPrefs({ teamGroup: g })
     onClose()
   }
+  const locked = useTeamLocked()
+  if (locked) return <PaywallModal why="team" onClose={onClose} />
   return (
     <Modal title={t('newGroup')} onClose={onClose}>
       <form className="form" onSubmit={submit}>
