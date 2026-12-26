@@ -131,7 +131,7 @@ export interface More { n: number; p: Record<string, Step[]>; b?: BallStep[][] }
 
 export function extend(sc: BookScene, m: More): BookScene {
   const n0 = sc.steps, n = n0 + m.n
-  const players = sc.players.map((p) => (m.p[p.id] ? { ...p, p: [...pad(p.p, n0), ...m.p[p.id]] } : p))
+  const players = sc.players.map((p) => (m.p[p.id] ? { ...p, p: [...steps({ ...sc, steps: n0 }, p), ...m.p[p.id]] } : p))
   const old = sc.balls ?? []
   // the continuation plays with its own ball(s): a book ball it does not mention stays where the book left it,
   // on the ground, instead of going off with its last owner (two balls at one player's feet read as nonsense)
@@ -156,7 +156,17 @@ export const end = (s: Step): Pt => (Array.isArray(s[0]) ? (s as Pt[])[(s as Pt[
 const via = (s: Step): Pt[] => (Array.isArray(s[0]) ? (s as Pt[]).slice(0, -1) : [])
 const dist = (a: Pt, b: Pt) => Math.hypot(b[0] - a[0], b[1] - a[1])
 
-export function steps(sc: BookScene, p: Player): Step[] { return pad(p.p, sc.steps) }
+const held = new WeakMap<Step[], Step[]>()
+/**
+ * A player's entry for every step. A player nobody moved stands where the last run ended: a run with
+ * waypoints is not played again, neither by the padding nor by a copy of it in the next entries
+ * (the board used to save such copies, so old drawings still hold them).
+ */
+export function steps(sc: BookScene, p: Player): Step[] {
+  let own = held.get(p.p)
+  if (!own) held.set(p.p, own = p.p.map((s, i) => (i > 0 && via(s).length && JSON.stringify(s) === JSON.stringify(p.p[i - 1]) ? end(s) : s)))
+  return own.length >= sc.steps || !own.length ? own : [...own, ...Array(sc.steps - own.length).fill(end(own[own.length - 1]))]
+}
 export function posAt(sc: BookScene, p: Player, k: number): Pt { return end(steps(sc, p)[Math.min(k, sc.steps - 1)]) }
 
 /** All ball tracks, including the "own ball" shorthand. */
@@ -270,6 +280,18 @@ export function marks(sc: BookScene, from = 0, to = sc.steps - 1): Mark[] {
       const a = ballAt(sc, t, k), b = ballAt(sc, t, k + 1)
       if (a && b && dist(a, b) > 4) out.push({ kind: isShot(t[k + 1]) ? 'shot' : isLob(t[k + 1]) ? 'lob' : 'pass', pts: [a, b] })
     }
+  }
+  return out
+}
+
+const shown = new WeakMap<BookScene, BookScene>()
+/** A coach's drawing without the steps at its end where nothing moves (added on the board and left empty). */
+export function played(sc: BookScene): BookScene {
+  let out = shown.get(sc)
+  if (!out) {
+    let n = sc.steps
+    while (n > 2 && !sc.notes?.[n - 2] && !marks(sc, n - 2, n - 1).length) n--
+    shown.set(sc, out = n === sc.steps ? sc : { ...sc, steps: n })
   }
   return out
 }

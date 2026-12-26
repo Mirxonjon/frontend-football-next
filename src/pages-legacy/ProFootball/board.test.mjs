@@ -19,3 +19,21 @@ test('the shot is told once, not again in the next step', () => {
   assert.match(stepLines(s, 0, 'uz').join(), /zarba beradi/)
   assert.doesNotMatch(stepLines(s, 1, 'uz').join(), /zarba/)
 })
+
+const { route, steps, marks, played } = await import('./book/scene.ts')
+const run = [[100, 96], [138, 90], [140, 93]]
+test('a player who ran a bent path stands still in the steps after it', () => {
+  // the short form, and the copies the board used to save
+  for (const p of [[[60, 95], run], [[60, 95], run, run, run]]) {
+    const s = { steps: 4, field: [], players: [{ id: 'b6', t: 'b', l: '6', p }], balls: [] }
+    assert.deepEqual(route(s, s.players[0], 0), [[60, 95], ...run])
+    assert.deepEqual(route(s, s.players[0], 1), [[140, 93], [140, 93]])
+    assert.equal(marks(s, 1, 3).length, 0)
+    assert.equal(stepLines(s, 2, 'uz').join(''), '')
+    assert.equal(played(s).steps, 2) // the empty steps at the end are not played
+    assert.equal(steps(s, s.players[0]).length, 4)
+  }
+  // a step in the middle where nothing moves stays
+  const mid = { steps: 4, field: [], players: [{ id: 'b6', t: 'b', p: [[60, 95], run, [140, 93], [150, 60]] }], balls: [] }
+  assert.equal(played(mid).steps, 4)
+})

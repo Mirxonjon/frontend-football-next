@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Ic } from './Icon'
-import { ballAt, inGoal, marks, posAt, steps, type BallStep, type BookScene, type ConeColor, type Item, type PitchBg, type PitchKind, type Pt, type Step, type Team } from '../book/scene'
+import { ballAt, inGoal, marks, played, posAt, steps, type BallStep, type BookScene, type ConeColor, type Item, type PitchBg, type PitchKind, type Pt, type Step, type Team } from '../book/scene'
 import { Frame, MarkPaths, SCALABLE, TEAM, WHITE_INK, ballDot, fieldItem, inkForWhite, item, playerDot, soccerBall, viewOf } from './BookPitch'
 import { BookPlayer } from './AnimatedPitch'
 import { useT } from '../hooks'
@@ -84,8 +84,15 @@ function setAt<T>(arr: T[], s: number, v: T, fill: T): T[] {
   return out
 }
 
+/** Put a player at a point in step s; in the steps after it the player stood still, so they follow. */
 const movePlayer = (sc: BookScene, id: string, s: number, at: Pt): BookScene => ({
-  ...sc, players: sc.players.map((p) => (p.id === id ? { ...p, p: setAt<Step>(p.p, s, at, at) } : p)),
+  ...sc, players: sc.players.map((p) => {
+    if (p.id !== id) return p
+    const a = steps(sc, p).slice(), old = posAt(sc, p, s)
+    a[s] = at
+    for (let j = s + 1; j < a.length && !Array.isArray(a[j][0]) && same(a[j], old); j++) a[j] = at
+    return { ...p, p: a }
+  }),
 })
 /** Douglas–Peucker: the few corners of a hand-drawn path. */
 function corners(pts: Pt[], tol: number): Pt[] {
@@ -375,7 +382,7 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
     setPop(null); setPreview(false)
     setVid({ f: 0, ac })
     try {
-      const r = await v.recordScene({ scene: sc, lang, title: name.trim(), labels: { ready: t('ready'), end: t('finalPos') }, signal: ac.signal, onProgress: (f) => setVid((x) => (x && 'f' in x ? { ...x, f } : x)) })
+      const r = await v.recordScene({ scene: played(sc), lang, title: name.trim(), labels: { ready: t('ready'), end: t('finalPos') }, signal: ac.signal, onProgress: (f) => setVid((x) => (x && 'f' in x ? { ...x, f } : x)) })
       v.saveFile(r.blob, fileName() + '.' + r.ext)
       setVid({ file: r.blob, ext: r.ext })
     } catch (e) {
@@ -682,7 +689,7 @@ export function Board({ initial, name: name0 = '', page, unsaved, onSave, onClos
     <div className="board bd2" role="dialog" aria-modal="true" aria-label={t('board')}>
       <div className="bd-stage" ref={stageRef} onPointerDown={() => pop && setPop(null)}>
         {preview ? (
-          <div className="bd-fit bd-playbox"><div className="tb-play"><BookPlayer key={JSON.stringify(sc).length + ':' + sc.steps} scene={sc} autoPlay fit rot={rot} /></div></div>
+          <div className="bd-fit bd-playbox"><div className="tb-play"><BookPlayer key={JSON.stringify(sc).length + ':' + sc.steps} scene={played(sc)} autoPlay fit rot={rot} /></div></div>
         ) : (
           <div className="bd-fit tb-fitbox">
           <Frame id={fid} view={view} rot={rot} bg={sc.bg} svg={{ ref: svgRef, onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, className: 'pitch tb-svg', style: { touchAction: 'none' }, 'aria-hidden': false, 'aria-label': t('board') }}>
