@@ -18,6 +18,8 @@ import GoogleAuthButton from "@/components/ui/GoogleAuthButton/GoogleAuthButton"
 import g from "@/components/ui/GoogleAuthButton/GoogleAuthButton.module.scss";
 import { nextPath, useNextQuery } from "@/lib/nextPath";
 import { SITE_URL } from "@/lib/siteJsonLd";
+import { authError } from "@/lib/authError";
+import { useAppSelector } from "@/store/config-store";
 
 type RegisterResponse = {
   status_code: number;
@@ -44,6 +46,7 @@ const RegisterPage = () => {
   const query = useNextQuery();
 
   const changaLang = useLocalizedText();
+  const lang = useAppSelector((state: any) => state.lang.lang);
   const [userData, setUserData] = useState({
     firstName: "",
     lastName: "",
@@ -75,16 +78,13 @@ const RegisterPage = () => {
       } else {
         messageApi.open({
           type: "error",
-          content: "Token kelmadi — backend javobini tekshiring",
+          content: authError(null, lang),
         });
       }
     } catch (err: any) {
       messageApi.open({
         type: "error",
-        content:
-          err?.response?.data?.message ||
-          err?.message ||
-          "Registration failed",
+        content: authError(err, lang),
       });
     }
   }
@@ -105,9 +105,9 @@ const RegisterPage = () => {
     email: "Emailingizni kiriting",
     email_ru: "Введите электронную почту",
     email_en: "Enter your email",
-    password: "Parolni kiriting",
-    password_ru: "Введите пароль",
-    password_en: "Enter your password",
+    password: "Kamida 8 ta belgi",
+    password_ru: "Не менее 8 символов",
+    password_en: "At least 8 characters",
     lastname: "Familiyangizni kiriting",
     lastname_ru: "Введите свою фамилию",
     lastname_en: "Enter your last name",
@@ -190,6 +190,7 @@ const RegisterPage = () => {
           <Input.Password
             required
             minLength={8}
+            maxLength={128}
             value={userData.password}
             onChange={(e) =>
               setUserData({ ...userData, password: e.target.value })

@@ -14,6 +14,7 @@ import { isLive, openMatch } from '../components/MatchView'
 import { byDate, scoreOf } from '../match'
 import { Board } from '../components/Board'
 import { useSync } from '../sync'
+import { PremiumNote } from '../premium/Locked'
 import { saveNewBoard, takeDraft, type Draft } from '../boardDraft'
 
 const DAYS_UZ = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba']
@@ -118,6 +119,7 @@ export function Home() {
         <div><p className="hm-date">{fullDate}</p><h1>{me.name ? t('helloName').replace('{n}', firstName(me.name)) : t('hello')}</h1></div>
         <button className="hm-me" onClick={() => setPrefs({ tab: 'me' })} aria-label={t('meTitle')} title={t('meTitle')}><CoachAvatar p={me} size={48} /></button>
       </div>
+      <PremiumNote />
       <div className="hm-grid">
         <div className="hm-col">
           {card}

@@ -1037,6 +1037,8 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
 .pf-photo { display: flex; gap: 14px; align-items: center }
 .pf-photo-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
 .pf-photo-btns small { flex-basis: 100% }
+.pf-more > summary { cursor: pointer; padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--pitch) }
+.pf-more .pf-h:first-child { border-top: 0; padding-top: 0 }
 .pf-h { margin: 6px 0 -4px; font-size: 14px; color: var(--pitch); border-top: 1px solid var(--line); padding-top: 10px }
 .pc-med { margin: 0; background: color-mix(in srgb, var(--danger) 12%, transparent); border-left: 3px solid var(--danger); border-radius: 8px; padding: 8px 10px; font-size: 14px }
 .pc-dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 16px }

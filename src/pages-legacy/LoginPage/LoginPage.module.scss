@@ -37,6 +37,21 @@
     line-height: 24px; /* 150% */
   }
 }
+.forgot {
+  margin-top: -8px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #444;
+  summary {
+    color: #007bff;
+    cursor: pointer;
+    padding: 6px 0;
+  }
+  p {
+    margin: 4px 0 8px;
+  }
+}
 .register {
   color: #000;
   font-size: 16px;

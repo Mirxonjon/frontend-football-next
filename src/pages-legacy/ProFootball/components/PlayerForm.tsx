@@ -5,6 +5,7 @@ import { useT } from '../hooks'
 import { update, useData } from '../store'
 import { uid } from '../dates'
 import { allGroups } from '../groups'
+import { freeNum } from '../playerList'
 import { useTeamLocked } from '../premium/access'
 import { PaywallModal } from '../premium/Locked'
 import type { Player } from '../types'
@@ -16,12 +17,13 @@ export function PlayerForm({ player, group, onClose }: { player?: Player; group:
   const { t } = useT()
   const data = useData()
   const year = new Date().getFullYear()
-  const [f, setF] = useState<Player>(() => player ?? { id: uid(), name: '', num: 10, pos: 'MF', group })
+  const [f, setF] = useState<Player>(() => player ?? { id: uid(), name: '', num: freeNum(data.players.filter((p) => p.group === group).map((p) => p.num)), pos: 'MF', group })
   const [birth, setBirth] = useState(player?.birth ?? '')
   const [born, setBorn] = useState(player?.born && !player.birth ? String(player.born) : '')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const file = useRef<HTMLInputElement>(null)
+  const more = useRef<HTMLDetailsElement>(null)
   const set = <K extends keyof Player>(k: K, v: Player[K]) => setF((x) => ({ ...x, [k]: v }))
   const txt = (k: 'phone' | 'parentName' | 'parentPhone' | 'school' | 'medical' | 'emergency' | 'note' | 'joined') => ({
     value: (f[k] as string | undefined) ?? '',
@@ -69,42 +71,48 @@ export function PlayerForm({ player, group, onClose }: { player?: Player; group:
   return (
     <Modal title={player ? t('editProfile') : t('addPlayer')} onClose={onClose} sheet>
       <form className="form pf-form" onSubmit={submit}>
-        <div className="full pf-photo">
-          <Avatar p={f} size={88} />
-          <div className="pf-photo-btns">
-            <button type="button" className="btn ghost small" disabled={busy} onClick={() => file.current?.click()}>{busy ? '⏳' : f.photo ? t('photoChange') : t('photoAdd')}</button>
-            {f.photo && <button type="button" className="btn ghost small danger" onClick={() => set('photo', undefined)}>{t('photoRemove')}</button>}
-            <small className="muted">{t('photoHint')}</small>
-            {err && <small className="note err">{err}</small>}
-          </div>
-          <input ref={file} type="file" accept="image/*" hidden onChange={pick} />
-        </div>
-
-        <h3 className="full pf-h">{t('secPersonal')}</h3>
         <label className="full">{t('fullName')}<input id="fp-name" value={f.name} onChange={(e) => set('name', e.target.value)} required autoFocus={!player} /></label>
-        <label>{t('birthDate')}<input id="fp-birth" type="date" value={birth} max={`${year - 3}-12-31`} onChange={(e) => setBirth(e.target.value)} /></label>
-        {!birth && <label>{t('bornYear')}<input id="fp-born" type="number" inputMode="numeric" min={year - 60} max={year - 3} placeholder={String(year - 10)} value={born} onChange={(e) => setBorn(e.target.value)} /></label>}
-        <label>{t('sex')}<select id="fp-sex" value={f.sex ?? ''} onChange={(e) => set('sex', (e.target.value || undefined) as Player['sex'])}><option value="">—</option><option value="m">{t('sexM')}</option><option value="f">{t('sexF')}</option></select></label>
-        <label>{t('school')}<input {...txt('school')} placeholder={t('schoolPh')} /></label>
-        <label>{t('playerPhone')}<input type="tel" {...txt('phone')} /></label>
-
-        <h3 className="full pf-h">{t('secFootball')}</h3>
-        <label>{t('group')}<select id="fp-group" value={f.group} onChange={(e) => set('group', e.target.value)}>{allGroups(data.groups).map((g) => <option key={g}>{g}</option>)}</select></label>
         <label>{t('num')}<input id="fp-num" type="number" min={1} max={99} value={f.num} onChange={(e) => set('num', Number(e.target.value))} /></label>
+        <label>{t('group')}<select id="fp-group" value={f.group} onChange={(e) => set('group', e.target.value)}>{allGroups(data.groups).map((g) => <option key={g}>{g}</option>)}</select></label>
         <label>{t('pos')}<select id="fp-pos" value={f.pos} onChange={(e) => set('pos', e.target.value as Player['pos'])}>{POS.map((p) => <option key={p} value={p}>{t(('pos_' + p) as 'pos_GK')}</option>)}</select></label>
-        <label>{t('pos2')}<select value={f.pos2 ?? ''} onChange={(e) => set('pos2', (e.target.value || undefined) as Player['pos2'])}><option value="">—</option>{POS.map((p) => <option key={p} value={p}>{t(('pos_' + p) as 'pos_GK')}</option>)}</select></label>
-        <label>{t('foot')}<select id="fp-foot" value={f.foot ?? ''} onChange={(e) => set('foot', (e.target.value || undefined) as Player['foot'])}><option value="">—</option><option value="R">{t('footR')}</option><option value="L">{t('footL')}</option><option value="B">{t('footB')}</option></select></label>
-        <label>{t('joined')}<input type="date" {...txt('joined')} /></label>
 
-        <h3 className="full pf-h">{t('secContacts')}</h3>
-        {f.parent && !f.parentName && !f.parentPhone && <p className="full muted small-note">{t('parentContact')}: {f.parent}</p>}
-        <label>{t('parentName')}<input {...txt('parentName')} placeholder={t('parentNamePh')} /></label>
-        <label>{t('parentPhone')}<input type="tel" {...txt('parentPhone')} placeholder="+998 90 123 45 67" /></label>
-        <label className="full">{t('emergency')}<input {...txt('emergency')} placeholder={t('emergencyPh')} /></label>
+        {/* a wrong value inside a closed part would stop saving without a word: open it */}
+        <details ref={more} className="full pf-more" open={!!player} onInvalidCapture={() => { if (more.current) more.current.open = true }}>
+          <summary>{t('pfMore')}</summary>
+          <div className="form">
+          <div className="full pf-photo">
+            <Avatar p={f} size={88} />
+            <div className="pf-photo-btns">
+              <button type="button" className="btn ghost small" disabled={busy} onClick={() => file.current?.click()}>{busy ? '⏳' : f.photo ? t('photoChange') : t('photoAdd')}</button>
+              {f.photo && <button type="button" className="btn ghost small danger" onClick={() => set('photo', undefined)}>{t('photoRemove')}</button>}
+              <small className="muted">{t('photoHint')}</small>
+              {err && <small className="note err">{err}</small>}
+            </div>
+            <input ref={file} type="file" accept="image/*" hidden onChange={pick} />
+          </div>
+          <h3 className="full pf-h">{t('secPersonal')}</h3>
+          <label>{t('birthDate')}<input id="fp-birth" type="date" value={birth} max={`${year - 3}-12-31`} onChange={(e) => setBirth(e.target.value)} /></label>
+          {!birth && <label>{t('bornYear')}<input id="fp-born" type="number" inputMode="numeric" min={year - 60} max={year - 3} placeholder={String(year - 10)} value={born} onChange={(e) => setBorn(e.target.value)} /></label>}
+          <label>{t('sex')}<select id="fp-sex" value={f.sex ?? ''} onChange={(e) => set('sex', (e.target.value || undefined) as Player['sex'])}><option value="">—</option><option value="m">{t('sexM')}</option><option value="f">{t('sexF')}</option></select></label>
+          <label>{t('school')}<input {...txt('school')} placeholder={t('schoolPh')} /></label>
+          <label>{t('playerPhone')}<input type="tel" {...txt('phone')} /></label>
 
-        <h3 className="full pf-h">{t('secHealth')}</h3>
-        <label className="full">{t('medical')}<textarea rows={2} {...txt('medical')} placeholder={t('medicalPh')} /></label>
-        <label className="full">{t('aboutPlayer')}<textarea rows={2} {...txt('note')} placeholder={t('aboutPh')} /></label>
+          <h3 className="full pf-h">{t('secFootball')}</h3>
+          <label>{t('pos2')}<select value={f.pos2 ?? ''} onChange={(e) => set('pos2', (e.target.value || undefined) as Player['pos2'])}><option value="">—</option>{POS.map((p) => <option key={p} value={p}>{t(('pos_' + p) as 'pos_GK')}</option>)}</select></label>
+          <label>{t('foot')}<select id="fp-foot" value={f.foot ?? ''} onChange={(e) => set('foot', (e.target.value || undefined) as Player['foot'])}><option value="">—</option><option value="R">{t('footR')}</option><option value="L">{t('footL')}</option><option value="B">{t('footB')}</option></select></label>
+          <label>{t('joined')}<input type="date" {...txt('joined')} /></label>
+
+          <h3 className="full pf-h">{t('secContacts')}</h3>
+          {f.parent && !f.parentName && !f.parentPhone && <p className="full muted small-note">{t('parentContact')}: {f.parent}</p>}
+          <label>{t('parentName')}<input {...txt('parentName')} placeholder={t('parentNamePh')} /></label>
+          <label>{t('parentPhone')}<input type="tel" {...txt('parentPhone')} placeholder="+998 90 123 45 67" /></label>
+          <label className="full">{t('emergency')}<input {...txt('emergency')} placeholder={t('emergencyPh')} /></label>
+
+          <h3 className="full pf-h">{t('secHealth')}</h3>
+          <label className="full">{t('medical')}<textarea rows={2} {...txt('medical')} placeholder={t('medicalPh')} /></label>
+          <label className="full">{t('aboutPlayer')}<textarea rows={2} {...txt('note')} placeholder={t('aboutPh')} /></label>
+          </div>
+        </details>
 
         <div className="row full">
           {player && <ConfirmButton label={t('del')} confirmLabel={t('yes')} onConfirm={remove} />}

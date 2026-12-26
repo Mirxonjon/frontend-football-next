@@ -143,9 +143,9 @@ const COACH_TOOLS: { to: string; icon: ReactNode; title: Localized; desc: Locali
     icon: <PlayCircleFilled />,
     title: ["Mashqlar kutubxonasi", "Библиотека упражнений", "Drill library"],
     desc: [
-      "300 dan ortiq mashq: chizma va animatsiya bilan, yosh toifalari boʻyicha.",
-      "Более 300 упражнений со схемой и анимацией, по возрастным группам.",
-      "300+ drills with diagrams and animation, sorted by age group.",
+      "430 dan ortiq mashq: chizma va animatsiya bilan, yosh toifalari boʻyicha.",
+      "Более 430 упражнений со схемой и анимацией, по возрастным группам.",
+      "430+ drills with diagrams and animation, sorted by age group.",
     ],
   },
   {
@@ -357,9 +357,9 @@ const HomePageV2 = () => {
 
             <p className={s.heroSubtitle}>
               {t(
-                "Mashq qidirib vaqt ketkazmang: 300 dan ortiq tayyor mashqdan tanlang, mashgʻulot rejasini tuzing va maydonga tayyor chiqing.",
-                "Не тратьте время на поиск упражнений: выберите из более чем 300 готовых, составьте план тренировки и выходите на поле подготовленными.",
-                "Stop losing time looking for drills: pick from 300+ ready ones, build your session plan and walk onto the pitch prepared."
+                "Mashq qidirib vaqt ketkazmang: 430 dan ortiq tayyor mashqdan tanlang, mashgʻulot rejasini tuzing va maydonga tayyor chiqing.",
+                "Не тратьте время на поиск упражнений: выберите из более чем 430 готовых, составьте план тренировки и выходите на поле подготовленными.",
+                "Stop losing time looking for drills: pick from 430+ ready ones, build your session plan and walk onto the pitch prepared."
               )}
             </p>
 
@@ -442,7 +442,7 @@ const HomePageV2 = () => {
             <PlayCircleFilled />
             <div>
               <strong>
-                <CountUp value={300} />
+                <CountUp value={430} />
               </strong>
               <span>{t("mashqlar", "упражнений", "drills")}</span>
             </div>
@@ -451,7 +451,7 @@ const HomePageV2 = () => {
             <GiftOutlined />
             <div>
               <strong>
-                <CountUp value={50} suffix="" />
+                <CountUp value={30} suffix="" />
               </strong>
               <span>{t("bepul mashq", "бесплатных упражнений", "free drills")}</span>
             </div>

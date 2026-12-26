@@ -25,13 +25,15 @@ export interface Access {
   plan: { uz: string; ru: string } | null
   /** the running plan costs nothing (the trial) */
   trial: boolean
+  /** the free days were taken before (they are given once) */
+  trialUsed: boolean
   /** own subscription (may share it with an academy), not a seat in someone else's */
   owner: boolean
   /** the server answered at least once */
   checked: boolean
 }
 
-let access: Access = { signedIn: !!tokens.access, premium: false, until: null, plan: null, trial: false, owner: false, checked: false }
+let access: Access = { signedIn: !!tokens.access, premium: false, until: null, plan: null, trial: false, trialUsed: false, owner: false, checked: false }
 const locks: Record<FreeKind, Set<string>> = { drill: new Set(), plan: new Set(), season: new Set() }
 
 const listeners = new Set<() => void>()
@@ -62,7 +64,7 @@ let running: Promise<boolean> | null = null
 export function refreshAccess(): Promise<boolean> {
   if (running) return running
   if (!tokens.access) {
-    access = { signedIn: false, premium: false, until: null, plan: null, trial: false, owner: false, checked: true }
+    access = { signedIn: false, premium: false, until: null, plan: null, trial: false, trialUsed: false, owner: false, checked: true }
     emit()
     return Promise.resolve(true)
   }
@@ -75,6 +77,7 @@ export function refreshAccess(): Promise<boolean> {
         until: own?.endDate ?? null,
         plan: own?.subscriptionsPlan ? { uz: own.subscriptionsPlan.titleUz, ru: own.subscriptionsPlan.titleRu } : null,
         trial: !!own && !(own.subscriptionsPlan?.basePrice > 0),
+        trialUsed: [...(subs.data.data?.active ?? []), ...(subs.data.data?.history ?? [])].some((s) => s.subscriptionsPlan && !(s.subscriptionsPlan.basePrice > 0)),
         owner: !!own,
         checked: true,
       }
@@ -97,6 +100,21 @@ export function initAccess() {
   window.addEventListener('online', () => refreshAccess())
   // premium that ends while the app is open
   setInterval(() => { if (access.until && Date.parse(access.until) < Date.now()) refreshAccess() }, 10 * 60_000)
+}
+
+/** Start the free days with one tap. 'none': there is nothing free to give, the tariffs page explains the rest. */
+export async function startTrial(): Promise<'ok' | 'none' | 'error'> {
+  try {
+    const r = await FT_API.get('plans')
+    const free = (r.data.data as { id: number; basePrice: number; isActive: boolean }[]).find((p) => p.isActive && !(p.basePrice > 0))
+    if (!free) return 'none'
+    await FT_API.post('subscriptions/me', { planId: free.id })
+  } catch (e: any) {
+    // started a moment ago on another device, or used before: the fresh state below decides what is shown
+    if (![400, 409].includes(e?.response?.status)) return 'error'
+  }
+  await refreshAccess()
+  return 'ok'
 }
 
 /** Academy owner: the coaches the subscription covers (Coach Hub /me/academy/members). */

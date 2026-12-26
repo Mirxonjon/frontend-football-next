@@ -8,6 +8,7 @@ import { langFromUserModel } from "@/api/userLanguage";
 import { langActions } from "@/store/slice/lang";
 import { useDispatch, useSelector } from "react-redux";
 import { nextPath } from "@/lib/nextPath";
+import { authError } from "@/lib/authError";
 import s from "./GoogleAuthButton.module.scss";
 
 type GoogleAuthResponse = {
@@ -109,6 +110,8 @@ const GoogleAuthButton = ({ text = "continue_with", width = 320 }: Props) => {
   const dispatch = useDispatch<any>();
   const [messageApi, contextHolder] = message.useMessage();
   const lang = useSelector((state: any) => state.lang.lang);
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const [tg, setTg] = useState(false);
   useEffect(() => setTg(inTelegram()), []);
 
@@ -153,16 +156,13 @@ const GoogleAuthButton = ({ text = "continue_with", width = 320 }: Props) => {
               } else {
                 messageApi.open({
                   type: "error",
-                  content: "Google auth: token kelmadi",
+                  content: authError({ response: {} }, langRef.current, true),
                 });
               }
             } catch (err: any) {
               messageApi.open({
                 type: "error",
-                content:
-                  err?.response?.data?.message ||
-                  err?.message ||
-                  "Google auth failed",
+                content: authError(err, langRef.current, true),
               });
             }
           },

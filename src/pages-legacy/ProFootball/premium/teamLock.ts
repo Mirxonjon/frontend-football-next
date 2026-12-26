@@ -24,3 +24,13 @@ export function touchesTeam(prev: AppData, next: AppData): boolean {
   }
   return [...after.values()].some((s) => marks(s) !== NONE)
 }
+
+/** What to say about the free days: offer them, warn in the last 3 days (0 = ends today), or say they are over. */
+export function trialNews(a: { signedIn: boolean; checked: boolean; premium: boolean; trial: boolean; trialUsed: boolean; until: string | null }, now = new Date()): 'offer' | 'over' | number | null {
+  if (!a.signedIn || !a.checked) return null
+  if (!a.premium) return a.trialUsed ? 'over' : 'offer'
+  if (!a.trial || !a.until) return null
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  const left = Math.round((day(new Date(a.until)) - day(now)) / 864e5)
+  return left <= 3 ? Math.max(left, 0) : null
+}

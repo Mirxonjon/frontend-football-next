@@ -5,6 +5,7 @@ import { Modal } from '../components/Modal'
 import { EmptyState, Ic } from '../components/Icon'
 import { PlayerProfile, dShort } from '../components/PlayerProfile'
 import { PlayerForm } from '../components/PlayerForm'
+import { PlayerList } from '../components/PlayerList'
 import { MatchView } from '../components/MatchView'
 import { Matches } from './Matches'
 import { Fees } from './Fees'
@@ -18,7 +19,7 @@ import { devSummary } from '../progress'
 import { iso, parse, uid, addDays } from '../dates'
 import { allGroups } from '../groups'
 import { openTeamPaywall, teamLocked, useTeamLocked } from '../premium/access'
-import { PaywallModal, TeamNote } from '../premium/Locked'
+import { PaywallModal, PremiumNote } from '../premium/Locked'
 import { attStats, attStatus, clearStatus, setStatus, type AttStatus } from '../attendance'
 import { allTests, areaAvg, evalsOf, isDue, lastHeld, lastMarked, MARK_AREAS } from '../devtests'
 import { dict } from '../i18n'
@@ -36,6 +37,7 @@ export function Team() {
   const group = prefs.teamGroup && own.includes(prefs.teamGroup) ? prefs.teamGroup : own[0] ?? 'U12'
   const view: View = prefs.teamView ?? 'att'
   const [adding, setAdding] = useState(false)
+  const [listing, setListing] = useState(false)
   const [editing, setEditing] = useState<Player | null>(null)
   const [card, setCard] = useState<string | null>(null)
   const [newGroup, setNewGroup] = useState(false)
@@ -52,9 +54,12 @@ export function Team() {
     <>
       <div className="head">
         <div><h1>{t('team')}</h1><p className="sub">{t('teamSub2')}</p></div>
-        <button className="btn" onClick={() => setAdding(true)}>+ {t('addPlayer')}</button>
+        <div className="head-btns">
+          <button className="btn ghost" onClick={() => setListing(true)}>{t('plTitle')}</button>
+          <button className="btn" onClick={() => setAdding(true)}>+ {t('addPlayer')}</button>
+        </div>
       </div>
-      <TeamNote />
+      <PremiumNote team />
       <div className="grp-bar" role="group" aria-label={t('group')}>
         {own.map((g) => (
           <button key={g} aria-pressed={g === group} onClick={() => setPrefs({ teamGroup: g })}>
@@ -71,7 +76,8 @@ export function Team() {
       {players.length === 0 ? (
         <div className="panel">
           <EmptyState icon="user" title={t('esPlayersT')} text={t('esPlayers')}>
-            <button className="btn" onClick={() => setAdding(true)}>+ {t('addPlayer')}</button>
+            <button className="btn" onClick={() => setListing(true)}>{t('plTitle')}</button>
+            <button className="btn ghost" onClick={() => setAdding(true)}>+ {t('addPlayer')}</button>
           </EmptyState>
         </div>
       ) : view === 'att' ? <Attendance group={group} players={players} open={setCard} day={day} />
@@ -81,6 +87,7 @@ export function Team() {
         : <Development group={group} players={players} open={setCard} />}
       {newGroup && <GroupForm groups={own} onClose={() => setNewGroup(false)} />}
       {form}
+      {listing && <PlayerList group={group} onClose={(g) => { setListing(false); if (g) setPrefs({ teamGroup: g }) }} />}
     </>
   )
 }

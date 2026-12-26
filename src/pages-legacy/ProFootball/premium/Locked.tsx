@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { useT } from '../hooks'
 import { signInUrl, useSync } from '../sync'
 import { refreshContent, useContent } from '../content'
-import { academyMembers, getAccess, hasPremium, openTeamPaywall, refreshAccess, setAcademyMembers, teamLocked, useAccess } from './access'
+import { academyMembers, getAccess, hasPremium, openTeamPaywall, refreshAccess, setAcademyMembers, startTrial, teamLocked, useAccess } from './access'
+import { trialNews } from './teamLock'
 import { Modal } from '../components/Modal'
 
 /** Ask the app to open the account panel (Coach Hub sign in / sign up links). */
@@ -82,13 +83,35 @@ export function PaywallModal({ title, why, onClose }: { title?: string; why: Why
   return <Modal title={title ?? t('pwTitle')} onClose={onClose}><PaywallBody why={why} /><button className="btn ghost" onClick={onClose}>{t('close')}</button></Modal>
 }
 
-/** On top of the team page: the section is closed for changes, or how long the free days last. */
-export function TeamNote() {
+/** On the Today and team pages: the free days on offer, how long they last, or that they are over. */
+export function PremiumNote({ team }: { team?: boolean }) {
   const { t, months } = useT()
   const a = useAccess()
+  const [state, setState] = useState<'' | 'busy' | 'err' | 'on'>('')
+  const news = trialNews(a)
   const d = a.until ? new Date(a.until) : null
-  if (teamLocked(a)) return <div className="note note-act"><span><Lock size={14} /> {t('tmLocked')}</span><button className="btn small" onClick={openTeamPaywall}>{t('premiumMore')}</button></div>
-  if (!a.trial || !d) return null
+  const plans = <Link className="btn small" href="/plans">{t('pwPlans')}</Link>
+  const start = async () => {
+    setState('busy')
+    const r = await startTrial()
+    if (r === 'none') { window.location.href = '/plans'; return }
+    if (r === 'error') { setState('err'); return }
+    setState(hasPremium(getAccess()) ? 'on' : '')
+    refreshContent()
+  }
+  if (state === 'on' && a.premium) return <div className="note ok" role="status">{t('trOn').replace('{d}', d ? `${d.getDate()} ${months[d.getMonth()]}` : '')}</div>
+  if (news === 'offer') {
+    return (
+      <div className="note note-act">
+        <span><b>{t('trOffer')}</b> {t('trOfferText')}{state === 'err' && <><br />{t('prErr')}</>}</span>
+        <button className="btn small" disabled={state === 'busy'} onClick={start}>{state === 'busy' ? '…' : t('trStart')}</button>
+      </div>
+    )
+  }
+  if (typeof news === 'number') return <div className="note note-act"><span><b>{news === 0 ? t('trToday') : news === 1 ? t('trTomorrow') : t('trLeft').replace('{n}', String(news))}</b> {t('trKeep')}</span>{plans}</div>
+  if (team && teamLocked(a)) return <div className="note note-act"><span><Lock size={14} /> {t('tmLocked')}</span><button className="btn small" onClick={openTeamPaywall}>{t('premiumMore')}</button></div>
+  if (news === 'over') return <div className="note note-act"><span><b>{t('trOver')}</b> {t('trOverText')}</span>{plans}</div>
+  if (!team || !a.trial || !d) return null
   return <div className="note note-act"><span>{t('tmTrial').replace('{d}', `${d.getDate()} ${months[d.getMonth()]}`)}</span><Link className="btn ghost small" href="/plans">{t('pwPlans')}</Link></div>
 }
 
