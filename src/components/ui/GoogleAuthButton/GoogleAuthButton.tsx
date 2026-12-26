@@ -7,7 +7,7 @@ import { tokens } from "@/api/tokens";
 import { langFromUserModel } from "@/api/userLanguage";
 import { langActions } from "@/store/slice/lang";
 import { useDispatch, useSelector } from "react-redux";
-import { nextPath } from "@/lib/nextPath";
+import { nextPath, welcomePath } from "@/lib/nextPath";
 import { authError } from "@/lib/authError";
 import s from "./GoogleAuthButton.module.scss";
 
@@ -17,6 +17,8 @@ type GoogleAuthResponse = {
     accessToken: string;
     refreshToken: string;
     expiresIn: number;
+    /** the account was made by this very sign-in */
+    isNew?: boolean;
     user: {
       id: number;
       phone: string | null;
@@ -61,12 +63,12 @@ declare global {
 
 const GSI_SRC = "https://accounts.google.com/gsi/client";
 
-function loadGsiScript(): Promise<void> {
+function loadGsiScript(hl: string): Promise<void> {
   if (typeof window === "undefined") return Promise.reject();
   if (window.google?.accounts?.id) return Promise.resolve();
 
   const existing = document.querySelector<HTMLScriptElement>(
-    `script[src="${GSI_SRC}"]`
+    `script[src^="${GSI_SRC}"]`
   );
   if (existing) {
     return new Promise((resolve, reject) => {
@@ -77,7 +79,7 @@ function loadGsiScript(): Promise<void> {
 
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = GSI_SRC;
+    script.src = `${GSI_SRC}?hl=${hl}`; // without it the button speaks the language of the browser
     script.async = true;
     script.defer = true;
     script.onload = () => resolve();
@@ -125,8 +127,9 @@ const GoogleAuthButton = ({ text = "continue_with", width = 320 }: Props) => {
     }
 
     let cancelled = false;
+    const hl = lang === "ru" || lang === "en" ? lang : "uz";
 
-    loadGsiScript()
+    loadGsiScript(hl)
       .then(() => {
         if (cancelled || !buttonRef.current || !window.google) return;
 
@@ -152,7 +155,7 @@ const GoogleAuthButton = ({ text = "continue_with", width = 320 }: Props) => {
                   );
                   if (serverLang) dispatch(langActions.setLang(serverLang));
                 }
-                window.location.href = nextPath();
+                window.location.href = res.data.data.isNew ? welcomePath(res.data.data.user?.id) : nextPath();
               } else {
                 messageApi.open({
                   type: "error",
@@ -169,6 +172,7 @@ const GoogleAuthButton = ({ text = "continue_with", width = 320 }: Props) => {
           ux_mode: "popup",
         });
 
+        buttonRef.current.replaceChildren();
         window.google.accounts.id.renderButton(buttonRef.current, {
           type: "standard",
           theme: "outline",
@@ -177,6 +181,7 @@ const GoogleAuthButton = ({ text = "continue_with", width = 320 }: Props) => {
           shape: "pill",
           logo_alignment: "center",
           width,
+          locale: hl,
         });
       })
       .catch(() => {
@@ -186,7 +191,7 @@ const GoogleAuthButton = ({ text = "continue_with", width = 320 }: Props) => {
     return () => {
       cancelled = true;
     };
-  }, [text, width, messageApi]);
+  }, [text, width, messageApi, lang]);
 
   return (
     <>

@@ -49,7 +49,7 @@ export function DrillForm({ drill, onClose, onSaved }: { drill?: Drill; onClose:
         </div>
         <label className="full">{t('desc')}<textarea id="fd-desc" rows={3} value={f.desc} onChange={set('desc')} /></label>
         <label>{t('cat')}<select id="fd-cat" value={f.cat} onChange={set('cat')}>{CATEGORIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
-        <label>{t('min')}<input id="fd-min" type="number" min={1} value={f.min} onChange={set('min')} /></label>
+        <label>{t('durMin')}<input id="fd-min" type="number" min={1} value={f.min} onChange={set('min')} /></label>
         <label>{t('age')}<input id="fd-age" value={f.age} onChange={set('age')} /></label>
         <label>{t('equip')}<input id="fd-eq" value={f.equip} onChange={set('equip')} /></label>
         <label className="full">{t('points')}<textarea id="fd-points" rows={3} value={f.points} onChange={set('points')} placeholder={t('pointsPh')} /></label>

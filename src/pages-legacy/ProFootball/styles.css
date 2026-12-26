@@ -666,6 +666,7 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
 
 /* ---------- run mode: step list readable on the dark background ---------- */
 .run .steps { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .16); color: #fff }
+.run .views .seg { background: rgba(255, 255, 255, .14) }
 .run .steps-cont span, .run .linekey { color: rgba(255, 255, 255, .72) }
 
 /* ---------- drill-card mat follows the theme (white in light, dark in dark) ---------- */
@@ -722,7 +723,8 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
   .filters.open { display: flex }
   .ages button { min-width: 0; padding: 7px 28px 7px 12px }
   .ages button .yrs { display: none }
-  .libtabs { align-self: stretch }
+  /* five tabs do not fit in one row of a phone: the rest go to a second row, not off the screen */
+  .libtabs { align-self: stretch; flex-wrap: wrap }
   .libtabs button { flex: 1; padding: 7px 8px; font-size: 13px }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
   .card { border-radius: 12px }
@@ -2046,3 +2048,15 @@ svg.pitch-white [stroke="#fff"], svg.pitch-white [stroke="white"] { stroke: #3A4
 .bl-plan .pp-chips { justify-content: flex-start }
 .fe-row small .chip { margin-left: 6px }
 a.btn { text-decoration: none }
+
+/* first steps of a coach who has just signed up */
+.fs { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-md); padding: 16px }
+.fs-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px }
+.fs-h h2 { font-size: 20px; margin: 0 }
+.fs-h p { margin: 2px 0 0; color: var(--muted) }
+.fs ol { list-style: none; margin: 12px 0 0; padding: 0 }
+.fs li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--line) }
+.fs-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--pitch-soft); color: var(--pitch); font-weight: 700; font-size: 14px }
+.fs-t { font-weight: 600 }
+.fs .done .fs-n { background: var(--pitch); color: #fff }
+.fs .done .fs-t { color: var(--muted); font-weight: 500 }

@@ -83,14 +83,9 @@ export function PaywallModal({ title, why, onClose }: { title?: string; why: Why
   return <Modal title={title ?? t('pwTitle')} onClose={onClose}><PaywallBody why={why} /><button className="btn ghost" onClick={onClose}>{t('close')}</button></Modal>
 }
 
-/** On the Today and team pages: the free days on offer, how long they last, or that they are over. */
-export function PremiumNote({ team }: { team?: boolean }) {
-  const { t, months } = useT()
-  const a = useAccess()
+/** Starts the free days from a button. */
+export function useStartTrial() {
   const [state, setState] = useState<'' | 'busy' | 'err' | 'on'>('')
-  const news = trialNews(a)
-  const d = a.until ? new Date(a.until) : null
-  const plans = <Link className="btn small" href="/plans">{t('pwPlans')}</Link>
   const start = async () => {
     setState('busy')
     const r = await startTrial()
@@ -99,6 +94,17 @@ export function PremiumNote({ team }: { team?: boolean }) {
     setState(hasPremium(getAccess()) ? 'on' : '')
     refreshContent()
   }
+  return { state, start }
+}
+
+/** On the Today and team pages: the free days on offer, how long they last, or that they are over. */
+export function PremiumNote({ team }: { team?: boolean }) {
+  const { t, months } = useT()
+  const a = useAccess()
+  const { state, start } = useStartTrial()
+  const news = trialNews(a)
+  const d = a.until ? new Date(a.until) : null
+  const plans = <Link className="btn small" href="/plans">{t('pwPlans')}</Link>
   if (state === 'on' && a.premium) return <div className="note ok" role="status">{t('trOn').replace('{d}', d ? `${d.getDate()} ${months[d.getMonth()]}` : '')}</div>
   if (news === 'offer') {
     return (
@@ -109,6 +115,7 @@ export function PremiumNote({ team }: { team?: boolean }) {
     )
   }
   if (typeof news === 'number') return <div className="note note-act"><span><b>{news === 0 ? t('trToday') : news === 1 ? t('trTomorrow') : t('trLeft').replace('{n}', String(news))}</b> {t('trKeep')}</span>{plans}</div>
+  if (team && a.checked && !a.signedIn) return <div className="note note-act"><span><b>{t('tmGuest')}</b> {t('tmGuestText')}</span><a className="btn small" href={signInUrl().replace('/login', '/register')}>{t('tmGuestBtn')}</a></div>
   if (team && teamLocked(a)) return <div className="note note-act"><span><Lock size={14} /> {t('tmLocked')}</span><button className="btn small" onClick={openTeamPaywall}>{t('premiumMore')}</button></div>
   if (news === 'over') return <div className="note note-act"><span><b>{t('trOver')}</b> {t('trOverText')}</span>{plans}</div>
   if (!team || !a.trial || !d) return null

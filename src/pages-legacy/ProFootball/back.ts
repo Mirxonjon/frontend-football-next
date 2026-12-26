@@ -42,7 +42,10 @@ export function useBackClose(onClose: () => void | boolean, own = false) {
     listen()
     const layer: Layer = { id: ++seq, close: () => ref.current() }
     stack.push(layer)
-    history.pushState({ ...(history.state ?? {}), pfLayer: layer.id }, '')
+    // a window opened in place of one that has just closed takes over its entry, or Back would do nothing once
+    const old = history.state?.pfLayer
+    const put = old && !stack.some((l) => l.id === old) ? 'replaceState' : 'pushState'
+    history[put]({ ...(history.state ?? {}), pfLayer: layer.id }, '')
     return () => {
       const i = stack.indexOf(layer)
       if (i >= 0) {

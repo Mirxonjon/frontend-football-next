@@ -48,3 +48,6 @@ export function clearStatus(s: Session, pid: string): Session {
   const attWhy = { ...(s.attWhy ?? {}) }; delete attWhy[pid]
   return { ...s, att, attWhy, attDel: [...new Set([...(s.attDel ?? []), pid])] }
 }
+
+/** A session made only to mark attendance: no drills and the standard name. It is not a plan to run. */
+export const attOnly = (s: Session, names: string[]) => !s.phases.warm.length && !s.phases.main.length && !s.phases.cool.length && names.includes(s.goal)

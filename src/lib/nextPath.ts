@@ -1,4 +1,8 @@
 import { useEffect, useState } from "react";
+
+/** Holds the id of a coach who has just signed up, until the first steps are done or closed. */
+export const WELCOME_KEY = "pf-welcome";
+
 /**
  * Where to go after login/register: `?next=` when it is a path on this site, else "/".
  * Only same-site paths are accepted ("/x", not "//evil.com" or "https://…") — no open redirect.
@@ -15,6 +19,17 @@ export function nextPath(): string {
   } catch {
     return "/";
   }
+}
+
+/** After the first sign-up: the page the coach came from, else the coach's workspace, which then shows where to start. */
+export function welcomePath(userId?: number): string {
+  try {
+    if (userId) localStorage.setItem(WELCOME_KEY, String(userId));
+  } catch {
+    /* storage unavailable: the workspace opens without the steps */
+  }
+  const n = nextPath();
+  return n === "/" ? "/murabbiy" : n;
 }
 
 /** The login page that brings the coach back to the page they are on now. */

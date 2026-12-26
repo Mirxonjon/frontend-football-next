@@ -12,6 +12,8 @@ import { BANDS, fitsBand, type Band } from '../ages'
 import { playersText } from '../build'
 import { ConfirmButton } from '../components/Modal'
 import { DrillForm } from '../components/DrillForm'
+import { drillRank } from '../search'
+import { tr } from '../i18n'
 import { CATEGORIES, type Category, type Drill } from '../types'
 
 export function Drills() {
@@ -37,8 +39,9 @@ export function Drills() {
   const favs = useData().favorites ?? []
   const bandLabel = (b: Band) => (b.id === 'pro' ? t('proBand') : b.label)
   const bandYears = (b: Band) => (b.to >= 99 ? `${b.from}+` : `${b.from}–${b.to}`)
-  const base = drills.filter((d) => (cat === 'all' || d.cat === cat) && (view !== 'fav' || favs.includes(d.id)) && (view !== 'mine' || !!d.custom) && (!onlyBooks || !!d.source) &&
-    (q === '' || (d.name.uz + ' ' + d.name.ru).toLowerCase().includes(q.toLowerCase())))
+  const ranks = new Map(drills.map((d) => [d, drillRank(q, d, { uz: tr('uz', d.cat), ru: tr('ru', d.cat) })]))
+  const base = drills.filter((d) => (cat === 'all' || d.cat === cat) && (view !== 'fav' || favs.includes(d.id)) && (view !== 'mine' || !!d.custom) && (!onlyBooks || !!d.source) && ranks.get(d) !== null)
+    .sort((a, b) => ranks.get(a)! - ranks.get(b)!) // found by the name first
   const band = BANDS.find((b) => b.id === age)
   // the professional band shows the drills made only for adults first
   const shown = band ? base.filter((d) => fitsBand(d.age, band)).sort((a, b) => band.id === 'pro' ? Number(a.age !== 'Pro') - Number(b.age !== 'Pro') : 0) : base

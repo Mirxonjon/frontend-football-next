@@ -19,17 +19,16 @@ const isBlank = (d: AppData) => !d.players.length && !d.sessions.length && !d.cu
 import { parse, weekdayIndex } from '../dates'
 import { CATEGORIES, PHASES, type Category, type Drill, type Phase, type Template } from '../types'
 import { tr } from '../i18n'
+import { both, drillRank, rank } from '../search'
+import { groupForPlan, playedGroups } from '../groups'
 import { BANDS, ageRange, ageText, fitsBand } from '../ages'
 import { useContent } from '../content'
 import { DrillsEmpty } from '../components/DrillsEmpty'
 
-/** lower case, one kind of apostrophe, no quotes: "O‘yin" and «oyna» are found by o'yin / oyna */
-const norm = (x: string) => x.toLowerCase().replace(/[‘’ʻʼ`´]/g, "'").replace(/[«»"“”„]/g, '').replace(/ё/g, 'е').replace(/\s+/g, ' ').trim()
-
 export function Plan() {
   const { t, L, days, months } = useT()
   const data = useData()
-  const { selected } = usePrefs()
+  const { selected, teamGroup } = usePrefs()
   const drills = useDrills()
   const { plans: TEMPLATES, planAges } = useContent()
   const TEMPLATE_AGES = planAges.filter((a) => TEMPLATES.some((x) => x.ages === a))
@@ -40,9 +39,13 @@ export function Plan() {
   const [running, setRunning] = useState(false)
   const [tplOpen, setTplOpen] = useState(() => takeIntent('templates'))
   const [tq, setTq] = useState('')
-  const [tage, setTage] = useState('')
+  // the list opens on the age of the team, once the coach has one
+  const myGroups = playedGroups(data, teamGroup)
+  const myAges = () => (myGroups.length ? TEMPLATE_AGES.find((a) => groupForPlan(a, myGroups, true)) ?? '' : '')
+  const [tage, setTage] = useState(myAges)
+  const [prevTpl, setPrevTpl] = useState('') // back from a plan: the list stays at that plan
   const [building, setBuilding] = useState(() => takeIntent('builder'))
-  const openTpl = () => { setTq(''); setTage(''); setTplOpen(true) }
+  const openTpl = () => { setTq(''); setTage(myAges()); setPrevTpl(''); setTplOpen(true) }
   const [tpl, setTpl] = useState<Template | null>(null)
   const access = useAccess()
   const paid = !hasPremium(access)
@@ -58,12 +61,12 @@ export function Plan() {
   const pBand = BANDS.find((b) => b.id === pband)
   // on a phone the chip rows scroll sideways: bring the chosen age band into view
   useEffect(() => {
-    if (picking) document.querySelectorAll('.modal-tb .filters button[aria-pressed="true"]').forEach((e) => e.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
-  }, [picking])
-  const pWords = norm(pq).split(' ').filter(Boolean)
-  const picked = [...drills].filter((d) => (pcat === 'all' || d.cat === pcat) && (!pBand || fitsBand(d.age, pBand)) &&
-    pWords.every((w) => norm(`${d.name.uz} ${d.name.ru} ${tr('uz', d.cat)} ${tr('ru', d.cat)}`).includes(w)))
-    .sort((a, b) => Number(dLocked(a)) - Number(dLocked(b)))
+    if (tplOpen && prevTpl) document.getElementById('tpl-' + prevTpl)?.scrollIntoView({ block: 'center' })
+    if (picking || tplOpen) document.querySelectorAll('.modal-tb .filters button[aria-pressed="true"]').forEach((e) => e.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
+  }, [picking, tplOpen, prevTpl])
+  const pRank = new Map(drills.map((d) => [d, drillRank(pq, d, { uz: tr('uz', d.cat), ru: tr('ru', d.cat) })]))
+  const picked = [...drills].filter((d) => (pcat === 'all' || d.cat === pcat) && (!pBand || fitsBand(d.age, pBand)) && pRank.get(d) !== null)
+    .sort((a, b) => Number(dLocked(a)) - Number(dLocked(b)) || pRank.get(a)! - pRank.get(b)!)
 
   const sorted = [...data.sessions].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
   const s = sorted.find((x) => x.id === selected) ?? sorted[0]
@@ -80,13 +83,8 @@ export function Plan() {
     </div>
   )
   // ready plans: search in the title, the focus and the drill names (uz + ru), plus age chips
-  const tWords = norm(tq).split(' ').filter(Boolean)
-  const found = TEMPLATES.filter((x) => {
-    if (tage && x.ages !== tage) return false
-    const names = PHASES.flatMap((p) => x.phases[p]).map((id) => byId.get(id)?.name)
-    const text = norm([x.title, x.focus, ...names].map((n) => (n ? `${n.uz} ${n.ru}` : '')).join(' '))
-    return tWords.every((w) => text.includes(w))
-  })
+  const tRank = new Map(tplOpen ? TEMPLATES.map((x) => [x, tq ? rank(tq, both(x.title, x.focus), both(...PHASES.flatMap((p) => x.phases[p]).map((id) => byId.get(id)?.name)), x.ages) : 0]) : [])
+  const found = TEMPLATES.filter((x) => (!tage || x.ages === tage) && typeof tRank.get(x) === 'number')
   const tplMins = (x: Template) => PHASES.reduce((a, p) => a + x.phases[p].reduce((b, id) => b + (byId.get(id)?.min ?? 0), 0), 0)
   const modals = (
     <>
@@ -106,8 +104,8 @@ export function Plan() {
           {TEMPLATE_AGES.filter((a) => found.some((x) => x.ages === a)).map((age) => (
             <div key={age} className="list">
               <h3 className="label">{age === 'Pro' ? t('proAges') : `${age} ${t('ages')}`}</h3>
-              {found.filter((x) => x.ages === age).sort((a, b) => Number(isLocked('plan', a.id, access)) - Number(isLocked('plan', b.id, access))).map((x) => (
-                <button key={x.id} className="pick tpl" onClick={() => { if (isLocked('plan', x.id, access)) { setPw({ title: L(x.title), why: 'plan' }); return } setTpl(x); setTplOpen(false) }}>
+              {found.filter((x) => x.ages === age).sort((a, b) => Number(isLocked('plan', a.id, access)) - Number(isLocked('plan', b.id, access)) || tRank.get(a)! - tRank.get(b)!).map((x) => (
+                <button key={x.id} id={'tpl-' + x.id} className="pick tpl" onClick={() => { if (isLocked('plan', x.id, access)) { setPw({ title: L(x.title), why: 'plan' }); return } setTpl(x); setTplOpen(false); setPrevTpl(x.id) }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <b>{L(x.title)}</b>
                     <div className="m">{L(x.focus)}</div>
@@ -123,7 +121,7 @@ export function Plan() {
         </Modal>
       )}
       {building && <PlanBuilder onClose={() => setBuilding(false)} />}
-      {tpl && <SessionForm template={tpl} onClose={() => setTpl(null)} />}
+      {tpl && <SessionForm template={tpl} onClose={() => setTpl(null)} onBack={() => { setTpl(null); setTplOpen(true) }} />}
     </>
   )
 

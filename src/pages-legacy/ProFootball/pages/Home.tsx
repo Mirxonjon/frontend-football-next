@@ -5,8 +5,10 @@ import { addDays, iso, monday, parse, weekdayIndex } from '../dates'
 import { RunSession } from '../components/RunSession'
 import { SessionForm } from './SessionForm'
 import { useContent } from '../content'
-import { PHASES } from '../types'
-import { dict } from '../i18n'
+import { PHASES, type Session } from '../types'
+import { dict, tr } from '../i18n'
+import { attOnly } from '../attendance'
+import { FirstSteps, useFirstSteps } from '../components/FirstSteps'
 import { firstName, useProfile } from '../profile'
 import { CoachAvatar } from '../components/ProfileForm'
 import { Ic } from '../components/Icon'
@@ -42,6 +44,7 @@ export function Home() {
   const { t, L, days, months, lang } = useT()
   const data = useData()
   const me = useProfile()
+  const steps = useFirstSteps()
   const drills = useDrills()
   const byId = new Map(drills.map((d) => [d.id, d]))
   const { email } = useSync()
@@ -55,7 +58,9 @@ export function Home() {
   const now = new Date()
   const today = iso(now)
   const sorted = [...data.sessions].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
-  const next = sorted.find((s) => s.date >= today)
+  // attendance marked without a plan must not hide the plan of the day
+  const isPlan = (s: Session) => !attOnly(s, [tr('uz', 'trainingWord'), tr('ru', 'trainingWord')])
+  const next = sorted.find((s) => s.date >= today && isPlan(s))
   const start = monday(now)
   const matches = [...(data.matches ?? [])].sort(byDate)
   // the match being played, else the nearest one within a week
@@ -119,7 +124,7 @@ export function Home() {
         <div><p className="hm-date">{fullDate}</p><h1>{me.name ? t('helloName').replace('{n}', firstName(me.name)) : t('hello')}</h1></div>
         <button className="hm-me" onClick={() => setPrefs({ tab: 'me' })} aria-label={t('meTitle')} title={t('meTitle')}><CoachAvatar p={me} size={48} /></button>
       </div>
-      <PremiumNote />
+      {steps ? <FirstSteps {...steps} /> : <PremiumNote />}
       <div className="hm-grid">
         <div className="hm-col">
           {card}
@@ -141,7 +146,7 @@ export function Home() {
           <div className="hm-sec"><h2>{t('thisWeek')}</h2><button className="link" onClick={() => setPrefs({ tab: 'cal' })}>{t('cal')} ›</button></div>
           <div className="hm-week">
             {week.map((dIso, i) => {
-              const list = sorted.filter((s) => s.date === dIso)
+              const list = sorted.filter((s) => s.date === dIso).sort((a, b) => Number(isPlan(b)) - Number(isPlan(a)))
               const g = matches.filter((m) => m.date === dIso)
               const d = parse(dIso)
               return (

@@ -16,7 +16,7 @@ import { useLocalizedText } from "../../hook/useLocalizedText";
 import { Helmet } from "@/lib/helmet-compat";
 import GoogleAuthButton from "@/components/ui/GoogleAuthButton/GoogleAuthButton";
 import g from "@/components/ui/GoogleAuthButton/GoogleAuthButton.module.scss";
-import { nextPath, useNextQuery } from "@/lib/nextPath";
+import { useNextQuery, welcomePath } from "@/lib/nextPath";
 import { SITE_URL } from "@/lib/siteJsonLd";
 import { authError } from "@/lib/authError";
 import { useAppSelector } from "@/store/config-store";
@@ -74,7 +74,7 @@ const RegisterPage = () => {
           );
           if (serverLang) dispatch(langActions.setLang(serverLang));
         }
-        window.location.href = nextPath();
+        window.location.href = welcomePath((res.data.data.user as any)?.id);
       } else {
         messageApi.open({
           type: "error",

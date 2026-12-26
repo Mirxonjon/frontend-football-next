@@ -1,18 +1,22 @@
 import { useState } from 'react'
 import { Modal } from '../components/Modal'
 import { useT } from '../hooks'
-import { update, useData, setPrefs } from '../store'
+import { update, useData, usePrefs, setPrefs } from '../store'
 import { iso, uid } from '../dates'
 import type { Session, Template } from '../types'
-import { allGroups, groupForAges } from '../groups'
+import { allGroups, groupForPlan, playedGroups } from '../groups'
+import { PlanPreview } from '../components/PlanPreview'
 
-export function SessionForm({ session, defaultDate, template, goal: goal0, group: group0, notes: notes0, onClose }: { session?: Session; defaultDate?: string; template?: Template; goal?: string; group?: string; notes?: string; onClose: () => void }) {
+export function SessionForm({ session, defaultDate, template, goal: goal0, group: group0, notes: notes0, onClose, onBack }: { session?: Session; defaultDate?: string; template?: Template; goal?: string; group?: string; notes?: string; onClose: () => void; /** from the look at a ready plan back to the list */ onBack?: () => void }) {
   const { t, L } = useT()
   const data = useData()
+  const { teamGroup } = usePrefs()
+  // a ready plan shows its drills first, the date and the group come after
+  const [look, setLook] = useState(!!template && template.id !== 'built')
   const [goal, setGoal] = useState(session?.goal ?? goal0 ?? (template ? L(template.title) : ''))
   const [date, setDate] = useState(session?.date ?? defaultDate ?? iso(new Date()))
   const [time, setTime] = useState(session?.time ?? '16:00')
-  const [group, setGroup] = useState(session?.group ?? group0 ?? groupForAges(template?.ages) ?? data.groups[0] ?? 'U12')
+  const [group, setGroup] = useState(session?.group ?? group0 ?? groupForPlan(template?.ages, playedGroups(data, teamGroup)) ?? data.groups[0] ?? 'U12')
   const [newGroup, setNewGroup] = useState('')
   const [notes, setNotes] = useState(session?.notes ?? notes0 ?? '')
   const [tasks, setTasks] = useState(session?.tasks ?? '')
@@ -39,6 +43,7 @@ export function SessionForm({ session, defaultDate, template, goal: goal0, group
     onClose()
   }
 
+  if (look && template) return <PlanPreview plan={template} onAdd={() => setLook(false)} onClose={onClose} onBack={onBack} />
   return (
     <Modal title={session ? t('edit') : template ? `${t(template.id === 'built' ? 'blTitle' : 'fromTemplate')}: ${L(template.title)}` : t('newS')} onClose={onClose}>
       <form className="form" onSubmit={submit}>
