@@ -1486,26 +1486,28 @@ th { font-size: 12.5px }
   .bd-bar .tbb-act, .bd-bar .tbb-big { min-width: 44px; padding: 3px 4px }
 }
 
-/* phone held upright: cards and tiles above and below the pitch */
+/* phone held upright: cards and tiles in narrow columns beside the pitch, steps above it */
 @media (orientation: portrait) and (max-width: 760px) {
-  .bd-stage { --pt: 100px; --pb: 112px; --px: 6px }
+  .bd-stage { --pt: 50px; --pb: 8px; --px: 58px }
   .bd-stage .bd-hint { display: none }
-  .bd-team { top: 8px; width: auto; flex-direction: row; align-items: stretch; gap: 0; flex-wrap: wrap; max-width: calc(50% - 12px) }
-  .bd-team-R { flex-direction: row-reverse }
-  .bd-fold { width: 30px; height: auto; border-radius: 12px 0 0 12px }
-  .bd-team-R .bd-fold { border-radius: 0 12px 12px 0 }
-  .bd-badge { width: 60px; height: 62px; border-radius: 0; box-shadow: none }
-  .bd-badge svg { width: 40px; height: 46px }
-  .bd-form { width: 54px; justify-content: center; border-radius: 0 12px 12px 0 }
-  .bd-team-R .bd-form { border-radius: 12px 0 0 12px }
-  .bd-toks { flex-basis: 100%; grid-template-columns: repeat(4, 1fr); max-height: none }
+  .bd-team { top: 6px; width: 50px }
+  .bd-team-L { left: 4px } .bd-team-R { right: 4px }
+  .bd-fold { width: 44px; height: 30px; border-radius: 10px 10px 0 0 }
+  .bd-badge { width: 50px; height: 48px; border-radius: 10px }
+  .bd-badge svg { width: 32px; height: 37px }
+  .bd-form { width: 50px; border-radius: 0 0 10px 10px; font-size: 10px !important }
+  .bd-toks { position: absolute; top: 100%; width: calc(50vw - 8px); margin-top: 6px; grid-template-columns: repeat(4, 1fr); max-height: none; background: rgba(20, 26, 23, .92) }
+  .bd-team-L .bd-toks { left: 0 } .bd-team-R .bd-toks { right: 0 }
   .bd-toks > .tb-tok:first-child { grid-column: auto; justify-self: auto }
-  .bd-toks .tb-tok { width: 100%; height: 30px }
-  .bd-tile { bottom: 8px; width: 74px; height: 70px; font-size: 11.5px; gap: 3px }
-  .bd-tile-menu { left: 8px } .bd-tile-tools { right: 8px }
-  .bd-steps { top: auto; bottom: 20px; max-width: calc(100% - 180px) }
-  .bd-p-menu, .bd-p-tools { left: 8px; right: 8px; width: auto; bottom: 86px; max-height: calc(100% - 100px) }
-  .bd-p-teamL, .bd-p-teamR { left: 8px; right: 8px; width: auto; top: 80px; max-height: calc(100% - 92px) }
+  .bd-toks .tb-tok { width: 100%; height: 32px }
+  .bd-tile { bottom: 8px; width: 50px; height: 56px; border-width: 2px; border-radius: 12px; font-size: 9.5px; gap: 2px }
+  .bd-tile-menu { left: 4px } .bd-tile-tools { right: 4px }
+  .bd-tile svg { width: 24px; height: 24px }
+  .bd-tileic svg:not(.ic) { width: 32px; height: 14px }
+  .bd-steps { top: 6px; max-width: calc(100% - 112px); padding: 3px; gap: 3px }
+  .bd-steps button { min-width: 32px; padding: 0 8px; font-size: 12px }
+  .bd-p-menu, .bd-p-tools { left: 8px; right: 8px; width: auto; bottom: 72px; max-height: calc(100% - 80px) }
+  .bd-p-teamL, .bd-p-teamR { left: 8px; right: 8px; width: auto; top: 50px; max-height: calc(100% - 58px) }
   .bd-bar { flex-wrap: wrap; justify-content: center; row-gap: 2px; overflow-x: visible; padding: 4px 4px }
   .bd-bar .tbb-group { border-right: 0; padding-right: 0; margin-right: 0 }
   .bd-bar .bd-opt { display: none }
@@ -1520,7 +1522,7 @@ th { font-size: 12.5px }
 .bd-panel .tb-qkit .tb-kitbtn { width: 100% }
 .bd-fit.bd-playbox { top: 8px; bottom: 8px; left: var(--px); right: var(--px) }
 .bd-playbox .tb-play { background: transparent; padding: 0 }
-@media (orientation: portrait) and (max-width: 760px) { .bd-fit.bd-playbox { top: 80px; bottom: 90px } }
+@media (orientation: portrait) and (max-width: 760px) { .bd-fit.bd-playbox { top: 8px; bottom: 72px; left: 6px; right: 6px } }
 
 /* ---------- motion: feedback, state and continuity (Operate mode) ---------- */
 :root { --ease-out: cubic-bezier(.16, 1, .3, 1) }
@@ -1920,12 +1922,11 @@ h2 { font-weight: 700; font-size: 22px; letter-spacing: -.015em }
 .cab-back { display: inline-flex; align-items: center; margin-bottom: 12px; padding: 8px 12px; border: none; border-radius: 10px; background: var(--pitch-soft); color: var(--pitch); font: inherit; font-weight: 600; cursor: pointer }
 .cab-back:hover { filter: brightness(.96) }
 /* upright pitch on a phone: texts and number plates turn back level; the grass around it is striped across */
-svg.pitch .rot text, svg.pitch .rot .tplate { transform-box: fill-box; transform-origin: center; transform: rotate(90deg) }
+/* iPhones misplace a turned text's own box (fill-box), so each turns around a point: the player's centre, or the one set in BookPitch */
+svg.pitch .rot text, svg.pitch .rot .tplate { transform-box: view-box; transform-origin: 0 0; transform: rotate(90deg) }
 svg.pitch .rot .tplate text { transform: none }
 .bd-stage.bd-up { background-image: radial-gradient(ellipse at 50% 45%, rgba(255,255,255,.08), rgba(255,255,255,0) 55%, rgba(0,0,0,.18)), linear-gradient(180deg, #6CA847 50%, transparent 50%); background-size: 100% 100%, 100% calc(var(--sw)); background-position: 0 0, 0 var(--sx); background-repeat: no-repeat, repeat-y }
 .bd-forms button[aria-pressed="true"] { border-color: #FFE45C; color: #FFE45C }
-/* a name sits under its player on the upright pitch too (the pitch's "left" is the screen's "down") */
-svg.pitch .rot text.pname { transform: translate(-9px, -9px) rotate(90deg) }
 
 /* the white board: white lines and arrows drawn for grass turn dark */
 svg.pitch-white [stroke="#fff"], svg.pitch-white [stroke="white"] { stroke: #3A4A40 }

@@ -144,9 +144,9 @@ export function item(it: Item, i: number, net: string): ReactNode {
       // a station letter or number sits on a small white plate, so it reads on grass and beside players
       if (it[3].length <= 2) {
         const w = 3.2 + it[3].length * 3.2
-        return <g key={k} className="tplate"><rect x={it[1] - w / 2} y={it[2] - 6} width={w} height={7.6} rx={1.4} fill="#fff" stroke="rgba(0,0,0,.25)" strokeWidth={0.4} /><text x={it[1]} y={it[2]} fill="#16231C" fontSize={6} fontWeight={800} textAnchor="middle">{it[3]}</text></g>
+        return <g key={k} className="tplate" style={{ transformOrigin: `${it[1]}px ${it[2] - 2.2}px` }}><rect x={it[1] - w / 2} y={it[2] - 6} width={w} height={7.6} rx={1.4} fill="#fff" stroke="rgba(0,0,0,.25)" strokeWidth={0.4} /><text x={it[1]} y={it[2]} fill="#16231C" fontSize={6} fontWeight={800} textAnchor="middle">{it[3]}</text></g>
       }
-      return <text key={k} x={it[1]} y={it[2]} fill="#fff" fontSize={6} fontWeight={700} textAnchor="middle" style={{ paintOrder: 'stroke' }} stroke="rgba(0,0,0,.35)" strokeWidth={1.2}>{it[3]}</text>
+      return <text key={k} x={it[1]} y={it[2]} fill="#fff" fontSize={6} fontWeight={700} textAnchor="middle" style={{ paintOrder: 'stroke', transformOrigin: `${it[1]}px ${it[2] - 2}px` }} stroke="rgba(0,0,0,.35)" strokeWidth={1.2}>{it[3]}</text>
     case 'circle': return <circle key={k} cx={it[1]} cy={it[2]} r={it[3]} fill="none" stroke="#fff" strokeOpacity={0.8} strokeWidth={0.8} />
     case 'pole': return <g key={k}><ellipse cx={it[1] + 0.3} cy={it[2] + 2.3} rx={2.1} ry={0.7} fill="rgba(0,0,0,.25)" /><ellipse cx={it[1]} cy={it[2] + 2} rx={1.8} ry={0.75} fill="#C62F27" /><line x1={it[1]} y1={it[2] + 2} x2={it[1]} y2={it[2] - 6.5} stroke="#E3463B" strokeWidth={1.1} strokeLinecap="round" /><line x1={it[1] - 0.25} y1={it[2] + 1.5} x2={it[1] - 0.25} y2={it[2] - 6} stroke="rgba(255,255,255,.55)" strokeWidth={0.3} /></g>
     case 'barrier': { const [, x, y] = it; return (
