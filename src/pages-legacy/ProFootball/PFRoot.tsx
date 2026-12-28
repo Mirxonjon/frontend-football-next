@@ -30,14 +30,16 @@ export default function PFRoot() {
   useEffect(() => {
     let alive = true
     // read the device storage into memory first, then load the app modules (they read it on load)
+    // a start that fails (storage not answering, a file that did not arrive) goes to the guard in the page: reload once, then a message
+    const guard = (window as { __pfBoot?: { ok(): void; fail(): void } }).__pfBoot
     initKV()
-      .catch(() => { /* kv falls back to localStorage on its own */ })
       .then(() => import('./telegram').then((m) => m.initTelegram()))
       // a coach's link opened by a parent shows the parent's page: no coach app, no account
       .then(async () => ((await import('./telegram')).parentCode() !== null
         ? (await import('./components/ParentPage')).default
         : (await import('./boot')).start()))
-      .then((A) => { if (alive) setApp(() => A) })
+      .then((A) => { guard?.ok(); if (alive) setApp(() => A) })
+      .catch(() => guard?.fail())
     // phones may kill a hidden page: write queued saves to the device now
     const onHide = () => { if (document.visibilityState === 'hidden') void kvFlush() }
     document.addEventListener('visibilitychange', onHide)

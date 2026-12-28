@@ -50,8 +50,11 @@ const isQuota = (e: unknown) => {
 }
 
 /* ---------- IndexedDB helpers ---------- */
+/** The phone's storage did not answer (iOS does this at times). Not "no storage": the records may be there, so the app must not start empty. */
+export class StorageHang extends Error {}
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
+    setTimeout(reject, 8000, new StorageHang())
     const req = indexedDB.open(DB_NAME, 1)
     req.onupgradeneeded = () => { req.result.createObjectStore(STORE) }
     req.onsuccess = () => resolve(req.result)
@@ -110,8 +113,9 @@ export async function initKV(): Promise<void> {
       for (const [k] of moved) { try { localStorage.removeItem(k) } catch { /* ignore */ } }
     }
     db.onversionchange = () => { db?.close(); db = null }
-  } catch {
+  } catch (e) {
     db = null
+    if (e instanceof StorageHang) throw e
     for (const k of KV_KEYS) { const v = lsRead(k); if (v !== undefined) mem.set(k, v) }
   }
   // Ask the browser not to clear this site's storage when the device runs low (best effort).

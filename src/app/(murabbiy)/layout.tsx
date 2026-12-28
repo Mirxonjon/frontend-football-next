@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import PFRoot from "@/pages-legacy/ProFootball/PFRoot";
 import "@/pages-legacy/ProFootball/styles.css";
+import { BOOT_GUARD } from "@/pages-legacy/ProFootball/bootGuard";
 import { PF_OG_IMAGES, SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
 
 /*
@@ -51,6 +52,7 @@ export default function MurabbiyLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(siteJsonLd) }} />
+        <script dangerouslySetInnerHTML={{ __html: BOOT_GUARD }} />
         <div id="root">
           <PFRoot />
         </div>
