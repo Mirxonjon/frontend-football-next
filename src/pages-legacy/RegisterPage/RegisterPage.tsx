@@ -6,7 +6,7 @@ import s from "./RegisterPage.module.scss";
 import img from "./../../assets/img/bg1.webp";
 import { Link, useNavigate } from "@/lib/router-compat";
 import { useState } from "react";
-import { Input, message } from "antd";
+import { Alert, Input, message } from "antd";
 import FT_API from "../../api/api";
 import { tokens } from "../../api/tokens";
 import { langFromUserModel } from "../../api/userLanguage";
@@ -16,7 +16,7 @@ import { useLocalizedText } from "../../hook/useLocalizedText";
 import { Helmet } from "@/lib/helmet-compat";
 import GoogleAuthButton from "@/components/ui/GoogleAuthButton/GoogleAuthButton";
 import g from "@/components/ui/GoogleAuthButton/GoogleAuthButton.module.scss";
-import { useNextQuery, welcomePath } from "@/lib/nextPath";
+import { nextPath, useNextQuery, welcomePath } from "@/lib/nextPath";
 import { SITE_URL } from "@/lib/siteJsonLd";
 import { authError } from "@/lib/authError";
 import { useAppSelector } from "@/store/config-store";
@@ -54,34 +54,53 @@ const RegisterPage = () => {
     password: "",
   });
 
+  // the email is taken and the password typed is not the account's: a note that stays, with the way in
+  const [taken, setTaken] = useState(false);
+
+  /** Saves the session the server answered with; false when it sent none. */
+  function enter(res: { data?: RegisterResponse }, path: (id?: number) => string) {
+    const d = res.data?.data;
+    if (!d?.accessToken) return false;
+    tokens.save({ accessToken: d.accessToken, refreshToken: d.refreshToken });
+    if (d.user) {
+      localStorage.setItem("user", JSON.stringify(d.user));
+      const serverLang = langFromUserModel((d.user as any)?.language);
+      if (serverLang) dispatch(langActions.setLang(serverLang));
+    }
+    window.location.href = path(d.user?.id);
+    return true;
+  }
+
   async function RegisterFunc(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setTaken(false);
 
     try {
       const res = await FT_API.post<RegisterResponse>(
         "/auth/email/register",
         userData
       );
-      const accessToken = res.data?.data?.accessToken;
-      const refreshToken = res.data?.data?.refreshToken;
-
-      if (accessToken) {
-        tokens.save({ accessToken, refreshToken });
-        if (res.data?.data?.user) {
-          localStorage.setItem("user", JSON.stringify(res.data.data.user));
-          const serverLang = langFromUserModel(
-            (res.data.data.user as any)?.language
-          );
-          if (serverLang) dispatch(langActions.setLang(serverLang));
-        }
-        window.location.href = welcomePath((res.data.data.user as any)?.id);
-      } else {
+      if (!enter(res, welcomePath)) {
         messageApi.open({
           type: "error",
           content: authError(null, lang),
         });
       }
     } catch (err: any) {
+      // a coach who already has an account came back to this page: the same email and password sign them in
+      if (err?.response?.status === 409) {
+        try {
+          const res = await FT_API.post<RegisterResponse>("/auth/email/login", {
+            email: userData.email,
+            password: userData.password,
+            // a wrong password here is no dead session: the API client must not send the coach off to /login
+          }, { _retry: true } as any);
+          if (enter(res, () => nextPath())) return;
+        } catch (e2: any) {
+          if (e2?.response?.status !== 401) err = e2; // too many attempts, no connection: say that
+        }
+        if (err?.response?.status === 409) return setTaken(true);
+      }
       messageApi.open({
         type: "error",
         content: authError(err, lang),
@@ -129,6 +148,15 @@ const RegisterPage = () => {
     isodd: "Platformamizda roʻyxatdan oʻtganmisiz?",
     isodd_ru: "Вы зарегистрированы на нашей платформе?",
     isodd_en: "Already have an account?",
+    taken: "Bu email bilan hisobingiz bor",
+    taken_ru: "Аккаунт с этим email уже есть",
+    taken_en: "You already have an account with this email",
+    takenText:
+      "Lekin parol mos kelmadi. Parolni tekshirib qayta kiring yoki pastdagi Google tugmasini bosib shu emailni tanlang: hisobingiz ochiladi.",
+    takenText_ru:
+      "Но пароль не подошёл. Проверьте пароль и войдите, или нажмите кнопку Google ниже и выберите этот email: аккаунт откроется.",
+    takenText_en:
+      "But the password did not match. Check the password and sign in, or press the Google button below and pick this email: your account will open.",
     register: "Roʻyxatdan oʻtish",
     register_ru: "Регистрация",
     register_en: "Sign up",
@@ -152,6 +180,20 @@ const RegisterPage = () => {
       >
         {contextHolder}
         <form onSubmit={RegisterFunc} className={s.form}>
+          {taken && (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 16 }}
+              message={content[changaLang("taken")]}
+              description={
+                <>
+                  {content[changaLang("takenText")]}{" "}
+                  <Link to={"/login" + query}>{content[changaLang("login")]}</Link>
+                </>
+              }
+            />
+          )}
           <div className={s.label}>{content[changaLang("name_label")]}</div>
           <Input
             required
