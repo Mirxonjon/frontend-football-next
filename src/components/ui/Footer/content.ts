@@ -10,9 +10,9 @@ const content = {
   },
   partnership: {
     title: {
-      uz: "Bosh homiyimiz",
-      ru: "Наш главный спонсор",
-      en: "Our main sponsor",
+      uz: "Bosh hamkorimiz",
+      ru: "Наш главный партнёр",
+      en: "Our main partner",
     },
     name: {
       uz: "Oʻzbekiston futbol assotsiatsiyasi huzuridagi Futbol mutaxassislarini tayyorlash markazi",
