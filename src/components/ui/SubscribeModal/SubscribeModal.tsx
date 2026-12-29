@@ -11,7 +11,11 @@ import {
 } from "@ant-design/icons";
 
 import { fetchCards, type Card } from "../../../store/cards/cardsSlice";
-import { createSubscription } from "../../../store/subscriptions/subscriptionsSlice";
+import {
+  createSubscription,
+  fetchMySubscriptions,
+  type Subscription,
+} from "../../../store/subscriptions/subscriptionsSlice";
 import {
   calcFinalPrice,
   planHasDiscount,
@@ -46,6 +50,12 @@ const SubscribeModal = ({ open, plan, onClose, onSuccess }: Props) => {
     (state: any) => (state.cards?.loading ?? false) as boolean
   );
 
+  const { active, history, loading: subsLoading } = useSelector((state: any) => state.subscriptions) as {
+    active: Subscription[];
+    history: Subscription[];
+    loading: boolean;
+  };
+
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
   const [autoPay, setAutoPay] = useState(true);
   const [paying, setPaying] = useState(false);
@@ -54,6 +64,7 @@ const SubscribeModal = ({ open, plan, onClose, onSuccess }: Props) => {
   useEffect(() => {
     if (open) {
       dispatch(fetchCards());
+      dispatch(fetchMySubscriptions());
       setSelectedCardId(null);
       setAutoPay(true);
       setPaying(false);
@@ -77,6 +88,10 @@ const SubscribeModal = ({ open, plan, onClose, onSuccess }: Props) => {
   const finalPrice = calcFinalPrice(plan);
   const discounted = planHasDiscount(plan);
   const isFree = finalPrice <= 0;
+  // The free days are given once, and a new account starts with them.
+  const isTrial = (x: Subscription) => !(x.subscriptionsPlan?.basePrice > 0);
+  const trialUntil = isFree ? active.find(isTrial)?.endDate : undefined;
+  const trialTaken = isFree && [...active, ...history].some(isTrial);
   const title = planTitle(plan, lang);
   const dur = durationLabel(plan.durationDays, lang);
 
@@ -282,17 +297,32 @@ const SubscribeModal = ({ open, plan, onClose, onSuccess }: Props) => {
             </div>
           )}
 
+          {trialTaken && (
+            <span className={s.autoPayText} style={{ marginBottom: 16, textAlign: "center" }} role="status">
+              {trialUntil
+                ? t("Bepul sinov yoqilgan. Tugash sanasi: ", "Бесплатный период включён до ", "Your free trial is on until ") +
+                  new Date(trialUntil).toLocaleDateString("ru-RU")
+                : t(
+                    "Bepul sinovdan foydalangansiz. U har bir hisobga bir marta beriladi.",
+                    "Вы уже использовали бесплатный период. Он даётся один раз.",
+                    "You have already used your free trial. It is given once per account."
+                  )}
+            </span>
+          )}
+
           <Button
             type="primary"
             className={s.payBtn}
-            onClick={handlePay}
+            onClick={trialTaken ? onClose : handlePay}
             loading={paying}
             // Kartalar hali yuklanmagan bo'lsa bosishga yo'l qo'ymaymiz —
             // aks holda bo'sh ro'yxat "karta yo'q" deb noto'g'ri tushuniladi.
-            disabled={!isFree && cardsLoading && verifiedCards.length === 0}
+            disabled={isFree ? subsLoading : cardsLoading && verifiedCards.length === 0}
             block
           >
-            {isFree
+            {trialTaken
+              ? t("Tushunarli", "Понятно", "Got it")
+              : isFree
               ? t("Faollashtirish", "Активировать", "Activate")
               : t(
                   `${formatPrice(finalPrice)} soʻm toʻlash`,

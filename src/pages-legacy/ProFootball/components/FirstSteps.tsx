@@ -36,7 +36,7 @@ export function FirstSteps({ done, onClose }: { done: boolean[]; onClose: () => 
   const { t } = useT()
   const { state, start } = useStartTrial()
   const steps = [
-    { text: t('fsTrial'), btn: state === 'busy' ? '…' : t('trStart'), go: start },
+    { text: t(done[0] ? 'fsTrialOn' : 'fsTrial'), btn: state === 'busy' ? '…' : t('trStart'), go: start },
     { text: t('fsPlan'), btn: t('fsPick'), go: () => { setIntent('templates'); setPrefs({ tab: 'plan' }) } },
     { text: t('fsTeam'), btn: t('fsAdd'), go: () => setPrefs({ tab: 'team', teamView: 'att' }) },
   ]
