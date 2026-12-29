@@ -9,6 +9,7 @@ import s from "./SectionSoon.module.scss";
 const TITLES = {
   masterclass: ["Masterklasslar ish jarayonida", "Мастер-классы в разработке", "Masterclasses are in progress"],
   courses: ["Kurslar ish jarayonida", "Курсы в разработке", "Courses are in progress"],
+  market: ["Market ish jarayonida", "Маркет в разработке", "Market is in progress"],
 };
 
 /** "In progress" page of a section that is switched off in lib/features. */

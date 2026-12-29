@@ -122,7 +122,7 @@ function Header() {
 
     loyaut.current.childNodes.forEach((el) => {
       const a = el as HTMLAnchorElement;
-      // Kurslar and Market live on other hosts: their "/" is not this site's home page
+      // Kurslar and Market can live on other hosts: their "/" is not this site's home page
       if (!a?.href || a.host !== window.location.host) return;
       let ap = "/";
       try {

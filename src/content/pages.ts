@@ -2,6 +2,8 @@ import {
   BOOKS_ENABLED,
   COURSES_ENABLED,
   COURSES_URL,
+  MARKET_ENABLED,
+  MARKET_URL,
   MASTERCLASS_ENABLED,
   TRAINING_ENABLED,
 } from "@/lib/features";
@@ -55,8 +57,8 @@ const allPages = [
     name: "Market",
     name_ru: "Маркет",
     name_en: "Market",
-    path: "https://market.coaching-center.uz",
-    external: true,
+    path: MARKET_ENABLED ? MARKET_URL : "/market",
+    external: MARKET_ENABLED,
   },
 ];
 
@@ -65,7 +67,6 @@ const hidden = [
   !TRAINING_ENABLED && "/training",
   !BOOKS_ENABLED && "/books",
   !MASTERCLASS_ENABLED && "/masterclass",
-  !COURSES_ENABLED && "/courses",
 ];
 
 export const menu = allPages.filter((p) => !hidden.includes(p.path));

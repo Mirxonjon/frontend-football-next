@@ -17,8 +17,12 @@ export const BOOKS_ENABLED: boolean = true;
 export const MASTERCLASS_ENABLED: boolean = false;
 
 /**
- * "Kurslar" = the separate LMS site. `false`: the menu item is hidden and /courses says "in progress"
+ * "Kurslar" = the separate LMS site. `false`: the menu item opens /courses, which says "in progress"
  * (the LMS answered with a server error). `true`: straight to the LMS.
  */
 export const COURSES_ENABLED: boolean = false;
 export const COURSES_URL = "https://lms.coaching-center.uz";
+
+/** "Market" = the separate shop site. `false`: the menu item opens /market, which says "in progress". `true`: straight to the shop. */
+export const MARKET_ENABLED: boolean = false;
+export const MARKET_URL = "https://market.coaching-center.uz";
