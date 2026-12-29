@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
 import { useSelector } from "react-redux";
 import { Spin } from "antd";
 import {
   ArrowLeftOutlined,
+  ColumnHeightOutlined,
+  ColumnWidthOutlined,
   LeftOutlined,
   RightOutlined,
   ZoomInOutlined,
@@ -34,11 +36,14 @@ const BookReaderPage = () => {
   const [page, setPage] = useState(1);
   const [field, setField] = useState("1");
   const [zoom, setZoom] = useState(0);
+  // the whole page on the screen, or the page as wide as the screen (phones always get the width, see the styles)
+  const [wide, setWide] = useState(false);
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const cache = useRef(new Map<number, Promise<Blob>>());
 
   const total = book?.totalPages ?? 0;
@@ -96,6 +101,7 @@ const BookReaderPage = () => {
         if (!alive || !c) return;
         c.width = bitmap.width;
         c.height = bitmap.height;
+        c.style.setProperty("--ratio", String(bitmap.width / bitmap.height));
         c.getContext("2d")?.drawImage(bitmap, 0, 0);
         bitmap.close();
         sheet.current?.scrollTo({ top: 0, left: 0 });
@@ -135,6 +141,21 @@ const BookReaderPage = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [go, page]);
 
+  // a sideways swipe turns the page, unless the page is enlarged and the finger is moving around it
+  const onTouchStart = (e: TouchEvent) => {
+    const el = sheet.current;
+    const enlarged = !el || el.scrollWidth > el.clientWidth + 1 || (window.visualViewport?.scale ?? 1) > 1.01;
+    touch.current = e.touches.length === 1 && !enlarged ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const from = touch.current;
+    touch.current = null;
+    if (!from) return;
+    const dx = e.changedTouches[0].clientX - from.x;
+    const dy = e.changedTouches[0].clientY - from.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 2) go(page + (dx < 0 ? 1 : -1));
+  };
+
   const jump = () => {
     const n = parseInt(field, 10);
     if (Number.isFinite(n)) go(n);
@@ -164,6 +185,26 @@ const BookReaderPage = () => {
         <div className={s.zoom}>
           <button
             type="button"
+            className={s.fit}
+            onClick={() => {
+              setWide(!wide);
+              setZoom(0);
+            }}
+            aria-label={
+              wide
+                ? t("Butun betni ko‘rsatish", "Показать страницу целиком", "Show the whole page")
+                : t("Eniga moslash", "По ширине", "Fit to width")
+            }
+            title={
+              wide
+                ? t("Butun betni ko‘rsatish", "Показать страницу целиком", "Show the whole page")
+                : t("Eniga moslash", "По ширине", "Fit to width")
+            }
+          >
+            {wide ? <ColumnHeightOutlined /> : <ColumnWidthOutlined />}
+          </button>
+          <button
+            type="button"
             disabled={zoom === 0}
             onClick={() => setZoom(zoom - 1)}
             aria-label={t("Kichraytirish", "Уменьшить", "Zoom out")}
@@ -181,7 +222,13 @@ const BookReaderPage = () => {
         </div>
       </div>
 
-      <div className={s.sheet} ref={sheet}>
+      <div
+        className={`${s.sheet} ${wide ? s.wide : ""}`}
+        ref={sheet}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={() => (touch.current = null)}
+      >
         {failed ? (
           <div className={s.state} role="alert">
             <p>{t("Sahifa ochilmadi", "Страница не открылась", "The page did not open")}</p>

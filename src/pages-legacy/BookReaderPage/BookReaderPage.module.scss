@@ -2,12 +2,13 @@ $brand-deep: #15803d;
 $line: #e5e7eb;
 
 .reader {
-  --fit: min(100%, 860px);
-
+  // over the site's header: the book gets the whole screen
+  position: fixed;
+  inset: 0;
+  z-index: 60;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 88px);
-  min-height: 420px;
+  height: 100dvh;
   background: #eef1ef;
   user-select: none;
   -webkit-touch-callout: none;
@@ -99,10 +100,14 @@ $line: #e5e7eb;
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 12px;
+  container-type: size; // lets the page measure itself against this box (cqh)
 }
 
 .page {
+  --fit: min(100%, 100cqh * var(--ratio, 0.707)); // the whole page
+
   display: block;
   height: auto;
   margin: 0 auto;
@@ -111,6 +116,21 @@ $line: #e5e7eb;
   transition: opacity 0.15s ease;
 
   &[hidden] {
+    display: none;
+  }
+}
+
+.wide .page {
+  --fit: min(100%, 860px);
+}
+
+// on a phone a whole page is too small to read
+@media (max-width: 480px), (max-height: 500px) {
+  .page {
+    --fit: min(100%, 860px);
+  }
+
+  .reader .fit {
     display: none;
   }
 }
