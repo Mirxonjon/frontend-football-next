@@ -15,7 +15,8 @@
 }
 .wrap {
   display: flex;
-  justify-content: center;
+  flex-direction: column; // the in-app browser hint goes under the button
+  align-items: center;
   margin-bottom: 16px;
 }
 .hint {
