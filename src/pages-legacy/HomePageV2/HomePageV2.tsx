@@ -143,9 +143,9 @@ const COACH_TOOLS: { to: string; icon: ReactNode; title: Localized; desc: Locali
     icon: <PlayCircleFilled />,
     title: ["Mashqlar kutubxonasi", "Библиотека упражнений", "Drill library"],
     desc: [
-      "430 dan ortiq mashq: chizma va animatsiya bilan, yosh toifalari boʻyicha.",
-      "Более 430 упражнений со схемой и анимацией, по возрастным группам.",
-      "430+ drills with diagrams and animation, sorted by age group.",
+      "460 dan ortiq mashq: chizma va animatsiya bilan, yosh toifalari boʻyicha.",
+      "Более 460 упражнений со схемой и анимацией, по возрастным группам.",
+      "460+ drills with diagrams and animation, sorted by age group.",
     ],
   },
   {
@@ -357,9 +357,9 @@ const HomePageV2 = () => {
 
             <p className={s.heroSubtitle}>
               {t(
-                "Mashq qidirib vaqt ketkazmang: 430 dan ortiq tayyor mashqdan tanlang, mashgʻulot rejasini tuzing va maydonga tayyor chiqing.",
-                "Не тратьте время на поиск упражнений: выберите из более чем 430 готовых, составьте план тренировки и выходите на поле подготовленными.",
-                "Stop losing time looking for drills: pick from 430+ ready ones, build your session plan and walk onto the pitch prepared."
+                "Mashq qidirib vaqt ketkazmang: 460 dan ortiq tayyor mashqdan tanlang, mashgʻulot rejasini tuzing va maydonga tayyor chiqing.",
+                "Не тратьте время на поиск упражнений: выберите из более чем 460 готовых, составьте план тренировки и выходите на поле подготовленными.",
+                "Stop losing time looking for drills: pick from 460+ ready ones, build your session plan and walk onto the pitch prepared."
               )}
             </p>
 
@@ -442,7 +442,7 @@ const HomePageV2 = () => {
             <PlayCircleFilled />
             <div>
               <strong>
-                <CountUp value={430} />
+                <CountUp value={460} />
               </strong>
               <span>{t("mashqlar", "упражнений", "drills")}</span>
             </div>

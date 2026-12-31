@@ -94,6 +94,13 @@ const TG_HINT: Record<string, string> = {
   ru: "Внутри Telegram вход через Google работает не на всех телефонах. Если не получилось, войдите по email или через Telegram.",
   en: "Google sign-in may not work inside Telegram on some phones. If it fails, sign in with email or with Telegram.",
 };
+// Instagram and Facebook open links (ads too) in their own browser, where Google refuses to sign in
+const META_HINT: Record<string, string> = {
+  uz: "Instagram yoki Facebook ichida Google bilan kirish ishlamasligi mumkin. Yuqorida email bilan davom eting yoki sahifani Safari yoki Chrome'da oching.",
+  ru: "Внутри Instagram и Facebook вход через Google может не работать. Продолжите по email выше или откройте страницу в Safari или Chrome.",
+  en: "Google sign-in may not work inside Instagram or Facebook. Continue with email above, or open this page in Safari or Chrome.",
+};
+const inMeta = () => /Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent);
 const inTelegram = () => {
   try {
     return /tgWebAppData/.test(location.hash + (sessionStorage.getItem("__telegram__initParams") || ""));
@@ -114,8 +121,8 @@ const GoogleAuthButton = ({ text = "continue_with", width = 320 }: Props) => {
   const lang = useSelector((state: any) => state.lang.lang);
   const langRef = useRef(lang);
   langRef.current = lang;
-  const [tg, setTg] = useState(false);
-  useEffect(() => setTg(inTelegram()), []);
+  const [hint, setHint] = useState<Record<string, string> | null>(null);
+  useEffect(() => setHint(inTelegram() ? TG_HINT : inMeta() ? META_HINT : null), []);
 
   useEffect(() => {
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -197,7 +204,7 @@ const GoogleAuthButton = ({ text = "continue_with", width = 320 }: Props) => {
     <>
       {contextHolder}
       <div ref={buttonRef} style={{ display: "flex", justifyContent: "center" }} />
-      {tg && <p className={s.tgHint}>{TG_HINT[lang] || TG_HINT.uz}</p>}
+      {hint && <p className={s.hint}>{hint[lang] || hint.uz}</p>}
     </>
   );
 };

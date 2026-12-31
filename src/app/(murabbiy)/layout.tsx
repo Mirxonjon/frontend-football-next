@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     template: "%s — Pro Football",
   },
   description:
-    "Futbol murabbiylari uchun 430 dan ortiq mashq (chizma va animatsiya bilan), tayyor mashgʻulot va mavsum rejalari, taktik doska, davomat.",
+    "Futbol murabbiylari uchun 460 dan ortiq mashq (chizma va animatsiya bilan), tayyor mashgʻulot va mavsum rejalari, taktik doska, davomat.",
   metadataBase: new URL(SITE_URL),
   applicationName: "Pro Football",
   openGraph: {
