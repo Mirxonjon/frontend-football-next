@@ -90,6 +90,13 @@ async function refreshSession(refreshToken: string): Promise<string> {
   }
 }
 
+declare module "axios" {
+  export interface AxiosRequestConfig {
+    /** Asked by the page itself, not by the coach: an ended session then does not open /login. */
+    background?: boolean;
+  }
+}
+
 type RetryConfig = AxiosRequestConfig & { _retry?: boolean };
 
 FT_API.interceptors.response.use(
@@ -117,7 +124,7 @@ FT_API.interceptors.response.use(
     const refreshToken = tokens.refresh;
     if (!refreshToken) {
       tokens.clear();
-      redirectToLogin();
+      if (!original.background) redirectToLogin();
       return Promise.reject(error);
     }
 
@@ -150,7 +157,7 @@ FT_API.interceptors.response.use(
       flushWaiters(null);
       if (sessionOver(refreshErr)) {
         tokens.clear();
-        redirectToLogin();
+        if (!original.background) redirectToLogin();
       }
       return Promise.reject(refreshErr);
     } finally {

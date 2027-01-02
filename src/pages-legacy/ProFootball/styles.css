@@ -2060,3 +2060,13 @@ a.btn { text-decoration: none }
 .fs-t { font-weight: 600 }
 .fs .done .fs-n { background: var(--pitch); color: #fff }
 .fs .done .fs-t { color: var(--muted); font-weight: 500 }
+/* notifications: the bell and its list */
+.bell-btn { position: relative }
+.bell-n { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #b91c1c; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center }
+.nt { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px }
+.nt.new { background: var(--pitch-soft); border-color: var(--pitch) }
+.nt p { margin: 4px 0 8px; overflow-wrap: anywhere }
+.nt-f { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.nt-f time { color: var(--muted); font-size: 13px }
+/* with the bell a phone has no room for the cabinet logo's words */
+@media (max-width: 480px) { .cab-logo span { display: none } }

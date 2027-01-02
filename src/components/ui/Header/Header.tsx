@@ -13,6 +13,7 @@ import {
   LogoutOutlined,
 } from "@ant-design/icons";
 import LangChange from "../LangChange/LangChange";
+import NotificationBell from "../NotificationBell/NotificationBell";
 import Logo from "./../Logo/Logo";
 import Container from "../Container/Container";
 import { menu } from "../../../content/pages";
@@ -163,6 +164,7 @@ function Header() {
         </div>
         <div className="container_signIn">
           <LangChange />
+          {token && <NotificationBell />}
           {!token ? (
             <Link className="header_singin" to={login}>
               {t("Kirish", "Войти", "Sign In")}

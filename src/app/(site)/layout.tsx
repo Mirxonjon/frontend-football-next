@@ -5,6 +5,7 @@ import "@/components/ui/Container/Container.scss";
 import "@/components/ui/Header/Header.scss";
 import "@/components/ui/Footer/Footer.scss";
 import "@/components/ui/LangChange/LangChange.scss";
+import "@/components/ui/NotificationBell/NotificationBell.scss";
 import { cookies } from "next/headers";
 import localFont from "next/font/local";
 import Providers from "../providers";

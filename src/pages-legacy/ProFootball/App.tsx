@@ -17,6 +17,8 @@ import { SharedDrill } from './components/SharedDrill'
 import { Boundary, PageFailed } from './components/Boundary'
 import { PaywallModal } from './premium/Locked'
 import { TgWelcome } from './components/TgWelcome'
+import { BellButton, Notices } from './components/Notices'
+import { useNotifications } from '@/hook/useNotifications'
 import { syncUserLanguage } from '@/api/userLanguage'
 import { saveLang } from '@/store/slice/lang'
 import PfMark from '@/components/ui/Logo/PfMark'
@@ -54,6 +56,8 @@ function CoachApp() {
   const { t } = useT()
   const [sync, setSync] = useState(false)
   useEffect(() => { const on = () => setSync(true); window.addEventListener('pf-open-account', on); return () => window.removeEventListener('pf-open-account', on) }, [])
+  const notes = useNotifications()
+  const [bell, setBell] = useState(false)
   const [pay, setPay] = useState(false)
   useEffect(() => { const on = () => setPay(true); window.addEventListener('pf-open-premium', on); return () => window.removeEventListener('pf-open-premium', on) }, [])
   // /academy opens the account window (its Academy part lives there)
@@ -74,12 +78,13 @@ function CoachApp() {
       <TgWelcome />
       {/* after the drill card, so the sign-in window opened from it is on top */}
       {pay && <PaywallModal why="team" onClose={() => setPay(false)} />}
+      {bell && <Notices notes={notes} onClose={() => setBell(false)} />}
       {sync && <SyncPanel onClose={() => setSync(false)} />}
     </>
   )
   if (inCab) return (
     <div className="app cab">
-      <CabinetHeader><LangButtons /><ThemeButton theme={theme} /></CabinetHeader>
+      <CabinetHeader><LangButtons /><BellButton notes={notes} onClick={() => setBell(true)} /><ThemeButton theme={theme} /></CabinetHeader>
       <main><StorageBar /><OfflineBar /><div className="wrap" key={tab}>
         {tab !== 'me' && <button className="cab-back" onClick={() => setPrefs({ tab: 'me' })}><span aria-hidden="true">← </span>{t('meTitle')}</button>}
         <Boundary fallback={<PageFailed />}><Page /></Boundary>
@@ -102,6 +107,7 @@ function CoachApp() {
         <div className="rail-foot">
           <div className="row-ctl">
             <SyncBadge onClick={() => setPrefs({ tab: 'me' })} />
+            <BellButton notes={notes} onClick={() => setBell(true)} />
             <ThemeButton theme={theme} />
           </div>
           <LangButtons />
