@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from 'react'
 import FT_API from '@/api/api'
 import { tokens } from '@/api/tokens'
+import { WELCOME_KEY } from '@/lib/nextPath'
 import { saveLang } from '@/store/slice/lang'
 import { tr } from './i18n'
 import { getPrefs } from './store'
@@ -115,17 +116,22 @@ export const useTgAuth = () => useSyncExternalStore((f) => { subs.add(f); return
 
 /**
  * Sign in with Telegram. create=false signs in only when this Telegram is linked to an account (the coach sees
- * nothing: the app reloads signed in); create=true makes a new account if needed.
+ * nothing: the app reloads signed in); create=true makes a new account if needed, with the bot's messages on
+ * (TgWelcome says so above the button) and the first steps on the home page.
  */
 export async function tgSignIn(create: boolean): Promise<void> {
   if (!app) return
   setAuth(create ? 'signingIn' : 'checking')
   try {
-    const res = await FT_API.post('/auth/telegram', { initData: app.initData, create })
+    if (create) await askToWrite()
+    const res = await FT_API.post('/auth/telegram', { initData: app.initData, create, ...(create ? { notify: true } : {}) })
     const d = res.data?.data ?? res.data
     if (!d?.accessToken) throw new Error('no token')
     tokens.save(d)
-    try { localStorage.setItem('user', JSON.stringify(d.user)) } catch { /* ignore */ }
+    try {
+      localStorage.setItem('user', JSON.stringify(d.user))
+      if (create && d.user?.id) localStorage.setItem(WELCOME_KEY, String(d.user.id))
+    } catch { /* ignore */ }
     location.reload()
   } catch (e) {
     const status = (e as { response?: { status?: number } })?.response?.status

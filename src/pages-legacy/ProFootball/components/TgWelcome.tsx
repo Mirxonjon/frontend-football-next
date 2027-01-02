@@ -19,6 +19,7 @@ export function TgWelcome() {
       <div className="tg-welcome">
         {name && <p><b>{name}</b></p>}
         <p>{t('tgWelcomeText')}</p>
+        <p className="muted small-note">{t('tgBotNote')}</p>
         {auth === 'error' && <p className="note err" role="alert">{t('tgErr')}</p>}
         <button className="btn tg-btn" disabled={auth === 'signingIn'} onClick={() => tgSignIn(true)}>
           <TgIcon />{auth === 'signingIn' ? '…' : t('tgSignIn')}
