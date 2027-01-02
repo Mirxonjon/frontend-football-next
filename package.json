@@ -45,5 +45,10 @@
     "last 2 ChromeAndroid versions",
     "last 2 iOS versions",
     "not dead"
-  ]
+  ],
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.10"
+    }
+  }
 }

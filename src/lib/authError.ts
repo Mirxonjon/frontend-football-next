@@ -21,6 +21,11 @@ const TEXT = {
     ru: "Слишком много попыток. Попробуйте через 15 минут.",
     en: "Too many attempts. Try again in 15 minutes.",
   },
+  manyAccounts: {
+    uz: "Hozir juda koʻp yangi hisob ochildi. Bir soatdan keyin urinib koʻring yoki Google bilan kiring.",
+    ru: "Сейчас создано слишком много новых аккаунтов. Попробуйте через час или войдите через Google.",
+    en: "Too many new accounts right now. Try again in an hour or sign in with Google.",
+  },
   email: {
     uz: "Email notoʻgʻri yozilgan. Masalan: ism@gmail.com",
     ru: "Email написан неверно. Например: name@gmail.com",
@@ -59,7 +64,7 @@ export function authError(err: any, lang: string, google = false): string {
   const said = String(err?.response?.data?.error?.message ?? err?.response?.data?.message ?? "").toLowerCase();
   const key: keyof typeof TEXT =
     !err?.response ? (err?.request ? "offline" : "unknown")
-    : status === 429 ? "tooMany"
+    : status === 429 ? (said.includes("new accounts") ? "manyAccounts" : "tooMany")
     : said.includes("deactivated") ? "closed"
     : google ? "google"
     : status === 401 ? "badLogin"
