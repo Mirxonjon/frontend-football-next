@@ -9,6 +9,8 @@
  */
 import { useSyncExternalStore } from 'react'
 import FT_API from "@/api/api"
+import { tokens } from '@/api/tokens'
+import { CONTENT_URLS, takeEarly } from './early'
 import { kvGet, kvSet } from './kv'
 import type { Drill, KnowledgeCard, Template } from './types'
 import type { BookScene } from './book/scene'
@@ -111,12 +113,12 @@ const seasonOf = (p: any) => (named(p.data)
   ? { ...p.data, units: arr<any>(p.data.units).filter((u) => u?.title).map((u) => (Number.isFinite(u.weeks) ? u : { ...u, weeks: 0 })), rules: arr(p.data.rules), locked: p.isLocked } : null)
 
 async function fetchAll(): Promise<Raw> {
-  const [drills, bilim, plans, seasons] = await Promise.all([
-    FT_API.get('drills', { params: { all: true, withAnimation: true } }).then(unwrap<any[]>),
-    FT_API.get('bilim').then(unwrap<any>),
-    FT_API.get('plan-templates').then(unwrap<any[]>),
-    FT_API.get('season-programs').then(unwrap<any[]>),
-  ])
+  const early = takeEarly(!!tokens.access)
+  const ask = (k: keyof typeof CONTENT_URLS): Promise<any> => {
+    const now = () => FT_API.get(CONTENT_URLS[k]).then(unwrap<any>)
+    return early ? early[k].then((r) => (r as { data: any }).data, now) : now()
+  }
+  const [drills, bilim, plans, seasons] = await Promise.all([ask('drills'), ask('bilim'), ask('plans'), ask('seasons')])
   return {
     v: 2,
     drills: each(drills, drillOf),

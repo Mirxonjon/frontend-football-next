@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 import PFRoot from "@/pages-legacy/ProFootball/PFRoot";
 import "@/pages-legacy/ProFootball/styles.css";
 import { BOOT_GUARD } from "@/pages-legacy/ProFootball/bootGuard";
+import { earlyScript } from "@/pages-legacy/ProFootball/early";
 import { PF_OG_IMAGES, SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
+
+const API = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4021/v1/";
 
 /*
  * Root layout of the Murabbiy module (a 1:1 port of Pro Football, see the root CLAUDE.md).
@@ -42,6 +45,7 @@ export default function MurabbiyLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="uz">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: earlyScript(API) }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font -- this root layout is the module's only document */}
