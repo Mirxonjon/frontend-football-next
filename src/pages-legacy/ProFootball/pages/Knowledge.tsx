@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { useState } from 'react'
 import { Ic } from '../components/Icon'
 import { useT } from '../hooks'
@@ -21,6 +22,8 @@ export function Knowledge() {
       <div className="head">
         <div><h1>{t('know')}</h1><p className="sub">{t('knowSub')}</p></div>
       </div>
+      {/* inside Telegram, where the site's home page is skipped, this is the way to the books that is in sight */}
+      <Link className="know-lib" href="/books"><Ic n="book" /><span><b>{t('knowLib')}</b><small>{t('knowLibSub')}</small></span><span aria-hidden="true">›</span></Link>
       <div className="libtabs" role="group">
         {(['tips', 'stages', 'principles'] as const).map((v) => (
           <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{t(v)}</button>
