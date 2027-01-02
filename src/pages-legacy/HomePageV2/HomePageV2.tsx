@@ -57,8 +57,8 @@ import {
   featureText,
   formatPrice as formatPlanPrice,
   durationLabel,
-  type SubscriptionPlan,
 } from "../../store/plans/plansSlice";
+import { useVisiblePlans } from "@/hook/useVisiblePlans";
 import {
   fetchMasterclasses,
   type Masterclass,
@@ -223,14 +223,7 @@ const HomePageV2 = () => {
     [trainingsAll]
   );
   const [books, setBooks] = useState<Book[]>([]);
-  const plansAll = useSelector(
-    (state: any) => (state.plans?.list ?? []) as SubscriptionPlan[]
-  );
-  // shortest first, the same order as the plans page
-  const plans = useMemo(
-    () => [...plansAll].sort((a, b) => a.durationDays - b.durationDays),
-    [plansAll]
-  );
+  const plans = useVisiblePlans();
   const plansLoading = useSelector(
     (state: any) => (state.plans?.loading ?? false) as boolean
   );

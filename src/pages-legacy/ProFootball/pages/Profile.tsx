@@ -9,6 +9,7 @@ import { useProfile } from '../profile'
 import { signInUrl, useSync } from '../sync'
 import { openAccount } from '../premium/Locked'
 import { useContent } from '../content'
+import { TelegramSwitch } from '../components/ConnectTelegram'
 import { CoachAvatar, ProfileForm, ROLE_KEY } from '../components/ProfileForm'
 import { DrillPitch } from '../components/AnimatedPitch'
 import { DrillDetail } from '../components/DrillDetail'
@@ -143,6 +144,7 @@ export function Profile() {
               <p><span className={'sdot s-' + status} /> <b>{t('meCloud')}</b></p>
               <p className="muted small">{email}</p>
               <button className="btn ghost small" onClick={openAccount}><Ic n="gear" />{t('meAccount')}</button>
+              <TelegramSwitch />
             </>
           ) : (
             <>

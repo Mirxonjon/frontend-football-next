@@ -35,9 +35,12 @@ export default function PFRoot() {
     initKV()
       .then(() => import('./telegram').then((m) => m.initTelegram()))
       // a coach's link opened by a parent shows the parent's page: no coach app, no account
-      .then(async () => ((await import('./telegram')).parentCode() !== null
-        ? (await import('./components/ParentPage')).default
-        : (await import('./boot')).start()))
+      .then(async () => {
+        const tg = await import('./telegram')
+        if (tg.parentCode() !== null) return (await import('./components/ParentPage')).default
+        if (tg.botPage() !== null) return (await import('./components/TelegramPage')).default
+        return (await import('./boot')).start()
+      })
       .then((A) => { guard?.ok(); if (alive) setApp(() => A) })
       .catch(() => guard?.fail())
     // phones may kill a hidden page: write queued saves to the device now

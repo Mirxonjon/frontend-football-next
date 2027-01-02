@@ -23,6 +23,8 @@ import { both, drillRank, rank } from '../search'
 import { groupForPlan, playedGroups } from '../groups'
 import { BANDS, ageRange, ageText, fitsBand } from '../ages'
 import { useContent } from '../content'
+import { tokens } from '@/api/tokens'
+import { useTgAuth } from '../telegram'
 import { DrillsEmpty } from '../components/DrillsEmpty'
 
 export function Plan() {
@@ -30,7 +32,7 @@ export function Plan() {
   const data = useData()
   const { selected, teamGroup } = usePrefs()
   const drills = useDrills()
-  const { plans: TEMPLATES, planAges } = useContent()
+  const { plans: TEMPLATES, planAges, ready } = useContent()
   const TEMPLATE_AGES = planAges.filter((a) => TEMPLATES.some((x) => x.ages === a))
   const byId = new Map(drills.map((d) => [d.id, d]))
   const [form, setForm] = useState<'new' | 'edit' | null>(null)
@@ -48,6 +50,19 @@ export function Plan() {
   const openTpl = () => { setTq(''); setTage(myAges()); setPrevTpl(''); setTplOpen(true) }
   const [tpl, setTpl] = useState<Template | null>(null)
   const access = useAccess()
+  // /sessions?plan=<id> (a message of the bot) opens that ready plan, ?plan=all the list
+  const [asked, setAsked] = useState(() => new URLSearchParams(location.search).get('plan'))
+  const tgAuth = useTgAuth()
+  useEffect(() => {
+    if (!asked || !ready || !access.checked || tgAuth === 'checking') return // signing in: the page reloads with the same address
+    const x = TEMPLATES.find((p) => p.id === asked)
+    if (!x) setTplOpen(true)
+    else if (isLocked('plan', x.id, access) && hasPremium(access)) return // the saved list is from before Premium: the fresh one is on its way
+    else if (isLocked('plan', x.id, access)) setPw({ title: L(x.title), why: 'plan' })
+    else setTpl(x)
+    setAsked(null)
+    if (tokens.access) history.replaceState(history.state, '', location.pathname)
+  }, [asked, ready, access, tgAuth, TEMPLATES, L])
   const paid = !hasPremium(access)
   const [pw, setPw] = useState<{ title: string; why: 'drill' | 'plan' } | null>(null)
   const dLocked = (d: Drill) => !d.custom && isLocked('drill', d.id, access)
@@ -85,6 +100,8 @@ export function Plan() {
   // ready plans: search in the title, the focus and the drill names (uz + ru), plus age chips
   const tRank = new Map(tplOpen ? TEMPLATES.map((x) => [x, tq ? rank(tq, both(x.title, x.focus), both(...PHASES.flatMap((p) => x.phases[p]).map((id) => byId.get(id)?.name)), x.ages) : 0]) : [])
   const found = TEMPLATES.filter((x) => (!tage || x.ages === tage) && typeof tRank.get(x) === 'number')
+  // without Premium the plans that open stand first, whatever their age
+  const isFree = (x: Template) => paid && !isLocked('plan', x.id, access)
   const tplMins = (x: Template) => PHASES.reduce((a, p) => a + x.phases[p].reduce((b, id) => b + (byId.get(id)?.min ?? 0), 0), 0)
   const modals = (
     <>
@@ -101,10 +118,10 @@ export function Plan() {
             </div>
           </>}>
           <p className="sub" style={{ margin: 0 }}>{t('templatesSub')}</p>
-          {TEMPLATE_AGES.filter((a) => found.some((x) => x.ages === a)).map((age) => (
+          {[...(paid ? ['free'] : []), ...TEMPLATE_AGES].map((age) => ({ age, list: found.filter((x) => (age === 'free' ? isFree(x) : x.ages === age && !isFree(x))) })).filter((g) => g.list.length).map(({ age, list }) => (
             <div key={age} className="list">
-              <h3 className="label">{age === 'Pro' ? t('proAges') : `${age} ${t('ages')}`}</h3>
-              {found.filter((x) => x.ages === age).sort((a, b) => Number(isLocked('plan', a.id, access)) - Number(isLocked('plan', b.id, access)) || tRank.get(a)! - tRank.get(b)!).map((x) => (
+              <h3 className="label">{age === 'free' ? t('freeL') : age === 'Pro' ? t('proAges') : `${age} ${t('ages')}`}</h3>
+              {list.sort((a, b) => Number(isLocked('plan', a.id, access)) - Number(isLocked('plan', b.id, access)) || tRank.get(a)! - tRank.get(b)!).map((x) => (
                 <button key={x.id} id={'tpl-' + x.id} className="pick tpl" onClick={() => { if (isLocked('plan', x.id, access)) { setPw({ title: L(x.title), why: 'plan' }); return } setTpl(x); setTplOpen(false); setPrevTpl(x.id) }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <b>{L(x.title)}</b>

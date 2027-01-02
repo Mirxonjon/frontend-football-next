@@ -2058,6 +2058,8 @@ a.btn { text-decoration: none }
 .fs li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--line) }
 .fs-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--pitch-soft); color: var(--pitch); font-weight: 700; font-size: 14px }
 .fs-t { font-weight: 600 }
+.fs-ages { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 6px }
+.tg-welcome ul { margin: 0; padding-left: 20px }
 .fs .done .fs-n { background: var(--pitch); color: #fff }
 .fs .done .fs-t { color: var(--muted); font-weight: 500 }
 /* notifications: the bell and its list */

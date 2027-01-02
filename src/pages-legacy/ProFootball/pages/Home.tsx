@@ -8,6 +8,7 @@ import { useContent } from '../content'
 import { PHASES, type Session } from '../types'
 import { dict, tr } from '../i18n'
 import { attOnly } from '../attendance'
+import { TelegramOffer } from '../components/ConnectTelegram'
 import { FirstSteps, useFirstSteps } from '../components/FirstSteps'
 import { firstName, useProfile } from '../profile'
 import { CoachAvatar } from '../components/ProfileForm'
@@ -124,7 +125,7 @@ export function Home() {
         <div><p className="hm-date">{fullDate}</p><h1>{me.name ? t('helloName').replace('{n}', firstName(me.name)) : t('hello')}</h1></div>
         <button className="hm-me" onClick={() => setPrefs({ tab: 'me' })} aria-label={t('meTitle')} title={t('meTitle')}><CoachAvatar p={me} size={48} /></button>
       </div>
-      {steps ? <FirstSteps {...steps} /> : <PremiumNote />}
+      {steps ? <FirstSteps {...steps} /> : <><PremiumNote /><TelegramOffer /></>}
       <div className="hm-grid">
         <div className="hm-col">
           {card}

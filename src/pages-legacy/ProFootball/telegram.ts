@@ -77,11 +77,29 @@ export function parentCode(): string | null {
   return s === 'parent' ? '' : s?.startsWith('p_') ? s.slice(2) : null
 }
 /** A call from the parent's page. Not through FT_API: a parent has no account, and a coach's token must not go along. */
-export async function parentCall<T>(what: 'page' | 'accept' | 'leave', body: object): Promise<T> {
-  const r = await fetch(`${API}/parent/${what}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: app!.initData, ...body }) })
+export const parentCall = <T,>(what: 'page' | 'accept' | 'leave', body: object) => signedCall<T>('parent', what, body)
+async function signedCall<T>(path: string, what: string, body: object): Promise<T> {
+  const r = await fetch(`${API}/${path}/${what}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: app!.initData, ...body }) })
   if (!r.ok) throw new Error(String(r.status))
   return (await r.json()).data
 }
+/* ---------- the bot's messages to the coach ---------- */
+const DONE = 'pf-tg-page' // Telegram repeats start_param on every reload: a page that did its work must not come back
+/** Opened by the site's link (t.me/<bot>?startapp=c_<code>): the code; '' = by "Stop the messages" of the bot; null = neither. */
+export function botPage(): string | null {
+  if (!inTelegram()) return null
+  if (new URLSearchParams(location.search).get('tg') === 'stop') return ''
+  const s = app?.initDataUnsafe.start_param
+  try { if (s && sessionStorage.getItem(DONE) === s) return null } catch { /* storage unavailable */ }
+  return s?.startsWith('c_') ? s.slice(2) : null
+}
+/** On to the app, which signs the linked coach in. */
+export function leaveBotPage() {
+  try { sessionStorage.setItem(DONE, app?.initDataUnsafe.start_param ?? '') } catch { /* storage unavailable */ }
+  location.replace('/murabbiy')
+}
+export const botCall = <T,>(what: 'page' | 'accept' | 'stop', body: object) => signedCall<T>('telegram', what, body)
+
 /** Without this permission the bot may not write to someone who has not pressed Start. */
 export async function askToWrite(): Promise<void> {
   const w = app
@@ -137,7 +155,9 @@ async function tgLink() {
 /** After initTelegram: a signed-in coach is asked to link the account, a signed-out one signs in if linked. */
 export function startTelegram() {
   if (!inTelegram()) return
-  if (tokens.access) void tgLink()
+  // the "Tariffs" button of the bot: signed in by now, /plans itself is not a page of the Mini App
+  if (tokens.access && new URLSearchParams(location.search).get('to') === 'plans') location.replace('/plans')
+  else if (tokens.access) void tgLink()
   else void tgSignIn(false)
 }
 

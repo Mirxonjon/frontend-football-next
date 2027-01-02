@@ -16,6 +16,7 @@ import LoadFailed from "../../components/ui/LoadFailed/LoadFailed";
 import SubscribeModal from "../../components/ui/SubscribeModal/SubscribeModal";
 import { Helmet } from "@/lib/helmet-compat";
 import { Link } from "@/lib/router-compat";
+import { useVisiblePlans } from "@/hook/useVisiblePlans";
 import { TRAINING_ENABLED } from "@/lib/features";
 import {
   fetchPlans,
@@ -35,9 +36,7 @@ const PlansPage = () => {
   const dispatch = useDispatch<any>();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const plans = useSelector(
-    (state: any) => (state.plans?.list ?? []) as SubscriptionPlan[]
-  );
+  const plans = useVisiblePlans();
   const loading = useSelector(
     (state: any) => (state.plans?.loading ?? false) as boolean
   );
@@ -134,7 +133,7 @@ const PlansPage = () => {
           />
         ) : (
           <div className={s.grid}>
-            {[...plans].sort((a, b) => a.durationDays - b.durationDays).map((p) => {
+            {plans.map((p) => {
               const isRecommended = p.id === recommendedId && plans.length > 1;
               const discounted = planHasDiscount(p);
               const finalPrice = calcFinalPrice(p);
