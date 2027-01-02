@@ -10,6 +10,7 @@ import FT_API from '@/api/api'
 import { tokens } from '@/api/tokens'
 import { WELCOME_KEY } from '@/lib/nextPath'
 import { saveLang } from '@/store/slice/lang'
+import { TG_SCRIPT } from './early'
 import { tr } from './i18n'
 import { getPrefs } from './store'
 
@@ -39,17 +40,34 @@ function openedByTelegram(): boolean {
 let app: TgWebApp | null = null
 /** True only inside Telegram with signed data (a plain browser never gets this). */
 export const inTelegram = () => !!app?.initData
+export const useInTelegram = () => useSyncExternalStore(subscribe, inTelegram, () => false)
 
-/** Load Telegram's script when Telegram opened the page; call before the app starts. */
+/** A parent's or the bot's own page was asked for: nothing else may open in its place. */
+function ownPageAsked(): boolean {
+  let kept = ''
+  try { kept = sessionStorage.getItem('__telegram__initParams') || '' } catch { /* storage unavailable */ }
+  return /[?&]tg=stop/.test(location.search) || /start_param(=|%3D)(parent|p_|c_)/i.test(location.hash + kept)
+}
+
+/**
+ * Load Telegram's script when Telegram opened the page; call before the app starts. A slow script does not hold
+ * the app for long: the app opens, and the sign-in follows when the script arrives.
+ */
 export async function initTelegram(): Promise<void> {
   if (typeof window === 'undefined' || !openedByTelegram()) return
+  let late = false
   await new Promise<void>((ok) => {
     const s = document.createElement('script')
-    s.src = 'https://telegram.org/js/telegram-web-app.js?59'
-    s.onload = () => ok(); s.onerror = () => ok()
+    s.src = TG_SCRIPT
+    s.onload = () => { if (late) { setUp(); subs.forEach((f) => f()); startTelegram() } ok() }
+    s.onerror = () => ok()
     document.head.appendChild(s)
-    setTimeout(ok, 6000)
+    setTimeout(() => { late = true; ok() }, ownPageAsked() ? 15000 : 3000)
   })
+  if (!late) setUp()
+}
+
+function setUp() {
   const w = window.Telegram?.WebApp
   if (!w?.initData) return
   app = w
@@ -111,8 +129,9 @@ export async function askToWrite(): Promise<void> {
 export type TgAuth = 'idle' | 'checking' | 'unlinked' | 'signingIn' | 'error'
 let auth: TgAuth = 'idle'
 const subs = new Set<() => void>()
+function subscribe(f: () => void) { subs.add(f); return () => { subs.delete(f) } }
 const setAuth = (a: TgAuth) => { auth = a; subs.forEach((f) => f()) }
-export const useTgAuth = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => auth, () => auth)
+export const useTgAuth = () => useSyncExternalStore(subscribe, () => auth, () => auth)
 
 /**
  * Sign in with Telegram. create=false signs in only when this Telegram is linked to an account (the coach sees

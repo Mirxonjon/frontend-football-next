@@ -235,6 +235,13 @@ const HomePageV2 = () => {
     [masterclassesAll]
   );
 
+  // inside Telegram a link from another page of the site lands here without a page load (see lib/telegramHome.ts)
+  useEffect(() => {
+    try {
+      if (/tgWebAppData/.test(sessionStorage.getItem("__telegram__initParams") || "")) location.replace("/murabbiy");
+    } catch { /* storage unavailable */ }
+  }, []);
+
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.classList.add("home-v2-active");

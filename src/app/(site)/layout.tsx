@@ -10,6 +10,7 @@ import { cookies } from "next/headers";
 import localFont from "next/font/local";
 import Providers from "../providers";
 import { LANG_COOKIE, asLang } from "@/store/slice/lang";
+import { TG_TO_MURABBIY } from "@/lib/telegramHome";
 import { PF_OG_IMAGES, SITE_URL, ldJson, siteJsonLd } from "@/lib/siteJsonLd";
 
 // The site is drawn in Inter; serve it ourselves (it was never loaded, so Macs fell back to Times).
@@ -85,6 +86,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={lang} className={inter.variable}>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: TG_TO_MURABBIY }} />
         {/* A language picked before it was kept in a cookie: copy it there and reload once,
             before React starts, so the page comes drawn in it (no mismatch, no flash). */}
         <script

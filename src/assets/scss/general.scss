@@ -7,6 +7,9 @@
 }
 
 html {
+  // the site is light only: without its own colour an app's window (Telegram at night) shows through, black under black text
+  background: #fff;
+  color-scheme: light;
   font-size: 62.5%;
   overflow-x: hidden;
   max-width: 100%;

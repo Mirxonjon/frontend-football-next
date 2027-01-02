@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import { Ic } from './components/Icon'
 import { usePrefs, setPrefs, takeIntent, type Tab } from './store'
 import { useTabHistory } from './back'
@@ -16,6 +15,7 @@ import { CabinetHeader } from './components/CabinetHeader'
 import { SharedDrill } from './components/SharedDrill'
 import { Boundary, PageFailed } from './components/Boundary'
 import { PaywallModal } from './premium/Locked'
+import { SiteLink } from './components/SiteLink'
 import { TgWelcome } from './components/TgWelcome'
 import { BellButton, Notices } from './components/Notices'
 import { useNotifications } from '@/hook/useNotifications'
@@ -94,9 +94,9 @@ function CoachApp() {
   )
   return (
     <div className="app">
-      <header className="mtop"><Link className="mbrand" href="/" aria-label={t('toSite')} title={t('toSite')}><span aria-hidden="true">←</span><PfMark size={38} /></Link></header>
+      <header className="mtop"><SiteLink className="mbrand"><span className="to-site" aria-hidden="true">←</span><PfMark size={38} /></SiteLink></header>
       <aside className="rail">
-        <Link className="brand" href="/" title={t('toSite')}><PfMark className="pf-mark" size={50} /><span className="brand-back"><span aria-hidden="true">← </span>{t('toSite')}</span></Link>
+        <SiteLink className="brand"><PfMark className="pf-mark" size={50} /><span className="brand-back to-site"><span aria-hidden="true">← </span>{t('toSite')}</span></SiteLink>
         <nav className="nav">
           {TABS.map((k) => (
             <button key={k} aria-current={tab === k} onClick={() => setPrefs({ tab: k, cab: false })}>{ICON[k]}<span>{t(k)}</span></button>

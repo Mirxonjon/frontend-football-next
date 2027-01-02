@@ -10,9 +10,12 @@ export const CONTENT_URLS = {
   plans: 'plan-templates',
   seasons: 'season-programs',
 } as const
+/** Telegram's own script: slow at times, so the page asks for it first; telegram.ts then finds it on its way. */
+export const TG_SCRIPT = 'https://telegram.org/js/telegram-web-app.js?59'
 type Early = Record<keyof typeof CONTENT_URLS, Promise<unknown>>
 
 export const earlyScript = (api: string) => `(function(){
+try{if(/tgWebApp/.test(location.hash+(sessionStorage.getItem('__telegram__initParams')||''))){var l=document.createElement('link');l.rel='preload';l.as='script';l.href='${TG_SCRIPT}';document.head.appendChild(l)}}catch(e){}
 try{if(localStorage.getItem('token')||location.hash.indexOf('tgWebApp')>=0)return}catch(e){return}
 var b=${JSON.stringify(api.replace(/\/+$/, '') + '/')},u=${JSON.stringify(CONTENT_URLS)},o={};
 Object.keys(u).forEach(function(k){o[k]=fetch(b+u[k]).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});o[k].catch(function(){})});
